@@ -675,10 +675,10 @@ Gmail permission added, `CRON_SECRET` on Netlify).
 
 ## 27. Claude connector (v2.18.0)
 
-- [ ] 27.1 In Terminal: `curl -i -X POST https://lumor-sales.netlify.app/api/mcp` answers `401`
+- [ ] 27.1 Replace the example origin with your deployed Sales Hub URL, then run `curl -i -X POST https://sales-hub.example.com/api/mcp`. It answers `401`
       with a `WWW-Authenticate` line that contains `resource_metadata`.
 - [ ] 27.2 claude.ai → **Settings → Connectors → Add custom connector**: name `Lumor Sales Hub`,
-      URL `https://lumor-sales.netlify.app/api/mcp`, **Add**, then **Connect**. Sales Hub's login
+      use the same `/api/mcp` URL, then click **Add** and **Connect**. Sales Hub’s login
       says "Log in to connect Claude to your Sales Hub." Log in; the page "Allow Claude to read and
       update your Sales Hub data" opens. Click **Allow**: you're back in Claude, connected.
 - [ ] 27.3 In a new chat (connector turned on): "Search my Sales Hub people for <a name>". Claude

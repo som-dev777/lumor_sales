@@ -13,7 +13,7 @@ Next: connect Claude on claude.ai and QA of v2.18.0 (docs/qa-checklist.md sectio
 
 Claude can read and update your Sales Hub (F31, D-067).
 
-- **Connect Claude:** in claude.ai, Settings → Connectors → Add custom connector with `https://lumor-sales.netlify.app/api/mcp`, then Connect, log in to Sales Hub and click **Allow**. Only active users with an @lumor.tech email can connect, and Claude acts as you, with exactly your permissions.
+- **Connect Claude:** in claude.ai, Settings → Connectors → Add custom connector with your Sales Hub URL followed by `/api/mcp`, then Connect, log in to Sales Hub and click **Allow**. Only active users with an @lumor.tech email can connect, and Claude acts as you, with exactly your permissions.
 - **What Claude can do:** find and read people (with their whole conversation), companies, plans and your My tasks list; see what changed since a time; add and update people and companies; save research and drafts; log any kind of contact (request, acceptance, message, reply, call, meeting, proposal, converted, lost, note); create a plan and put people on it. Do not contact and Nurture always stop a touch. A touch that breaks a cadence rule is refused with the reason, unless you tell Claude to log it anyway (recorded, like **Log anyway**). 17 tools in all.
 - **Settings → Connected apps:** the apps you've allowed, when you connected and last used them, and **Revoke** to cut access at once.
 - **Audit Log and change history:** Claude's changes show as "Your name via Claude".

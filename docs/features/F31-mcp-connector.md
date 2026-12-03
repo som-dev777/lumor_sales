@@ -16,15 +16,15 @@ the rep changes here is what Claude reads next.
 ## Connect Claude (setup)
 
 1. In claude.ai: **Settings → Connectors → Add custom connector**.
-2. Name: `Lumor Sales Hub`. URL: `https://lumor-sales.netlify.app/api/mcp`. Click **Add**.
+2. Name it `Lumor Sales Hub`. Enter your Sales Hub URL followed by `/api/mcp` (for example, `https://sales-hub.example.com/api/mcp`), then click **Add**.
 3. Click **Connect**. Sales Hub's login page opens; sign in with your Sales Hub email and
    password (if you're already signed in, this is skipped).
 4. The page "Allow Claude to read and update your Sales Hub data" opens. Click **Allow**.
 5. Back in Claude, turn the connector on in a chat (the tools menu) and ask, for example,
    "Search my Sales Hub people at Acme".
 
-Claude Code: `claude mcp add --transport http lumor-sales https://lumor-sales.netlify.app/api/mcp`,
-then `/mcp` to sign in.
+Claude Code: `claude mcp add --transport http lumor-sales https://sales-hub.example.com/api/mcp`,
+replacing the example origin with yours, then `/mcp` to sign in.
 
 ## Rules
 
