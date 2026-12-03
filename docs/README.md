@@ -19,7 +19,7 @@ prospecting, from finding a lead in Sales Navigator to a paying customer.
 | [email-templates/](email-templates/)         | The owner's email wording for bookings, word for word.           |
 | [deploy.md](deploy.md)                       | Putting the app online (Turso + Netlify), step by step.          |
 | [qa-checklist.md](qa-checklist.md)           | The manual check of the whole app before the team uses it.       |
-| [features/](features/)                       | One file per feature (F01–F30): requirements, tests, change log. |
+| [features/](features/)                       | One file per feature (F01–F31): requirements, tests, change log. |
 | [../CLAUDE.md](../CLAUDE.md)                 | Standing rules every Claude Code session follows.                |
 
 ## Feature index
@@ -56,6 +56,7 @@ prospecting, from finding a lead in Sales Navigator to a paying customer.
 | F28 | [Company offices](features/F28-company-offices.md)                   | P1       | 2.8.0   | Done (2.8.0)     |
 | F29 | [Voice typing](features/F29-voice-typing.md)                         | P1       | 2.9.0   | Done (2.9.0)     |
 | F30 | [Outreach sprints](features/F30-outreach-sprints.md)                 | P1       | 2.17.0  | Done (2.17.0)    |
+| F31 | [MCP connector](features/F31-mcp-connector.md)                       | P1       | 2.18.0  | In progress      |
 
 ## Releases
 

@@ -1464,3 +1464,38 @@ replaces it.
   (docs/deploy.md). Disconnecting Google removes Gmail access too.
 - **Also fixed:** deleting a person now also deletes their Outreach Desk drafts (they blocked the
   delete once a sprint had drafted for them).
+
+## D-067: Claude connects to Sales Hub through an MCP server (owner, 2026-12-03)
+
+- **Why:** the owner works with Claude (claude.ai, the desktop app, Claude Code, an "Outreach
+  Desk" artifact) to research prospects and draft messages. That work lived beside Sales Hub
+  and drifted from it. The owner wants **Sales Hub to be the single source of truth**: what
+  Claude does is written to Sales Hub, and what the rep changes in Sales Hub is what Claude reads.
+- **Why MCP:** the Model Context Protocol is how Claude connects to outside systems (claude.ai
+  "custom connectors", the desktop app, Claude Code, artifacts). One endpoint
+  (`/api/mcp`, Streamable HTTP, stateless so it runs on Netlify's serverless functions) serves
+  all of them; no Claude-specific code.
+- **Why Better Auth's MCP plugin:** claude.ai connectors need OAuth 2.1 (discovery, client
+  registration, PKCE, rotating refresh tokens, 401 with `resource_metadata`). Sales Hub already
+  uses Better Auth (D-010), whose `@better-auth/mcp` plugin is exactly that authorisation server,
+  using our own users and login page. No second login system, no API keys to hand out. Upgrading
+  better-auth 1.7.10 → 1.7.29 was needed for it (a patch-level upgrade; all tests pass).
+- **Choices:**
+  - Claude acts as the signed-in user, with the same `assertCan` checks and the **same server
+    functions** as the app's buttons, so the plan, follow-ups, My tasks and reports stay right.
+  - Only active users with an @lumor.tech email can allow access.
+  - **Cadence:** a touch that breaks a cadence rule is refused with the rule and the next allowed
+    date; Claude may override it only when the rep says so (the app's **Log anyway**, audited).
+    Do not contact and Nurture can never be overridden. (Owner, 3 Dec.)
+  - Claude may also create companies, create plans and put people on a plan (owner, 3 Dec).
+  - Better Auth's web endpoints are mounted at `/api/auth/…` for the **OAuth endpoints only**;
+    password sign-in stays in our Server Actions with the login lockout.
+  - Client registration accepts only Claude's return addresses and localhost.
+  - Every audit entry now records its **source** (`app` or `mcp`) and the client's name, through
+    a request-scoped context, so no server function's signature changed.
+  - Idempotency with `client_ref` on people, companies, activities, desk entries and plans;
+    rate limit 60 calls a minute per user, counted in the database (serverless functions keep no
+    memory).
+  - Older MCP protocol versions are accepted so claude.ai works whichever version it speaks.
+- **Data:** additive migration only (new nullable columns, new tables, new indexes). Production
+  backed up before the deploy (docs/deploy.md).
