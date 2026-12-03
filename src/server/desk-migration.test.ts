@@ -27,9 +27,10 @@ function migrationsBefore(tag: string) {
 }
 
 const TABLES = ["activity", "person", "user", "ai_chat", "ai_chat_message", "playbook_settings"];
+// The Desk's new columns, plus the MCP connector's (0025, F31): all empty on existing rows.
 const NEW_COLUMNS: Record<string, string[]> = {
-  activity: ["desk_channel", "subject", "from_draft_id", "option_index"],
-  person: ["brief"],
+  activity: ["desk_channel", "subject", "from_draft_id", "option_index", "client_ref"],
+  person: ["brief", "current_tool", "research", "external_ref", "client_ref"],
   user: ["job_title"],
 };
 
@@ -150,7 +151,7 @@ describe("migration 0022 (Outreach Desk) changes no existing data", () => {
         // Every old column is exactly as it was.
         for (const [col, value] of Object.entries(old))
           expect(row[col], `${table}.${col}`).toEqual(value);
-        // Only the Desk's new columns were added, and they're empty.
+        // Only the new columns were added, and they're empty.
         const added = Object.keys(row).filter((c) => !(c in old));
         expect(added.sort()).toEqual([...(NEW_COLUMNS[table] ?? [])].sort());
         for (const col of added) expect(row[col]).toBeNull();

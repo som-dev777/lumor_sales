@@ -1,13 +1,20 @@
 // Better Auth setup (F01, D-010).
 //
-// Better Auth checks passwords and manages login sessions. Its own web endpoints are NOT
-// mounted (there is no /api/auth route): every login action goes through our Server
-// Actions, which call `auth.api.*` directly. Creating users, changing roles and
+// Better Auth checks passwords and manages login sessions. Every login action goes through
+// our Server Actions, which call `auth.api.*` directly. Creating users, changing roles and
 // deactivating happen in our own code with the permission check and writeAudit().
+//
+// F31 (D-067): Better Auth is also the OAuth 2.1 authorisation server for the MCP connector
+// (jwt + mcp + cimd plugins). Only its OAuth endpoints are reachable over the web, through
+// src/app/api/auth/[...all]/route.ts (an allowlist); password sign-in stays in Server Actions.
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { jwt } from "better-auth/plugins";
+import { cimd } from "@better-auth/cimd";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
+import { mcp } from "@better-auth/mcp";
 import { eq } from "drizzle-orm";
 import { awaitingConfirmation } from "@/server/email-verification";
 import {
@@ -17,7 +24,22 @@ import {
   PASSWORD_MIN_LENGTH,
 } from "./auth-rules";
 import { getDb, type Db } from "./db/client";
-import { account, session, user, verification } from "./db/schema";
+import { mcpResource } from "./mcp/config";
+import {
+  account,
+  jwks,
+  oauthAccessToken,
+  oauthClient,
+  oauthClientAssertion,
+  oauthClientResource,
+  oauthConsent,
+  oauthRefreshToken,
+  oauthResource,
+  session,
+  user,
+  verification,
+} from "./db/schema";
+import { appUrl } from "./tokens";
 
 export { ACCESS_DISABLED_MESSAGE };
 
@@ -27,10 +49,26 @@ export { ACCESS_DISABLED_MESSAGE };
  */
 export function createAuth(db: Db, { nextJs = true }: { nextJs?: boolean } = {}) {
   return betterAuth({
+    baseURL: appUrl(),
     database: drizzleAdapter(db, {
       provider: "sqlite",
-      schema: { user, session, account, verification },
+      schema: {
+        user,
+        session,
+        account,
+        verification,
+        jwks,
+        oauthClient,
+        oauthResource,
+        oauthClientResource,
+        oauthRefreshToken,
+        oauthAccessToken,
+        oauthConsent,
+        oauthClientAssertion,
+      },
     }),
+    // The JWT plugin's own /token route isn't needed (the MCP plugin issues tokens).
+    disabledPaths: ["/token"],
     emailAndPassword: {
       enabled: true,
       // Invite-only (PRD): Better Auth may never create a user. See also the hook below.
@@ -75,8 +113,25 @@ export function createAuth(db: Db, { nextJs = true }: { nextJs?: boolean } = {})
         },
       },
     },
-    // Must be the last plugin: lets Server Actions set the login cookie.
-    plugins: nextJs ? [nextCookies()] : [],
+    plugins: [
+      // F31: signing keys for access tokens; no JWT header on ordinary session calls.
+      jwt({ disableSettingJwtHeader: true }),
+      mcp({
+        loginPage: "/login",
+        consentPage: "/oauth/consent",
+        resource: mcpResource(),
+        // claude.ai registers itself (RFC 7591). Return addresses are checked in the route.
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
+        clientRegistrationRequirePKCE: true,
+        // Claude Code and MCP Inspector register http://localhost return addresses: native apps.
+        clientRegistrationDefaultApplicationType: "infer",
+      }),
+      // Client ID Metadata Documents (MCP 2026-07-28).
+      cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
+      // Must be the last plugin: lets Server Actions set the login cookie.
+      ...(nextJs ? [nextCookies()] : []),
+    ],
   });
 }
 

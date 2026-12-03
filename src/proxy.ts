@@ -17,8 +17,19 @@ const PUBLIC_PATHS = [
 ];
 // "/api/cron/" checks its own secret (CRON_SECRET) instead of a login (F19). "/book/" and
 // "/booking/" are the public booking pages (F22): checked against the link or private code.
-// "/api/calendly/" checks Calendly's signature instead (F27).
-const PUBLIC_PREFIXES = ["/register/", "/api/cron/", "/api/calendly/", "/book/", "/booking/"];
+// "/api/calendly/" checks Calendly's signature instead (F27). The MCP connector (F31) checks
+// its own OAuth access token on "/api/mcp"; "/api/auth/" and "/.well-known/" are the OAuth
+// sign-in and discovery endpoints Claude calls before it has a token.
+const PUBLIC_PREFIXES = [
+  "/register/",
+  "/api/cron/",
+  "/api/calendly/",
+  "/book/",
+  "/booking/",
+  "/api/mcp",
+  "/api/auth/",
+  "/.well-known/",
+];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.includes(pathname) || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));

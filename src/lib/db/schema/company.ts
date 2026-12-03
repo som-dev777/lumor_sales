@@ -29,6 +29,8 @@ export const company = sqliteTable(
     // Plain IST date, YYYY-MM-DD.
     customerStartDate: text("customer_start_date"),
     notes: text("notes"),
+    // Idempotency key from the MCP client (F31; unique per creator).
+    clientRef: text("client_ref"),
   },
   (t) => [
     check("company_status_check", oneOf("status", COMPANY_STATUSES)),
@@ -36,6 +38,8 @@ export const company = sqliteTable(
     index("company_status_idx").on(t.status),
     // D-021: one company per name, ignoring case and surrounding spaces.
     uniqueIndex("company_name_unique").on(sql`lower(trim(${t.name}))`),
+    uniqueIndex("company_client_ref_unique").on(t.createdBy, t.clientRef),
+    index("company_updated_at_idx").on(t.updatedAt),
   ],
 );
 

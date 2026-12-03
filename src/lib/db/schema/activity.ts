@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import {
   ACTIVITY_TYPES,
   CALL_OUTCOMES,
@@ -56,6 +56,8 @@ export const activity = sqliteTable(
     subject: text("subject"),
     fromDraftId: text("from_draft_id"),
     optionIndex: integer("option_index"),
+    // Idempotency key from the MCP client (F31; unique per creator).
+    clientRef: text("client_ref"),
   },
   (t) => [
     check("activity_type_check", oneOf("type", ACTIVITY_TYPES)),
@@ -77,5 +79,7 @@ export const activity = sqliteTable(
     index("activity_user_time_idx").on(t.userId, t.occurredAt),
     index("activity_type_time_idx").on(t.type, t.occurredAt),
     index("activity_enrolment_idx").on(t.planEnrolmentId),
+    uniqueIndex("activity_client_ref_unique").on(t.createdBy, t.clientRef),
+    index("activity_updated_at_idx").on(t.updatedAt),
   ],
 );

@@ -42,6 +42,8 @@ export const plan = sqliteTable(
     proposalStatus: text("proposal_status", { enum: PROPOSAL_STATUSES }).notNull().default("None"),
     currentVersion: integer("current_version").notNull().default(1),
     skipWeekends: flag("skip_weekends").notNull().default(true),
+    // Idempotency key from the MCP client (F31; unique per creator).
+    clientRef: text("client_ref"),
   },
   (t) => [
     check("plan_type_check", oneOf("type", LIBRARY_TYPES)),
@@ -50,6 +52,7 @@ export const plan = sqliteTable(
     check("plan_proposal_status_check", oneOf("proposal_status", PROPOSAL_STATUSES)),
     check("plan_skip_weekends_check", sql`${t.skipWeekends} IN (0, 1)`),
     index("plan_owner_idx").on(t.ownerId),
+    uniqueIndex("plan_client_ref_unique").on(t.createdBy, t.clientRef),
   ],
 );
 

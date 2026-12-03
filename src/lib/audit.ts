@@ -1,10 +1,29 @@
 // The ONE audit writer (F14). Every data change calls writeAudit() inside the same
 // transaction as the change, so either both are saved or neither is.
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { DbOrTx } from "./db/client";
-import type { AuditAction } from "./db/enums";
+import type { AuditAction, AuditSource } from "./db/enums";
 import { auditLog, type AuditChanges } from "./db/schema";
 
 type Row = Record<string, unknown>;
+
+/** Where the changes in the current request come from (F31, D-067). */
+export type AuditOrigin = { source: AuditSource; clientName: string | null };
+
+const originStore = new AsyncLocalStorage<AuditOrigin>();
+
+/**
+ * Runs `fn` with every audit entry it writes marked with `origin` (e.g. Claude through MCP).
+ * Server functions keep their signatures: writeAudit reads the origin from this context.
+ */
+export function withAuditOrigin<T>(origin: AuditOrigin, fn: () => Promise<T>): Promise<T> {
+  return originStore.run(origin, fn);
+}
+
+/** The current request's origin; the app itself when none was set. */
+export function currentAuditOrigin(): AuditOrigin {
+  return originStore.getStore() ?? { source: "app", clientName: null };
+}
 
 /** Never written to the audit log, whatever table they come from. */
 const SECRET_FIELDS = new Set([
@@ -75,6 +94,7 @@ export type AuditEntry = {
 export async function writeAudit(tx: DbOrTx, entry: AuditEntry): Promise<boolean> {
   const changes = diffChanges(entry.before ?? null, entry.after ?? null);
   if (entry.action === "Updated" && Object.keys(changes).length === 0) return false;
+  const origin = currentAuditOrigin();
 
   await tx.insert(auditLog).values({
     occurredAt: new Date(),
@@ -85,6 +105,8 @@ export async function writeAudit(tx: DbOrTx, entry: AuditEntry): Promise<boolean
     recordName: entry.recordName,
     action: entry.action,
     changes,
+    source: origin.source,
+    clientName: origin.clientName,
   });
   return true;
 }

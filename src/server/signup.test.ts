@@ -11,6 +11,8 @@ let auth: Auth;
 beforeEach(async () => {
   t = await createTestDb();
   auth = createAuth(t.db, { nextJs: false });
+  // Better Auth's start-up (F31: it records the MCP resource) finishes before the test writes.
+  await auth.$context;
 });
 afterEach(() => t.cleanup());
 

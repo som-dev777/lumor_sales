@@ -400,6 +400,11 @@ export type PeopleFilters = {
   sort?: PeopleSort;
   /** For "Backlog only" (D-043) and "Backlog first": the people with a backlog, from the page. */
   backlogIds?: string[];
+  // MCP connector (F31): their survey tool; ever replied; no research yet; follow-up due by.
+  currentTool?: string;
+  replied?: boolean;
+  noResearch?: boolean;
+  dueBy?: string;
 };
 
 /** When the person's latest real activity happened (plan and stage events don't count). */
@@ -423,8 +428,20 @@ export function peopleWhere(f: PeopleFilters, now = new Date()): SQL | undefined
         sql`lower(${person.fullName}) like ${pattern}`,
         sql`lower(coalesce(${person.title}, '')) like ${pattern}`,
         sql`lower(coalesce(${company.name}, '')) like ${pattern}`,
+        sql`lower(coalesce(${person.currentTool}, '')) like ${pattern}`,
       )!,
     );
+  }
+  if (f.currentTool) parts.push(eq(person.currentTool, f.currentTool as "Unknown"));
+  if (f.replied !== undefined) {
+    const replied = sql`exists (select 1 from activity r where r.person_id = ${person.id} and r.type = 'Reply received')`;
+    parts.push(f.replied ? replied : sql`not ${replied}`);
+  }
+  if (f.noResearch) parts.push(sql`${person.research} is null`);
+  if (f.dueBy) {
+    parts.push(notInArray(person.stage, CLOSED));
+    parts.push(sql`${person.nextActionDate} is not null`);
+    parts.push(sql`${person.nextActionDate} <= ${f.dueBy}`);
   }
   if (f.activity === "never") parts.push(sql`${lastActivityAt} is null`);
   // Something done with them today, IST (D-057).
@@ -488,6 +505,8 @@ function peopleQuery(db: DbOrTx) {
         nextActionDate: person.nextActionDate,
         lostReason: person.lostReason,
         converted: person.converted,
+        currentTool: person.currentTool,
+        email: person.email,
         updatedAt: person.updatedAt,
       })
       .from(person)

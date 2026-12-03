@@ -718,6 +718,22 @@ async function guardTouch(
   return warns.map((f) => f.rule);
 }
 
+/**
+ * The cadence check on its own, for a touch logged by a path that doesn't run it (the MCP
+ * connector's mark_draft_sent, F31). Throws LeadError on blocks and GuardrailWarning on warnings
+ * unless overridden; returns the overridden rule numbers.
+ */
+export async function checkCadence(
+  tx: DbOrTx,
+  personId: string,
+  touch: { kind: TouchKind; withNote?: boolean; connected?: boolean },
+  now: Date,
+  override: boolean,
+) {
+  const p = await loadPerson(tx, personId);
+  return guardTouch(tx, p, touch, todayIst(now), override);
+}
+
 /** Does the person's current plan step (Today's Done, the Plan panel, or quick-log "Yes"). */
 export async function completeStep(
   db: Db,

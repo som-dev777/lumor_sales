@@ -1,12 +1,32 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { LEVELS, LOST_REASONS, SENIORITIES, STAGES, TEMPLATE_VERSIONS } from "../enums";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  CURRENT_TOOLS,
+  LEVELS,
+  LOST_REASONS,
+  SENIORITIES,
+  STAGES,
+  TEMPLATE_VERSIONS,
+  type CurrentTool,
+} from "../enums";
 import { baseColumns, flag, oneOf, oneOfOrNull, timestamp } from "./_shared";
 import { accountFilter } from "./account-filter";
 import { user } from "./auth";
 import { company, companyOffice } from "./company";
 import { persona } from "./persona";
 import { template } from "./template";
+
+/** Claude's research on a person (F31). Stored as JSON. */
+export type PersonResearch = {
+  tool: CurrentTool | null;
+  confidence: "High" | "Medium" | "Low" | null;
+  summary: string | null;
+  pain_points: { text: string; source_url: string | null }[];
+  pillar: string | null;
+  signals: { text: string; url: string | null }[];
+  opener: string | null;
+  researched_at: string | null;
+};
 
 export const person = sqliteTable(
   "person",
@@ -67,6 +87,13 @@ export const person = sqliteTable(
     reviewNote: text("review_note"),
     // "Who they are" on the Outreach Desk (D-056).
     brief: text("brief"),
+    // F31: the survey tool they use today, and Claude's research (D-067).
+    currentTool: text("current_tool", { enum: CURRENT_TOOLS }),
+    research: text("research", { mode: "json" }).$type<PersonResearch>(),
+    // The id this person had in the Outreach Desk artifact (one-time import).
+    externalRef: text("external_ref"),
+    // Idempotency key from the MCP client (unique per creator).
+    clientRef: text("client_ref"),
   },
   (t) => [
     check(
@@ -91,5 +118,10 @@ export const person = sqliteTable(
     index("person_office_idx").on(t.officeId),
     index("person_company_idx").on(t.companyId),
     index("person_persona_idx").on(t.personaId),
+    // current_tool's allowed values are a column CHECK added in drizzle/0025 (a table CHECK
+    // here would make drizzle-kit rebuild the table).
+    uniqueIndex("person_external_ref_unique").on(t.externalRef),
+    uniqueIndex("person_client_ref_unique").on(t.createdBy, t.clientRef),
+    index("person_updated_at_idx").on(t.updatedAt),
   ],
 );

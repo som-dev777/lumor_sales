@@ -1,5 +1,5 @@
 import { check, index, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { AUDIT_ACTIONS } from "../enums";
+import { AUDIT_ACTIONS, AUDIT_SOURCES } from "../enums";
 import { baseColumns, oneOf, timestamp } from "./_shared";
 import { user } from "./auth";
 
@@ -21,11 +21,16 @@ export const auditLog = sqliteTable(
     recordId: text("record_id").notNull(),
     action: text("action", { enum: AUDIT_ACTIONS }).notNull(),
     changes: text("changes", { mode: "json" }).$type<AuditChanges>().notNull(),
+    // F31 (D-067): where the change came from (the app, or Claude through MCP) and the client.
+    source: text("source", { enum: AUDIT_SOURCES }).notNull().default("app"),
+    clientName: text("client_name"),
   },
   (t) => [
     check("audit_log_action_check", oneOf("action", AUDIT_ACTIONS)),
     index("audit_log_occurred_at_idx").on(t.occurredAt),
     index("audit_log_record_idx").on(t.entityType, t.recordId),
     index("audit_log_user_idx").on(t.userId),
+    // source's allowed values are a column CHECK added in drizzle/0025 (a table CHECK here would
+    // make drizzle-kit rebuild the table and drop its insert-only triggers).
   ],
 );

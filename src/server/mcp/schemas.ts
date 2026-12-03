@@ -1,0 +1,315 @@
+// The MCP tools' input schemas (F31). Claude reads these (with the descriptions) to decide what
+// to call, so they stay short and plain. They're plain shapes (no transforms) so they convert
+// to JSON Schema; the app's own form rules (personSchema, planSchema…) run inside each tool.
+import { z } from "zod";
+import {
+  CALL_OUTCOMES,
+  CHANNEL_CONDITIONS,
+  COMPANY_STATUSES,
+  CURRENT_TOOLS,
+  DESK_CHANNELS,
+  DESK_TASKS,
+  LEVELS,
+  LIBRARY_TYPES,
+  LOST_REASONS,
+  PLAN_TYPES,
+  REPLY_TYPES,
+  RESEARCH_CONFIDENCE,
+  SENIORITIES,
+  STAGES,
+  STEP_CHANNELS,
+  TEMPLATE_PURPOSES,
+  THREAD_CHANNELS,
+} from "@/lib/db/enums";
+
+const id = (what: string) => z.string().min(1).max(100).describe(`The ${what}'s id.`);
+const date = (what: string) =>
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD.")
+    .describe(`${what} (YYYY-MM-DD, India time).`);
+const clientRef = z
+  .string()
+  .min(1)
+  .max(200)
+  .optional()
+  .describe(
+    "Your own unique key for this change. Calling again with the same key returns the record already made instead of a duplicate.",
+  );
+const limit = z.number().int().min(1).max(100).optional().describe("Page size (default 25).");
+const cursor = z.string().max(50).optional().describe("next_cursor from the previous page.");
+
+export const searchPeopleInput = z.object({
+  query: z.string().max(200).optional().describe("Words in the name, company, title or tool."),
+  stage: z.enum(STAGES).optional(),
+  owner: z.string().max(100).optional().describe('"me" (default), "anyone", or a user id.'),
+  current_tool: z.enum(CURRENT_TOOLS).optional(),
+  due_today: z
+    .boolean()
+    .optional()
+    .describe("Only people whose follow-up is due today or overdue."),
+  replied: z.boolean().optional().describe("true: they have replied at least once; false: never."),
+  no_research: z.boolean().optional().describe("Only people without saved research."),
+  limit,
+  cursor,
+});
+
+export const getPersonInput = z.object({ person_id: id("person") });
+
+export const getTodayInput = z.object({});
+
+export const listChangesInput = z.object({
+  since: z.iso
+    .datetime({ offset: true })
+    .describe("Return what changed after this time (ISO 8601, e.g. 2026-12-03T10:00:00Z)."),
+  limit: z.number().int().min(1).max(200).optional().describe("Per kind of record (default 100)."),
+});
+
+const personFields = {
+  full_name: z.string().min(2).max(120).optional(),
+  title: z.string().max(200).nullish(),
+  company: z.string().min(1).max(200).optional().describe("Company name; created if new."),
+  linkedin_url: z.string().max(500).nullish().describe("Public profile link, linkedin.com/in/…"),
+  email: z.string().max(200).nullish(),
+  phone: z.string().max(30).nullish(),
+  stage: z.enum(STAGES).optional(),
+  lost_reason: z.enum(LOST_REASONS).nullish().describe("Required when stage is Lost."),
+  persona_id: z.string().max(100).nullish(),
+  level: z.enum(LEVELS).nullish(),
+  seniority: z.enum(SENIORITIES).nullish(),
+  market: z.string().max(100).nullish(),
+  owner_id: z.string().max(100).nullish().describe("Admins only: give the person to another rep."),
+  notes: z.string().max(5000).nullish(),
+  next_action: z.string().max(200).nullish(),
+  next_action_date: date("Next follow-up date").nullish(),
+  current_tool: z.enum(CURRENT_TOOLS).nullish(),
+  brief: z.string().max(5000).nullish().describe('"Who they are", shown on the Outreach Desk.'),
+};
+
+export const createPersonInput = z.object({
+  ...personFields,
+  full_name: z.string().min(2).max(120),
+  company: z.string().min(1).max(200).describe("Company name; created if new."),
+  client_ref: clientRef,
+});
+
+export const updatePersonInput = z.object({
+  person_id: id("person"),
+  ...personFields,
+  do_not_contact: z
+    .boolean()
+    .optional()
+    .describe("Do not contact: stops their plan and all outreach."),
+  dnc_reason: z.string().max(500).nullish().describe("Required when do_not_contact is true."),
+});
+
+export const researchShape = z.object({
+  tool: z.enum(CURRENT_TOOLS).nullish(),
+  confidence: z.enum(RESEARCH_CONFIDENCE).nullish(),
+  summary: z.string().max(4000).nullish(),
+  pain_points: z
+    .array(
+      z.object({ text: z.string().min(1).max(1000), source_url: z.string().max(1000).nullish() }),
+    )
+    .max(20)
+    .optional(),
+  pillar: z.string().max(200).nullish(),
+  signals: z
+    .array(z.object({ text: z.string().min(1).max(1000), url: z.string().max(1000).nullish() }))
+    .max(20)
+    .optional(),
+  opener: z.string().max(2000).nullish(),
+  researched_at: z.iso.datetime({ offset: true }).nullish(),
+});
+
+export const saveResearchInput = z.object({
+  person_id: id("person"),
+  research: researchShape.describe("Replaces their previous research (kept in the Audit Log)."),
+  current_tool: z.enum(CURRENT_TOOLS).nullish().describe("Defaults to research.tool."),
+});
+
+export const LOG_KINDS = [
+  "request_sent",
+  "accepted",
+  "sent",
+  "reply",
+  "call",
+  "meeting_booked",
+  "meeting_held",
+  "proposal_sent",
+  "converted",
+  "lost",
+  "note",
+] as const;
+
+export const logActivityInput = z.object({
+  person_id: id("person"),
+  kind: z
+    .enum(LOG_KINDS)
+    .describe(
+      "request_sent: LinkedIn connection request (text = the note, if any); sent: a message the rep sent; reply: their reply; call; meeting_booked / meeting_held; proposal_sent; converted (paid); lost; note.",
+    ),
+  channel: z
+    .enum(THREAD_CHANNELS)
+    .optional()
+    .describe("For sent / reply / note (default LinkedIn)."),
+  text: z.string().max(5000).optional().describe("The message, reply or note, word for word."),
+  subject: z.string().max(200).optional().describe("Email or InMail subject."),
+  occurred_at: z.iso
+    .datetime({ offset: true })
+    .optional()
+    .describe(
+      "When it happened (default now). Earlier days are logged as history: no cadence check.",
+    ),
+  reply_type: z.enum(REPLY_TYPES).optional().describe("For reply."),
+  call_outcome: z.enum(CALL_OUTCOMES).optional().describe("For call (default Connected)."),
+  meeting_date: date("Meeting date").optional().describe("Required for meeting_booked."),
+  lost_reason: z.enum(LOST_REASONS).optional().describe("Required for lost."),
+  follow_up_date: date("Next follow-up date").optional(),
+  override: z
+    .boolean()
+    .optional()
+    .describe("Log even though a cadence rule objects. Only when the rep says so."),
+  client_ref: clientRef,
+});
+
+export const saveDraftInput = z.object({
+  person_id: id("person"),
+  channel: z.enum(DESK_CHANNELS),
+  task: z.enum(DESK_TASKS).optional().describe("first, reply, next (default) or ask."),
+  options: z
+    .array(
+      z.object({
+        label: z.string().max(60).describe('e.g. "Short and direct"'),
+        subject: z.string().max(200).optional(),
+        text: z.string().min(1).max(5000),
+      }),
+    )
+    .min(1)
+    .max(3),
+  tip: z.string().max(600).optional(),
+  client_ref: clientRef,
+});
+
+export const markDraftSentInput = z.object({
+  person_id: id("person"),
+  draft_id: id("draft"),
+  option_index: z.number().int().min(0).max(2).describe("0 for the first option."),
+  text: z.string().max(5000).optional().describe("The text as actually sent, if edited."),
+  subject: z.string().max(200).optional(),
+  reply_by: date("Reply expected by").optional(),
+  override: z.boolean().optional().describe("Only when the rep says to log it anyway."),
+  client_ref: clientRef,
+});
+
+const companyFields = {
+  website: z.string().max(500).nullish(),
+  linkedin_url: z.string().max(500).nullish(),
+  industry: z.string().max(100).nullish(),
+  headcount_band: z.string().max(50).nullish(),
+  city: z.string().max(100).nullish(),
+  country: z.string().max(100).nullish(),
+  status: z.enum(COMPANY_STATUSES).optional(),
+  owner_id: z.string().max(100).nullish().describe("Admins only."),
+  notes: z.string().max(5000).nullish(),
+};
+
+export const searchCompaniesInput = z.object({
+  query: z.string().max(200).optional(),
+  status: z.enum(COMPANY_STATUSES).optional(),
+  limit,
+  cursor,
+});
+
+export const createCompanyInput = z.object({
+  name: z.string().min(1).max(200),
+  ...companyFields,
+  client_ref: clientRef,
+});
+
+export const updateCompanyInput = z.object({
+  company_id: id("company"),
+  name: z.string().min(1).max(200).optional(),
+  ...companyFields,
+});
+
+export const listPlansInput = z.object({});
+
+export const createPlanInput = z.object({
+  name: z.string().min(2).max(80),
+  plan_type: z.enum(PLAN_TYPES),
+  type: z.enum(LIBRARY_TYPES).optional().describe("Personal (default) or Official (for everyone)."),
+  persona_id: z.string().max(100).nullish(),
+  skip_weekends: z.boolean().optional(),
+  steps: z
+    .array(
+      z.object({
+        channels: z
+          .array(
+            z.object({
+              channel: z.enum(STEP_CHANNELS),
+              when: z
+                .enum(CHANNEL_CONDITIONS)
+                .optional()
+                .describe("always (default), phone, email"),
+              label: z.string().max(60).optional().describe("Name of a Custom task."),
+            }),
+          )
+          .min(1)
+          .max(4),
+        wait_days: z
+          .number()
+          .int()
+          .min(0)
+          .max(90)
+          .describe("Days after this step until the next one."),
+        template_purpose: z.enum(TEMPLATE_PURPOSES).nullish(),
+        template_id: z.string().max(100).nullish(),
+        script: z.string().max(2000).nullish(),
+        custom_purpose: z.string().max(60).nullish(),
+      }),
+    )
+    .min(1)
+    .max(12),
+  client_ref: clientRef,
+});
+
+export const applyPlanInput = z.object({
+  plan_id: id("plan"),
+  person_ids: z
+    .array(z.string().min(1).max(100))
+    .min(1)
+    .max(50)
+    .describe("People to put on the plan; anyone on another plan is switched."),
+});
+
+export const importThreadEntry = z.object({
+  ref: z.string().max(200).optional().describe("The entry's own id in the export, if any."),
+  at: z.iso.datetime({ offset: true }),
+  from: z.enum(["request", "me", "them", "note"]),
+  channel: z.enum(THREAD_CHANNELS).optional(),
+  text: z.string().max(5000),
+  subject: z.string().max(200).optional(),
+});
+
+export const importOutreachDeskInput = z.object({
+  people: z
+    .array(
+      z.object({
+        external_ref: z.string().min(1).max(200).describe("The person's id in the Outreach Desk."),
+        full_name: z.string().min(2).max(120),
+        company: z.string().min(1).max(200),
+        title: z.string().max(200).nullish(),
+        linkedin_url: z.string().max(500).nullish(),
+        email: z.string().max(200).nullish(),
+        stage: z.enum(STAGES).optional(),
+        current_tool: z.enum(CURRENT_TOOLS).nullish(),
+        research: researchShape.nullish(),
+        brief: z.string().max(5000).nullish(),
+        notes: z.string().max(5000).nullish(),
+        thread: z.array(importThreadEntry).max(200).optional().describe("Oldest first."),
+      }),
+    )
+    .min(1)
+    .max(50),
+});

@@ -285,3 +285,25 @@ export const LINKEDIN_EMAIL_RESULTS = [
   "Not matched",
   "Skipped",
 ] as const;
+
+/** What survey or feedback tool the person's team uses today (F31). */
+export const CURRENT_TOOLS = [
+  "Unknown",
+  "Qualtrics",
+  "QuestionPro",
+  "SurveyMonkey",
+  "SurveySparrow",
+  "Google / Microsoft Forms",
+  "Typeform",
+  "Internal tool",
+  "Agency",
+  "Other",
+] as const;
+export type CurrentTool = (typeof CURRENT_TOOLS)[number];
+
+/** How confident the research is (F31). */
+export const RESEARCH_CONFIDENCE = ["High", "Medium", "Low"] as const;
+
+/** Where an audit entry came from (F31, D-067). */
+export const AUDIT_SOURCES = ["app", "mcp"] as const;
+export type AuditSource = (typeof AUDIT_SOURCES)[number];

@@ -186,3 +186,14 @@ describe("assertCan", () => {
     );
   });
 });
+
+describe("MCP connector (F31)", () => {
+  it("any active user connects Claude; only Admins import", () => {
+    expect(can(rep, "mcp.connect")).toBe(true);
+    expect(can(admin, "mcp.connect")).toBe(true);
+    expect(can(inactiveRep, "mcp.connect")).toBe(false);
+    expect(can(admin, "mcp.import")).toBe(true);
+    expect(can(rep, "mcp.import")).toBe(false);
+    expect(can(inactiveAdmin, "mcp.import")).toBe(false);
+  });
+});

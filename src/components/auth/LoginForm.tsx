@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { authorizeResumeUrl, isOAuthLogin } from "@/lib/mcp/oauth-query";
 import { useForm } from "react-hook-form";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -24,7 +25,9 @@ export function LoginForm() {
   const { formError, apply } = useServerResult(setError);
 
   const onSubmit = handleSubmit(async (values) => {
-    apply(await login(values, params.get("next") ?? undefined));
+    // Claude connecting (F31): after logging in, carry on with the authorize step.
+    const next = isOAuthLogin(params) ? authorizeResumeUrl(params) : params.get("next");
+    apply(await login(values, next ?? undefined));
   });
 
   return (

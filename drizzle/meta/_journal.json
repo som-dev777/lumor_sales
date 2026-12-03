@@ -176,6 +176,13 @@
       "when": 1794978469060,
       "tag": "0024_linkedin_email",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1796292948650,
+      "tag": "0025_mcp_connector",
+      "breakpoints": true
     }
   ]
 }

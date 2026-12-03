@@ -1,4 +1,4 @@
-import { check, index, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, index, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { DESK_CHANNELS, DESK_KINDS, DESK_TASKS } from "../enums";
 import { baseColumns, oneOf, oneOfOrNull } from "./_shared";
 import { user } from "./auth";
@@ -34,11 +34,15 @@ export const deskEntry = sqliteTable(
     templateId: text("template_id").references(() => template.id, { onDelete: "restrict" }),
     // Reply drafts: the reply they answer (plain id).
     replyActivityId: text("reply_activity_id"),
+    // Idempotency key from the MCP client (F31; unique per creator).
+    clientRef: text("client_ref"),
   },
   (t) => [
     check("desk_entry_kind_check", oneOf("kind", DESK_KINDS)),
     check("desk_entry_channel_check", oneOf("channel", DESK_CHANNELS)),
     check("desk_entry_task_check", oneOfOrNull("task", DESK_TASKS)),
     index("desk_entry_person_idx").on(t.personId, t.createdAt),
+    uniqueIndex("desk_entry_client_ref_unique").on(t.createdBy, t.clientRef),
+    index("desk_entry_updated_at_idx").on(t.updatedAt),
   ],
 );

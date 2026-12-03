@@ -449,6 +449,66 @@ export async function draftOnDesk(db: Db, actor: Actor, personId: string, input:
   });
 }
 
+/**
+ * Saves draft options written elsewhere (Claude through the MCP connector, F31) as an Outreach
+ * Desk draft, exactly like an AI draft but without calling the AI. Not logged as sent.
+ */
+export async function saveDeskDraft(
+  db: Db,
+  actor: Actor,
+  personId: string,
+  input: { channel: DeskChannel; task?: DeskTask; options: DeskOption[]; tip?: string | null },
+) {
+  const lead = await loadOwnLead(db, actor, personId);
+  const options = input.options
+    .map((o) => ({
+      label: o.label.trim().slice(0, 60) || "Option",
+      subject: withSubject(input.channel) ? (o.subject ?? "").trim().slice(0, 200) : "",
+      text: o.text.trim(),
+    }))
+    .filter((o) => o.text);
+  if (options.length === 0) throw new LeadError("Add at least one option with text.");
+  if (options.length > MAX_OPTIONS) throw new LeadError(`At most ${MAX_OPTIONS} options.`);
+  if (options.some((o) => o.text.length > DESK_TEXT_MAX)) {
+    throw new LeadError("An option is too long (5,000 characters).");
+  }
+  const problems = checkDraft(options, await upcomingFeatures(db));
+  const task: DeskTask = input.task ?? "next";
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(deskEntry)
+      .values({
+        personId,
+        userId: actor.id,
+        createdBy: actor.id,
+        kind: "draft",
+        channel: input.channel,
+        task,
+        options,
+        tip: input.tip?.trim().slice(0, 600) || null,
+        warning: problems.length
+          ? `Check before sending: this draft ${problems.join(", ")}.`
+          : null,
+      })
+      .returning();
+    await writeAudit(tx, {
+      userId: actor.id,
+      entityType: "AI draft",
+      recordId: row.id,
+      recordName: `AI draft for ${lead.fullName}`,
+      action: "Created",
+      after: {
+        person: personId,
+        channel: row.channel,
+        task,
+        options: options.length,
+        ...(row.warning ? { warning: true } : {}),
+      },
+    });
+    return row;
+  });
+}
+
 // --- Their reply and Info about them ------------------------------------------------------------
 
 /** Their reply: a Reply received (pauses the plan), on the desk channel. */

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { diffChanges, writeAudit } from "./audit";
+import { diffChanges, withAuditOrigin, writeAudit } from "./audit";
 import { auditLog, user } from "./db/schema";
 import { createTestDb, insertTestUser } from "./db/test-db";
 
@@ -130,5 +130,36 @@ describe("writeAudit", () => {
     const [still] = await t.db.select().from(user).where(eq(user.id, target.id));
     expect(still.name).toBe("Asha");
     expect(await t.db.select().from(auditLog)).toHaveLength(0);
+  });
+});
+
+describe("audit origin (F31)", () => {
+  let t: Awaited<ReturnType<typeof createTestDb>>;
+  beforeEach(async () => {
+    t = await createTestDb();
+  });
+  afterEach(() => t.cleanup());
+
+  it("marks entries 'app' by default and 'mcp' with the client inside withAuditOrigin, also in a transaction", async () => {
+    const actor = await insertTestUser(t.db);
+    const entry = {
+      userId: actor.id,
+      entityType: "User",
+      recordId: actor.id,
+      recordName: "A",
+      action: "Created" as const,
+      after: { name: "A" },
+    };
+    await writeAudit(t.db, entry);
+    await withAuditOrigin({ source: "mcp", clientName: "Claude" }, () =>
+      t.db.transaction(async (tx) => {
+        await writeAudit(tx, entry);
+      }),
+    );
+    const rows = await t.db.select().from(auditLog).orderBy(auditLog.occurredAt);
+    expect(rows.map((r) => [r.source, r.clientName])).toEqual([
+      ["app", null],
+      ["mcp", "Claude"],
+    ]);
   });
 });

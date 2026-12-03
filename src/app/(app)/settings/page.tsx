@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpenCheck, Factory, SlidersHorizontal, Users } from "lucide-react";
+import { BookOpenCheck, Factory, PlugZap, SlidersHorizontal, Users } from "lucide-react";
 import { PageHeader } from "@/components/shell/PageHeader";
 import styles from "./settings.module.scss";
 
@@ -30,6 +30,12 @@ const SECTIONS = [
     title: "Playbook Settings",
     description: "Daily targets and cadence guardrails. Everyone reads; Admin edits.",
     icon: SlidersHorizontal,
+  },
+  {
+    href: "/settings/connected-apps",
+    title: "Connected apps",
+    description: "Apps you allowed to use Sales Hub as you (Claude). See and revoke them.",
+    icon: PlugZap,
   },
 ];
 
