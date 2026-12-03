@@ -63,7 +63,7 @@ prospecting, from finding a lead in Sales Navigator to a paying customer.
 Claude (claude.ai, the desktop app, Claude Code) can read and update your Sales Hub as you:
 
 1. In claude.ai: **Settings → Connectors → Add custom connector**.
-2. Name `Lumor Sales Hub`, URL `https://lumor-sales.netlify.app/api/mcp`, then **Add**.
+2. Name it `Lumor Sales Hub`, enter your Sales Hub URL followed by `/api/mcp` (for example, `https://sales-hub.example.com/api/mcp`), then click **Add**.
 3. Click **Connect**, log in to Sales Hub, and click **Allow**.
 4. In a chat, turn the connector on and ask, for example, "Who is due today in my Sales Hub?"
 

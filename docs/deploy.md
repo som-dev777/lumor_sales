@@ -112,12 +112,12 @@ Before v2.18.0 (MCP connector, D-067) the backup was
 
 ## Claude connector (MCP, F31)
 
-Nothing to set up on Netlify: it uses `BETTER_AUTH_URL`, which must be exactly
-`https://lumor-sales.netlify.app` (no slash at the end). Claude signs in against that address,
-and a different value makes every connection fail. To check it's live, in Terminal:
+Set `BETTER_AUTH_URL` on Netlify to the public HTTPS origin of your deployment
+(no trailing slash). Claude signs in against that address,
+and a different value makes connections fail. To check it, replace the example origin with yours:
 
 ```
-curl -i -X POST https://lumor-sales.netlify.app/api/mcp
+curl -i -X POST https://sales-hub.example.com/api/mcp
 ```
 
 It should answer `401` with a `WWW-Authenticate` line containing `resource_metadata`. Then
