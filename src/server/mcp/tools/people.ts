@@ -12,7 +12,7 @@ import { threadOf } from "../../conversation";
 import { setBrief } from "../../ai/desk";
 import { createPersonTx, getPerson, listPeople, updatePerson } from "../../leads/people";
 import { savePersonResearch } from "../../leads/research";
-import { planState, touchHistory } from "../../plans/enrolment";
+import { planState, setNurture, touchHistory } from "../../plans/enrolment";
 import { nextFollowUpFor } from "../../today";
 import { McpUserError, pageUrl, type McpCaller } from "../context";
 import { findByClientRef, stampClientRef } from "../idempotency";
@@ -152,12 +152,15 @@ export async function getPersonTool(
     external_ref: p.externalRef,
     plan: state
       ? {
+          id: state.plan.id,
           name: state.plan.name,
           status: state.enrolment.status,
           step: state.enrolment.currentStep,
           steps: state.steps.length,
+          step_channel: state.step ? (state.taskName ?? state.channel) : null,
           next_due: state.enrolment.nextDueDate,
           waiting_for_acceptance: state.enrolment.waitingForAcceptance,
+          check_in: state.enrolment.checkInNote,
         }
       : null,
     touches: touches.length,
@@ -313,9 +316,15 @@ export async function updatePersonTool(
     await updatePerson(db, caller.actor, p.id, data);
     changed.push(
       ...Object.keys(input).filter(
-        (k) => k !== "person_id" && k !== "current_tool" && k !== "brief",
+        (k) =>
+          k !== "person_id" && k !== "current_tool" && k !== "brief" && k !== "nurture_until",
       ),
     );
+  }
+  let nurture: { paused: boolean } | null = null;
+  if (input.nurture_until !== undefined) {
+    nurture = await setNurture(db, caller.actor, p.id, input.nurture_until ?? null);
+    changed.push("nurture_until");
   }
   if (input.current_tool !== undefined) {
     await savePersonResearch(db, caller.actor, p.id, { currentTool: input.current_tool });
@@ -326,7 +335,12 @@ export async function updatePersonTool(
     changed.push("brief");
   }
   if (changed.length === 0) throw new McpUserError("Nothing to change: send at least one field.");
-  return { person_id: p.id, updated: changed, link: pageUrl(`/people/${p.id}`) };
+  return {
+    person_id: p.id,
+    updated: changed,
+    ...(nurture?.paused ? { plan_paused: true } : {}),
+    link: pageUrl(`/people/${p.id}`),
+  };
 }
 
 export async function saveResearchTool(

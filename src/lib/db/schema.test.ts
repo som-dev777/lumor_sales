@@ -90,6 +90,7 @@ describe("migrations", () => {
       "oauth_consent",
       "oauth_refresh_token",
       "oauth_resource",
+      "outreach_target",
       "person",
       "persona",
       "plan",

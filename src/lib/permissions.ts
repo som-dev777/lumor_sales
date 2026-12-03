@@ -38,7 +38,9 @@ export type PlainAction =
 type OwnedAction =
   | "lead.edit"
   // Calendar (F22): a rep's own hours, meeting types and bookings; Admins can manage anyone's.
-  | "calendar.manage";
+  | "calendar.manage"
+  // A day's new-outreach target (D-068): your own; Admins anyone's (record = { ownerId: rep }).
+  | "outreach.target";
 
 /** Actions on a library item: its type (Official/Personal) and owner matter. */
 type LibraryAction =
@@ -99,6 +101,7 @@ export function can(actor: Actor, action: Action, record?: Partial<LibraryItem>)
     // A User on someone else's lead sees "This lead is claimed by {owner}".
     case "lead.edit":
     case "calendar.manage":
+    case "outreach.target":
       return isOwner || isAdmin;
 
     // No approvals (D-043): anyone creates Official or Personal items. An Official item is

@@ -1,7 +1,7 @@
 // MCP tools for the conversation (F31): log anything that happened, save Claude's draft options,
 // mark a draft as sent. Logging goes through the conversation thread and the plan exactly as the
 // app's buttons do: cadence rules, Do not contact, Nurture, stages, follow-ups, My tasks.
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, notInArray } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db, DbOrTx } from "@/lib/db/client";
 import { activity, deskEntry } from "@/lib/db/schema";
@@ -10,7 +10,13 @@ import { todayIst, toIstDate } from "@/lib/time";
 import { markDeskSent, saveDeskDraft } from "../../ai/desk";
 import { addEntryTx } from "../../conversation";
 import type { QuickLog } from "../../leads/quicklog";
-import { checkCadence, GuardrailWarning, logWithPlanTx } from "../../plans/enrolment";
+import {
+  checkCadence,
+  currentStepAction,
+  GuardrailWarning,
+  logWithPlanTx,
+  planState,
+} from "../../plans/enrolment";
 import { writeAudit } from "@/lib/audit";
 import type { TouchKind } from "../../plans/guardrails";
 import { cadenceRefusal, McpUserError, pageUrl, type McpCaller } from "../context";
@@ -49,10 +55,68 @@ function quickLogFor(i: LogInput): QuickLog {
   }
 }
 
+/** The quick-log a log_activity kind stands for, when it could be a plan step. */
+function stepActionOf(i: LogInput): "requestSent" | "messageSent" | "callLogged" | null {
+  if (i.kind === "request_sent") return "requestSent";
+  if (i.kind === "call" || (i.kind === "sent" && i.channel === "Call")) return "callLogged";
+  if (i.kind === "sent" && i.channel !== "In person") return "messageSent";
+  return null;
+}
+
+/**
+ * Logged as their plan step (D-068), like the app's "Yes, this is step N": the kind is the
+ * current step of an active plan, it happened today, and Claude didn't say otherwise.
+ */
+async function isPlanStep(tx: DbOrTx, i: LogInput, history: boolean, now: Date) {
+  if (i.as_plan_step === false || history) return false;
+  const action = stepActionOf(i);
+  if (!action) return false;
+  return currentStepAction(await planState(tx, i.person_id, todayIst(now))) === action;
+}
+
+/** The touch a plan step just logged (logging as a step returns no row). */
+async function latestTouch(tx: DbOrTx, personId: string) {
+  const [row] = await tx
+    .select()
+    .from(activity)
+    .where(
+      and(
+        eq(activity.personId, personId),
+        notInArray(activity.type, ["Plan change", "Stage change"]),
+      ),
+    )
+    .orderBy(desc(activity.createdAt))
+    .limit(1);
+  return row ?? null;
+}
+
 async function logOne(tx: DbOrTx, actor: Actor, i: LogInput, at: Date, now: Date) {
   const text = i.text?.trim() ?? "";
   const channel = i.channel ?? "LinkedIn";
   const history = toIstDate(at) < todayIst(now);
+  const asStep = await isPlanStep(tx, i, history, now);
+  const row = await logEntry(tx, actor, i, at, now, { text, channel, history, asStep });
+  return { row: row ?? (asStep ? await latestTouch(tx, i.person_id) : null), asStep };
+}
+
+async function logEntry(
+  tx: DbOrTx,
+  actor: Actor,
+  i: LogInput,
+  at: Date,
+  now: Date,
+  {
+    text,
+    channel,
+    history,
+    asStep,
+  }: {
+    text: string;
+    channel: NonNullable<LogInput["channel"]>;
+    history: boolean;
+    asStep: boolean;
+  },
+) {
   const entry = (from: "request" | "me" | "them" | "note") =>
     addEntryTx(
       tx,
@@ -66,7 +130,7 @@ async function logOne(tx: DbOrTx, actor: Actor, i: LogInput, at: Date, now: Date
         replyType: i.reply_type ?? null,
         followUpDate: i.follow_up_date ?? null,
       },
-      { now, override: i.override, history },
+      { now, override: i.override, history, asStep },
     );
   switch (i.kind) {
     case "request_sent":
@@ -87,6 +151,7 @@ async function logOne(tx: DbOrTx, actor: Actor, i: LogInput, at: Date, now: Date
         now: at,
         override: i.override,
         history,
+        asStep,
       });
       return done.activity;
     }
@@ -106,9 +171,11 @@ export async function logActivityTool(
   if (at.getTime() > now.getTime() + 60_000)
     throw new McpUserError("occurred_at can't be in the future.");
   let row: typeof activity.$inferSelect | null;
+  let asPlanStep = false;
   try {
     row = await db.transaction(async (tx) => {
-      const r = await logOne(tx, caller.actor, input, at, now);
+      const { row: r, asStep: step } = await logOne(tx, caller.actor, input, at, now);
+      asPlanStep = step;
       if (r && (input.subject || input.client_ref)) {
         await tx
           .update(activity)
@@ -135,8 +202,23 @@ export async function logActivityTool(
     type: row?.type ?? null,
     occurred_at: row?.occurredAt.toISOString() ?? at.toISOString(),
     overridden: Boolean(input.override),
+    ...(asPlanStep ? { plan_step: await stepNow(db, input.person_id, now) } : {}),
     link: pageUrl(`/people/${input.person_id}`),
   };
+}
+
+/** Where their plan is after a touch logged as its step. */
+async function stepNow(db: Db, personId: string, now: Date) {
+  const s = await planState(db, personId, todayIst(now));
+  return s
+    ? {
+        done: s.enrolment.currentStep - 1,
+        now_on: s.enrolment.currentStep,
+        steps: s.steps.length,
+        next_due: s.enrolment.nextDueDate,
+        waiting_for_acceptance: s.enrolment.waitingForAcceptance,
+      }
+    : null;
 }
 
 export async function saveDraftTool(

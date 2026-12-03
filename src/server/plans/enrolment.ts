@@ -346,9 +346,10 @@ async function updateEnrolment(
   personName: string,
   note?: string,
 ) {
+  // A check-in reason lasts until the next change to the plan (D-068), unless it's set again.
   const [after] = await tx
     .update(planEnrolment)
-    .set(values)
+    .set("checkInNote" in values ? values : { ...values, checkInNote: null })
     .where(eq(planEnrolment.id, before.id))
     .returning();
   const fields = (r: EnrolmentRow) => ({
@@ -358,6 +359,7 @@ async function updateEnrolment(
     waitingForAcceptance: r.waitingForAcceptance,
     endsBy: r.endsBy,
     endReason: r.endReason,
+    ...(r.checkInNote ? { checkInNote: r.checkInNote } : {}),
   });
   await writeAudit(tx, {
     userId: actor.id,
@@ -1395,4 +1397,352 @@ export async function enrolmentsFor(db: DbOrTx, planId: string) {
     .from(planEnrolment)
     .where(eq(planEnrolment.planId, planId))
     .orderBy(desc(planEnrolment.startedAt));
+}
+
+// --- The plan's Done, Nurture and "they're on step N" for the MCP connector (D-068) -----------
+
+/** The quick-log a person's current plan step stands for ("Is this step N?"), or null. */
+export function currentStepAction(
+  state: Pick<PlanState, "enrolment" | "finished" | "channel"> | null,
+): "requestSent" | "messageSent" | "callLogged" | null {
+  if (
+    !state ||
+    state.enrolment.status !== "Active" ||
+    state.enrolment.waitingForAcceptance ||
+    state.finished
+  )
+    return null;
+  if (state.channel === "LinkedIn connection request") return "requestSent";
+  if (state.channel === "Call") return "callLogged";
+  if (["LinkedIn message", "InMail", "Email", "WhatsApp"].includes(state.channel ?? ""))
+    return "messageSent";
+  return null;
+}
+
+export type StepOutcome = "sent" | "skipped" | "waiting";
+
+export type ResolveStepInput = {
+  outcome?: StepOutcome;
+  /** When the next step (or the check-in) is due; today or later. */
+  followUpDate?: string | null;
+  /** The request is out and they haven't accepted: no task until followUpDate (D-068). */
+  waitingForAcceptance?: boolean;
+  /** The message as sent (message steps), or a note on the task. */
+  text?: string | null;
+  callOutcome?: CallOutcome;
+  /** Why it waits, shown on the check-in. */
+  note?: string | null;
+  override?: boolean;
+};
+
+/** Activity types that are each step channel's touch. */
+const STEP_TOUCH: Record<string, string[]> = {
+  "LinkedIn connection request": ["Request sent"],
+  "LinkedIn message": ["Message sent"],
+  InMail: ["InMail sent"],
+  Email: ["Message sent"],
+  WhatsApp: ["Message sent"],
+  Call: ["Call"],
+};
+
+/**
+ * The touch for this step already logged on its own (not as the step): the latest one of the
+ * step's kind, after the plan's last logged step (or its start). Null when there isn't one.
+ */
+async function loggedTouchFor(tx: DbOrTx, e: EnrolmentRow, channel: string) {
+  const types = STEP_TOUCH[channel];
+  if (!types) return null;
+  const rows = await tx
+    .select()
+    .from(activity)
+    .where(eq(activity.personId, e.personId))
+    .orderBy(desc(activity.occurredAt));
+  const lastStep = rows.find(
+    (r) => r.planEnrolmentId === e.id && r.planStepOrder !== null && r.type !== "Plan change",
+  );
+  const since = lastStep?.occurredAt ?? e.startedAt;
+  return (
+    rows.find(
+      (r) =>
+        r.planEnrolmentId === null &&
+        types.includes(r.type) &&
+        r.occurredAt.getTime() >= since.getTime() - 86_400_000 &&
+        (!lastStep || r.occurredAt.getTime() > lastStep.occurredAt.getTime()),
+    ) ?? null
+  );
+}
+
+/**
+ * The plan's Done, with the follow-up (MCP complete_plan_step, D-068):
+ * - sent: the step was done. A touch already logged for it is linked to the step (nothing is
+ *   logged twice); otherwise it's logged now, exactly as the app's Done.
+ * - skipped: move past the step, nothing logged.
+ * - waiting: stay on the step, not due until followUpDate, then a check-in.
+ * waitingForAcceptance: the request is out; no task until followUpDate (default: the withdraw
+ * date), then a check-in. All in one transaction, audited.
+ */
+export async function resolveStep(
+  db: Db,
+  actor: Actor,
+  personId: string,
+  input: ResolveStepInput,
+  now = new Date(),
+) {
+  return db.transaction(async (tx) => {
+    const { p, e, pl } = await loadLive(tx, actor, personId);
+    if (e.status !== "Active")
+      throw new PlanError(
+        "Their plan is paused (a reply, a meeting or Nurture). Use set_plan_step to put them back on a step.",
+      );
+    const today = todayIst(now);
+    const settings = await getPlaybookSettings(tx);
+    const follow = input.followUpDate ?? null;
+    if (follow !== null && follow < today)
+      throw new PlanError("follow_up_date can't be in the past.");
+    const note = input.note?.trim().slice(0, 200) || null;
+    const outcome = input.outcome ?? "sent";
+    const steps = await stepsOf(tx, e.planId, e.version);
+    const waitNote = note ?? "Waiting for them to accept";
+
+    // Already waiting for acceptance: move the check-in, or stop waiting (skipped).
+    if (e.waitingForAcceptance) {
+      if (outcome === "skipped") {
+        const after = await updateEnrolment(
+          tx,
+          actor,
+          e,
+          {
+            waitingForAcceptance: false,
+            nextDueDate: follow ?? rollOffWeekend(today, pl.skipWeekends),
+          },
+          p.fullName,
+          "stopped waiting for acceptance",
+        );
+        return { enrolment: after, action: "stopped waiting" as const, stepCount: steps.length };
+      }
+      const due = follow ?? addDaysIst(e.requestSentDate ?? today, settings.withdrawAfterDays);
+      const after = await updateEnrolment(
+        tx,
+        actor,
+        e,
+        { nextDueDate: due, checkInNote: waitNote },
+        p.fullName,
+        `check in on ${due}`,
+      );
+      return { enrolment: after, action: "waiting" as const, stepCount: steps.length };
+    }
+
+    const step = steps[e.currentStep - 1];
+    if (!step) throw new PlanError("All steps are done. Choose Nurture or Lost.");
+    const channel = resolveChannel(step.channels, p);
+    const nextStep = steps[e.currentStep];
+
+    if (outcome === "waiting" && !input.waitingForAcceptance) {
+      if (!follow) throw new PlanError("Send follow_up_date: when to check in.");
+      const after = await updateEnrolment(
+        tx,
+        actor,
+        e,
+        { nextDueDate: follow, checkInNote: note ?? "Waiting" },
+        p.fullName,
+        `waiting, check in on ${follow}`,
+      );
+      return { enrolment: after, action: "waiting" as const, stepCount: steps.length };
+    }
+
+    if (outcome === "skipped") {
+      const after = await updateEnrolment(
+        tx,
+        actor,
+        e,
+        {
+          currentStep: e.currentStep + 1,
+          callAttempts: 0,
+          nextDueDate:
+            follow ??
+            (nextStep ? rollOffWeekend(today, pl.skipWeekends) : addDaysIst(today, step.waitDays)),
+        },
+        p.fullName,
+        `step ${e.currentStep} skipped`,
+      );
+      await logPlanEvent(
+        tx,
+        actor,
+        p,
+        e.id,
+        `${pl.name}: step ${e.currentStep} of ${steps.length} skipped${note ? ` (${note})` : ""}`,
+        now,
+      );
+      return { enrolment: after, action: "skipped" as const, stepCount: steps.length };
+    }
+
+    // sent (or waiting for acceptance on a step that was done)
+    const isRequest = channel === "LinkedIn connection request";
+    const logged = await loggedTouchFor(tx, e, channel);
+    let action: "logged" | "linked" | "done" = "done";
+    if (logged) {
+      await tx
+        .update(activity)
+        .set({ planEnrolmentId: e.id, planStepOrder: step.stepOrder, planDueDate: e.nextDueDate })
+        .where(eq(activity.id, logged.id));
+      const sentOn = toIstDate(logged.occurredAt);
+      const extra: Partial<typeof planEnrolment.$inferInsert> = isRequest
+        ? {
+            waitingForAcceptance: true,
+            requestSentDate: sentOn,
+            nextDueDate: addDaysIst(sentOn, settings.withdrawAfterDays),
+          }
+        : {
+            nextDueDate: nextStep
+              ? await scheduleNext(tx, personId, sentOn, step.waitDays, pl.skipWeekends, today)
+              : addDaysIst(sentOn, step.waitDays),
+          };
+      if (!e.endsBy && pl.planType === "Outreach" && !isRequest && !e.requestSentDate) {
+        extra.endsBy = endsByFrom(sentOn, await limitDays(tx, p));
+      }
+      await updateEnrolment(
+        tx,
+        actor,
+        e,
+        { ...extra, currentStep: e.currentStep + 1, callAttempts: 0 },
+        p.fullName,
+        `step ${e.currentStep} done (already logged)`,
+      );
+      action = "linked";
+    } else if (channel === "Manual task" || STEP_TOUCH[channel]) {
+      await completeStepTx(
+        tx,
+        actor,
+        personId,
+        {
+          text: input.text ?? null,
+          outcome: channel === "Call" ? (input.callOutcome ?? "Connected") : undefined,
+          override: input.override,
+        },
+        now,
+      );
+      action = channel === "Manual task" ? "done" : "logged";
+    } else {
+      // A Custom task: done, like the app's Done.
+      await completeStepTx(tx, actor, personId, { text: input.text ?? null }, now);
+    }
+
+    // The follow-up and waiting for acceptance asked for.
+    let after = (await liveEnrolment(tx, personId))!;
+    const wait = Boolean(input.waitingForAcceptance);
+    if (after.status === "Active" && (follow || (wait && !after.waitingForAcceptance))) {
+      const waiting = wait || after.waitingForAcceptance;
+      after = await updateEnrolment(
+        tx,
+        actor,
+        after,
+        {
+          ...(wait && !after.waitingForAcceptance
+            ? { waitingForAcceptance: true, requestSentDate: after.requestSentDate ?? today }
+            : {}),
+          nextDueDate:
+            follow ?? addDaysIst(after.requestSentDate ?? today, settings.withdrawAfterDays),
+          checkInNote: waiting ? waitNote : note,
+        },
+        p.fullName,
+        waiting
+          ? `waiting for acceptance, check in on ${follow ?? "the withdraw date"}`
+          : `next on ${follow}`,
+      );
+    }
+    return { enrolment: after, action, stepCount: steps.length };
+  });
+}
+
+/**
+ * Puts someone on step N of their plan by hand (MCP set_plan_step, D-068), when something
+ * outside the plan moved things on. Resumes a paused plan. `step` past the last = all done.
+ */
+export async function setPlanStep(
+  db: Db,
+  actor: Actor,
+  personId: string,
+  input: {
+    step: number;
+    dueDate?: string | null;
+    waitingForAcceptance?: boolean;
+    note?: string | null;
+  },
+  now = new Date(),
+) {
+  return db.transaction(async (tx) => {
+    const { p, e, pl } = await loadLive(tx, actor, personId);
+    if (p.doNotContact) throw new PlanError("This person is marked Do not contact.");
+    const steps = await stepsOf(tx, e.planId, e.version);
+    if (input.step < 1 || input.step > steps.length + 1)
+      throw new PlanError(
+        `Pick a step from 1 to ${steps.length} (${steps.length + 1} = all done).`,
+      );
+    const today = todayIst(now);
+    const due = input.dueDate ?? rollOffWeekend(today, pl.skipWeekends);
+    if (due < today) throw new PlanError("due_date can't be in the past.");
+    const wait = Boolean(input.waitingForAcceptance);
+    const note = input.note?.trim().slice(0, 200) || null;
+    const after = await updateEnrolment(
+      tx,
+      actor,
+      e,
+      {
+        status: "Active",
+        pausedAt: null,
+        currentStep: input.step,
+        nextDueDate: due,
+        callAttempts: 0,
+        waitingForAcceptance: wait,
+        ...(wait ? { requestSentDate: e.requestSentDate ?? today } : {}),
+        checkInNote: wait ? (note ?? "Waiting for them to accept") : note,
+      },
+      p.fullName,
+      `set to step ${input.step} by hand`,
+    );
+    await logPlanEvent(
+      tx,
+      actor,
+      p,
+      e.id,
+      `${pl.name}: set to step ${Math.min(input.step, steps.length)} of ${steps.length}${input.step > steps.length ? " done" : ""}${note ? ` (${note})` : ""}`,
+      now,
+    );
+    return { enrolment: after, stepCount: steps.length, planName: pl.name };
+  });
+}
+
+/**
+ * Nurture until a date, or end it (`until` null) (MCP update_person nurture_until, D-068). An
+ * active plan pauses; touches are refused and My tasks shows nothing for them until the date,
+ * then "Nurture ended". Audited, one transaction.
+ */
+export async function setNurture(
+  db: Db,
+  actor: Actor,
+  personId: string,
+  until: string | null,
+  now = new Date(),
+) {
+  return db.transaction(async (tx) => {
+    const p = await loadPerson(tx, personId);
+    assertCan(actor, "lead.edit", p);
+    const today = todayIst(now);
+    if (until !== null && until <= today) throw new PlanError("nurture_until must be after today.");
+    if (until === p.nurtureUntil) return { paused: false };
+    await tx.update(person).set({ nurtureUntil: until }).where(eq(person.id, personId));
+    await writeAudit(tx, {
+      userId: actor.id,
+      entityType: "Person",
+      recordId: p.id,
+      recordName: p.fullName,
+      action: "Updated",
+      before: { nurtureUntil: p.nurtureUntil },
+      after: { nurtureUntil: until },
+    });
+    const paused = until
+      ? await pausePlanTx(tx, actor, personId, `Nurture until ${until}`, now)
+      : false;
+    return { paused };
+  });
 }

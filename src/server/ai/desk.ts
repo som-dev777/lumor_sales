@@ -3,7 +3,7 @@
 // activities as before (Reply received, Message sent, InMail sent, Call, Request sent, Meeting
 // note); instructions and drafts go in desk_entry. Every change checks the permission and is
 // audited in the same transaction.
-import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { writeAudit } from "@/lib/audit";
 import type { Db, DbOrTx } from "@/lib/db/client";
@@ -751,5 +751,86 @@ export async function setJobTitle(db: Db, actor: Actor, title: string) {
       after: { jobTitle: after.jobTitle },
     });
     return after;
+  });
+}
+
+// --- Drafts for the MCP connector (D-068) -------------------------------------------------------
+
+/**
+ * The drafts the caller saved on a person, newest first, with which options were sent
+ * (MCP list_drafts). Drafts are their author's (D-056); the lead's owner or an Admin.
+ */
+export async function listDeskDrafts(
+  db: DbOrTx,
+  actor: Actor,
+  personId: string,
+  page: { limit: number; offset: number },
+) {
+  await loadOwnLead(db, actor, personId);
+  const rows = await db
+    .select()
+    .from(deskEntry)
+    .where(
+      and(
+        eq(deskEntry.personId, personId),
+        eq(deskEntry.kind, "draft"),
+        eq(deskEntry.userId, actor.id),
+      ),
+    )
+    .orderBy(desc(deskEntry.createdAt));
+  const slice = rows.slice(page.offset, page.offset + page.limit);
+  const sent = slice.length
+    ? await db
+        .select({
+          draftId: activity.fromDraftId,
+          option: activity.optionIndex,
+          at: activity.occurredAt,
+        })
+        .from(activity)
+        .where(
+          inArray(
+            activity.fromDraftId,
+            slice.map((r) => r.id),
+          ),
+        )
+    : [];
+  return {
+    total: rows.length,
+    drafts: slice.map((r) => ({
+      row: r,
+      sent: sent.filter((x) => x.draftId === r.id).map((x) => ({ option: x.option, at: x.at })),
+    })),
+  };
+}
+
+/**
+ * Deletes a draft (MCP delete_draft): its author or an Admin, on a lead they may edit. A message
+ * already sent from it keeps its text. Audited in the same transaction.
+ */
+export async function deleteDeskDraft(db: Db, actor: Actor, personId: string, draftId: string) {
+  const lead = await loadOwnLead(db, actor, personId);
+  return db.transaction(async (tx) => {
+    const [row] = await tx.select().from(deskEntry).where(eq(deskEntry.id, draftId));
+    if (!row || row.personId !== personId || row.kind !== "draft") {
+      throw new LeadError("That draft doesn't exist for this person.");
+    }
+    if (row.userId !== actor.id && actor.role !== "Admin") {
+      throw new LeadError("That draft is someone else's.");
+    }
+    await tx.delete(deskEntry).where(eq(deskEntry.id, draftId));
+    await writeAudit(tx, {
+      userId: actor.id,
+      entityType: "AI draft",
+      recordId: row.id,
+      recordName: `AI draft for ${lead.fullName}`,
+      action: "Deleted",
+      before: {
+        person: personId,
+        channel: row.channel,
+        task: row.task,
+        options: row.options?.length ?? 0,
+      },
+    });
+    return row;
   });
 }

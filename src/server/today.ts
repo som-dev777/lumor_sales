@@ -28,6 +28,7 @@ import { meetingsToday } from "./calendar";
 import { isPlanFollowUp, planState, planStatesFor } from "./plans/enrolment";
 import { planFinished } from "./plans/schedule";
 import { followUpMovesPlan } from "./plans/sync";
+import { outreachTargetFor } from "./outreach-target";
 import { newOutreach } from "./outreach";
 
 export { SECTIONS, type SectionKey };
@@ -109,6 +110,8 @@ export type PlanFacts = {
   /** For a withdraw: the date the invite should be withdrawn. */
   nextDueDate: string | null;
   requestSentDate: string | null;
+  /** Why the task waits until nextDueDate (D-068): shown as a check-in on that date. */
+  checkInNote?: string | null;
   planType: string;
   planName: string;
   channel: string | null;
@@ -319,9 +322,12 @@ export function classifyLead(
     };
   }
   // 3. Expired reply deadlines (F18): nudge, at most twice, then close the loop.
+  const nurturing = p.nurtureUntil !== null && p.nurtureUntil > today;
   if (
     !snoozed &&
     !removed &&
+    // Nurture (D-068): no nudges until it ends.
+    !nurturing &&
     p.awaitingReplyUntil &&
     p.awaitingReplyUntil < today &&
     // Followed up after the reply-by date (D-055): the nudge is done.
@@ -380,7 +386,9 @@ export function classifyLead(
         return {
           section: "due",
           kind: "withdraw",
-          detail: `No acceptance since ${formatIstDate(plan.requestSentDate ?? today)}. Withdraw the invite.`,
+          detail: plan.checkInNote
+            ? `Check-in: ${plan.checkInNote} (request sent ${formatIstDate(plan.requestSentDate ?? today)}). Withdraw the invite, or wait longer.`
+            : `No acceptance since ${formatIstDate(plan.requestSentDate ?? today)}. Withdraw the invite.`,
           due: plan.nextDueDate,
         };
       }
@@ -391,7 +399,7 @@ export function classifyLead(
         return {
           section: plan.planType === "Trial" ? "trial" : "due",
           kind: "step",
-          detail: `Step ${plan.currentStep} of ${plan.stepCount}: ${plan.channel}${note(p.nextAction)}`,
+          detail: `${plan.checkInNote ? `Check-in: ${plan.checkInNote} · ` : ""}Step ${plan.currentStep} of ${plan.stepCount}: ${plan.channel}${note(p.nextAction)}`,
           due: plan.nextDueDate,
           step: true,
         };
@@ -533,6 +541,7 @@ export async function buildToday(db: DbOrTx, viewer: Actor, now = new Date()): P
           waitingForAcceptance: state.enrolment.waitingForAcceptance,
           nextDueDate: state.enrolment.nextDueDate,
           requestSentDate: state.enrolment.requestSentDate,
+          checkInNote: state.enrolment.checkInNote,
           planType: state.plan.planType,
           planName: state.plan.name,
           startedAt: state.enrolment.createdAt,
@@ -624,15 +633,22 @@ export async function buildToday(db: DbOrTx, viewer: Actor, now = new Date()): P
     .limit(1);
 
   const count = (type: string) => mine.filter((a) => a.type === type).length;
+  // A target set for the day (D-068) wins over the Playbook default and the suggestions.
+  const set = await outreachTargetFor(db, viewer.id, today);
+  const target = set?.target ?? settings.dailyConnectionTarget;
   return {
     today,
     tasks,
     outreach: {
       sent,
-      target: settings.dailyConnectionTarget,
-      left: Math.max(0, settings.dailyConnectionTarget - sent),
-      persona: suggestedPersona?.name ?? null,
-      accountFilter: suggestedFilter ? `${suggestedFilter.code} ${suggestedFilter.name}` : null,
+      target,
+      left: Math.max(0, target - sent),
+      persona: set?.persona ?? suggestedPersona?.name ?? null,
+      accountFilter: set?.filterCode
+        ? `${set.filterCode} ${set.filterName}`
+        : suggestedFilter
+          ? `${suggestedFilter.code} ${suggestedFilter.name}`
+          : null,
     },
     week: {
       requestsSent: count("Request sent"),
@@ -1299,6 +1315,7 @@ export async function backlogByPerson(
           waitingForAcceptance: l.e.waitingForAcceptance,
           nextDueDate: l.e.nextDueDate,
           requestSentDate: l.e.requestSentDate,
+          checkInNote: l.e.checkInNote,
           planType: l.planType,
           planName: l.planName,
           channel: null,
@@ -1335,6 +1352,7 @@ export async function backlogOf(db: DbOrTx, personId: string, now = new Date()) 
         waitingForAcceptance: state.enrolment.waitingForAcceptance,
         nextDueDate: state.enrolment.nextDueDate,
         requestSentDate: state.enrolment.requestSentDate,
+        checkInNote: state.enrolment.checkInNote,
         planType: state.plan.planType,
         planName: state.plan.name,
         channel: state.taskName ?? state.channel,

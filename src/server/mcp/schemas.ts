@@ -101,6 +101,11 @@ export const updatePersonInput = z.object({
     .optional()
     .describe("Do not contact: stops their plan and all outreach."),
   dnc_reason: z.string().max(500).nullish().describe("Required when do_not_contact is true."),
+  nurture_until: date("Nurture until")
+    .nullish()
+    .describe(
+      "Nurture until this date (after today): their plan pauses, touches are refused and My tasks shows nothing for them until then, when a Nurture check-in appears. null ends Nurture.",
+    ),
 });
 
 export const researchShape = z.object({
@@ -170,6 +175,12 @@ export const logActivityInput = z.object({
     .boolean()
     .optional()
     .describe("Log even though a cadence rule objects. Only when the rep says so."),
+  as_plan_step: z
+    .boolean()
+    .optional()
+    .describe(
+      "request_sent / sent / call for someone whose plan's current step is that touch are logged as that step (the plan moves on). false = log it as a separate touch.",
+    ),
   client_ref: clientRef,
 });
 
@@ -312,4 +323,122 @@ export const importOutreachDeskInput = z.object({
     )
     .min(1)
     .max(50),
+});
+
+// --- Pipeline tools (D-068) -----------------------------------------------------------------
+
+export const STEP_OUTCOMES = ["sent", "skipped", "waiting"] as const;
+
+export const completePlanStepInput = z.object({
+  person_id: id("person"),
+  expected_step: z
+    .number()
+    .int()
+    .min(1)
+    .max(13)
+    .optional()
+    .describe(
+      "The step number you mean (plan.step from get_person). Refused if they're no longer on it, so a retry never completes two steps.",
+    ),
+  outcome: z
+    .enum(STEP_OUTCOMES)
+    .optional()
+    .describe(
+      "sent (default): the step was done; logged now, or linked to the touch already logged for it. skipped: move past it, nothing logged. waiting: stay on this step until follow_up_date, then a check-in.",
+    ),
+  follow_up_date: date("When the next step, or the check-in, is due")
+    .optional()
+    .describe(
+      "When the next step (or the check-in) is due (YYYY-MM-DD, India time, today or later). It resurfaces that day as a check-in, late only from then.",
+    ),
+  waiting_for_acceptance: z
+    .boolean()
+    .optional()
+    .describe(
+      "true: the connection request is out and they haven't accepted. Nothing shows until follow_up_date (default: the withdraw date in Playbook Settings), then a check-in.",
+    ),
+  text: z
+    .string()
+    .max(5000)
+    .optional()
+    .describe("For a message step not logged yet: the message as sent. For a task: a note."),
+  call_outcome: z.enum(CALL_OUTCOMES).optional().describe("For a call step (default Connected)."),
+  note: z
+    .string()
+    .max(200)
+    .optional()
+    .describe('Why it waits, shown on the check-in (e.g. "Waiting for the demo date").'),
+  override: z.boolean().optional().describe("Only when the rep says to log it anyway."),
+});
+
+export const setPlanStepInput = z.object({
+  person_id: id("person"),
+  step: z
+    .number()
+    .int()
+    .min(1)
+    .max(13)
+    .describe("The step they're on now (1 = first). One past the last step = all steps done."),
+  due_date: date("When that step is due").optional().describe("Default today."),
+  waiting_for_acceptance: z
+    .boolean()
+    .optional()
+    .describe("true: their connection request is out, not accepted yet: nothing due until due_date."),
+  note: z.string().max(200).optional().describe("Why (shown in the plan's history)."),
+});
+
+export const updatePlanInput = z.object({
+  plan_id: id("plan"),
+  step: z.number().int().min(1).max(12).describe("The step to change (1 = first)."),
+  script: z
+    .string()
+    .max(2000)
+    .nullish()
+    .describe("The step's message or task text (used when no template fits; null clears it)."),
+  wait_days: z
+    .number()
+    .int()
+    .min(0)
+    .max(90)
+    .optional()
+    .describe("Days after this step until the next one."),
+  channels: z
+    .array(
+      z.object({
+        channel: z.enum(STEP_CHANNELS),
+        when: z.enum(CHANNEL_CONDITIONS).optional().describe("always (default), phone, email"),
+        label: z.string().max(60).optional().describe("Name of a Custom task."),
+      }),
+    )
+    .min(1)
+    .max(4)
+    .optional(),
+  template_purpose: z.enum(TEMPLATE_PURPOSES).nullish(),
+  template_id: z.string().max(100).nullish(),
+  custom_purpose: z.string().max(60).nullish(),
+  move_enrolled: z
+    .boolean()
+    .optional()
+    .describe(
+      "People on the plan move to the new version, keeping their step and date (default true).",
+    ),
+});
+
+export const listDraftsInput = z.object({
+  person_id: id("person"),
+  limit: z.number().int().min(1).max(50).optional().describe("Page size (default 10)."),
+  cursor,
+});
+
+export const deleteDraftInput = z.object({
+  person_id: id("person"),
+  draft_id: id("draft"),
+});
+
+export const setOutreachTargetInput = z.object({
+  target: z.number().int().min(0).max(500).describe("How many new people to reach that day."),
+  date: date("The day").optional().describe("Default today (India time). Today or later."),
+  persona_id: z.string().max(100).nullish().describe("The persona to work on (list from the app)."),
+  account_filter_id: z.string().max(100).nullish().describe("The account filter to work on."),
+  user_id: z.string().max(100).optional().describe("Admins only: another rep's target."),
 });

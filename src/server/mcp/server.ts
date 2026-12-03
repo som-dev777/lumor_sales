@@ -10,6 +10,14 @@ import { logActivityTool, markDraftSentTool, saveDraftTool } from "./tools/activ
 import { createCompanyTool, searchCompaniesTool, updateCompanyTool } from "./tools/companies";
 import { importOutreachDeskTool } from "./tools/import";
 import {
+  completePlanStepTool,
+  deleteDraftTool,
+  listDraftsTool,
+  setOutreachTargetTool,
+  setPlanStepTool,
+  updatePlanTool,
+} from "./tools/pipeline";
+import {
   createPersonTool,
   getPersonTool,
   saveResearchTool,
@@ -25,6 +33,8 @@ type ToolDef<I extends z.ZodObject> = {
   description: string;
   input: I;
   readOnly: boolean;
+  /** Deletes something (MCP's destructiveHint). */
+  destructive?: boolean;
   run: (db: Db, caller: McpCaller, input: z.infer<I>) => Promise<unknown>;
 };
 
@@ -81,7 +91,7 @@ export const TOOLS = {
   }),
   update_person: tool({
     description:
-      "Change a person's details, stage, owner, current tool, brief, notes, follow-up or Do not contact. Send only the fields to change. Same rules as the app.",
+      "Change a person's details, stage, owner, current tool, brief, notes, follow-up, Do not contact or Nurture (nurture_until). Send only the fields to change. Same rules as the app.",
     input: S.updatePersonInput,
     readOnly: false,
     run: (db, c, i) => updatePersonTool(db, c, i),
@@ -95,7 +105,7 @@ export const TOOLS = {
   }),
   log_activity: tool({
     description:
-      "Log what happened with a person: connection request, acceptance, a message sent, their reply, a call, meeting booked or held, proposal, converted, lost, or a note. Sent messages follow the cadence rules and Do not contact; a refusal says which rule and when the next touch is allowed.",
+      "Log what happened with a person: connection request, acceptance, a message sent, their reply, a call, meeting booked or held, proposal, converted, lost, or a note. A request, message or call that is their plan's current step is logged as that step (the plan moves on; see plan_step in the result). Sent messages follow the cadence rules and Do not contact; a refusal says which rule and when the next touch is allowed.",
     input: S.logActivityInput,
     readOnly: false,
     run: (db, c, i) => logActivityTool(db, c, i),
@@ -140,6 +150,48 @@ export const TOOLS = {
     input: S.applyPlanInput,
     readOnly: false,
     run: (db, c, i) => applyPlanTool(db, c, i),
+  }),
+  complete_plan_step: tool({
+    description:
+      "The plan's Done for a person's current step, with the follow-up. outcome sent (default; logs the step's touch, or links the one already logged), skipped, or waiting (stays until follow_up_date). waiting_for_acceptance: the request is out; nothing shows until follow_up_date, then a check-in. Clears it from the backlog.",
+    input: S.completePlanStepInput,
+    readOnly: false,
+    run: (db, c, i) => completePlanStepTool(db, c, i),
+  }),
+  set_plan_step: tool({
+    description:
+      "Put a person on step N of their plan, due on a date (when a call or meeting moved things on outside the plan). Resumes a paused plan.",
+    input: S.setPlanStepInput,
+    readOnly: false,
+    run: (db, c, i) => setPlanStepTool(db, c, i),
+  }),
+  update_plan: tool({
+    description:
+      "Change one step of a plan: its text, wait days, channels or purpose. Saved as a new version; people on the plan move to it, keeping their step and date. The cadence guardrails apply.",
+    input: S.updatePlanInput,
+    readOnly: false,
+    run: (db, c, i) => updatePlanTool(db, c, i),
+  }),
+  list_drafts: tool({
+    description:
+      "Your saved drafts on a person, newest first, with each option's text and which options were sent. Paged.",
+    input: S.listDraftsInput,
+    readOnly: true,
+    run: (db, c, i) => listDraftsTool(db, c, i),
+  }),
+  delete_draft: tool({
+    description: "Delete one of your drafts on a person. Messages already sent from it stay.",
+    input: S.deleteDraftInput,
+    readOnly: false,
+    destructive: true,
+    run: (db, c, i) => deleteDraftTool(db, c, i),
+  }),
+  set_outreach_target: tool({
+    description:
+      "Set the new-outreach target for today (or a later date): how many people, and the persona and account filter to work on. Yours; Admins can set another rep's. My tasks and get_today show it.",
+    input: S.setOutreachTargetInput,
+    readOnly: false,
+    run: (db, c, i) => setOutreachTargetTool(db, c, i),
   }),
   import_outreach_desk: tool({
     description:
@@ -194,13 +246,17 @@ export function buildMcpServer(db: Db, caller: McpCaller): McpServer {
     version: process.env.npm_package_version ?? "2.18.0",
   });
   for (const name of Object.keys(TOOLS) as ToolName[]) {
-    const def = TOOLS[name];
+    const def: ToolDef<z.ZodObject> = TOOLS[name];
     server.registerTool(
       name,
       {
         description: def.description,
         inputSchema: def.input,
-        annotations: { readOnlyHint: def.readOnly, destructiveHint: false, openWorldHint: false },
+        annotations: {
+          readOnlyHint: def.readOnly,
+          destructiveHint: Boolean(def.destructive),
+          openWorldHint: false,
+        },
       },
       (args: unknown) => runTool(db, caller, name, args),
     );

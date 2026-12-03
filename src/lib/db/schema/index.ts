@@ -22,3 +22,4 @@ export * from "./notification";
 export * from "./desk";
 export * from "./linkedin-email";
 export * from "./oauth";
+export * from "./outreach-target";

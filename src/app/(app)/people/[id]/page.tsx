@@ -32,7 +32,7 @@ import { eq } from "drizzle-orm";
 import { bookingLinksFor, bookingsOfPerson } from "@/server/calendar";
 import { CopyField } from "@/components/ui/CopyField";
 import { aiMode } from "@/server/ai/client";
-import { planState } from "@/server/plans/enrolment";
+import { currentStepAction, planState } from "@/server/plans/enrolment";
 import { usablePlans } from "@/server/plans/plans";
 import { appNow } from "@/lib/clock";
 import { knowledgeFor } from "@/server/knowledge";
@@ -95,23 +95,10 @@ async function Person({ params }: Pick<PageProps<"/people/[id]">, "params">) {
     Trial: "Trial",
     Paid: "Onboarding",
   };
-  const activeStep =
-    state &&
-    state.enrolment.status === "Active" &&
-    !state.enrolment.waitingForAcceptance &&
-    !state.finished
-      ? state.channel
-      : null;
+  // The quick-log their plan's current step stands for ("Is this step N?"; shared with MCP, D-068).
+  const stepAction = currentStepAction(state);
   const currentStep =
-    state && activeStep
-      ? activeStep === "LinkedIn connection request"
-        ? { order: state.enrolment.currentStep, action: "requestSent" as const }
-        : activeStep === "Call"
-          ? { order: state.enrolment.currentStep, action: "callLogged" as const }
-          : ["LinkedIn message", "InMail", "Email", "WhatsApp"].includes(activeStep)
-            ? { order: state.enrolment.currentStep, action: "messageSent" as const }
-            : null
-      : null;
+    state && stepAction ? { order: state.enrolment.currentStep, action: stepAction } : null;
   const mayEdit = canLogOutreach(viewer, p.ownerId);
   const firstName = p.fullName.split(/\s+/)[0];
   const items: ThreadView[] = thread.map((i) => ({

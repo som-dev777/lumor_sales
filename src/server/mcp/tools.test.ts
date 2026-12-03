@@ -85,8 +85,8 @@ describe("every tool rejects invalid input with a plain message", () => {
     });
   }
 
-  it("there are 17 tools, each with a description", () => {
-    expect(Object.keys(TOOLS)).toHaveLength(17);
+  it("there are 23 tools, each with a description", () => {
+    expect(Object.keys(TOOLS)).toHaveLength(23);
     for (const t of Object.values(TOOLS)) expect(t.description.length).toBeGreaterThan(20);
   });
 });

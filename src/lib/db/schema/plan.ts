@@ -115,6 +115,10 @@ export const planEnrolment = sqliteTable(
     pausedAt: timestamp("paused_at"),
     endedAt: timestamp("ended_at"),
     endReason: text("end_reason"),
+    // Why the current task waits until next_due_date (D-068): "waiting for acceptance", or the
+    // reason given with complete_plan_step. Shown as a check-in on that date; cleared by the
+    // next change to the plan.
+    checkInNote: text("check_in_note"),
   },
   (t) => [
     check("plan_enrolment_status_check", oneOf("status", ENROLMENT_STATUSES)),
