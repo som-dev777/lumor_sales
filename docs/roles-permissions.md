@@ -86,6 +86,7 @@ test in `src/lib/permissions.test.ts`.
 | Edit or delete Audit Log entries                                                                                                     | `audit.modify`                                                                                                              | No    | No                                             |
 | Connect Claude (MCP, F31): allow, see and revoke your connected apps; Claude then acts as you                                        | `mcp.connect` (active, @lumor.tech)                                                                                         | Yes   | Yes                                            |
 | Import the Outreach Desk through Claude (`import_outreach_desk`, F31)                                                                | `mcp.import`                                                                                                                | Yes   | No                                             |
+| Set a day's new-outreach target through Claude (`set_outreach_target`, D-068)                                                        | `outreach.target` (your own; Admins anyone's)                                                                               | Yes   | Own                                            |
 
 "Own" means the record's `owner_id` is the signed-in user. `lead.edit` and the `library.*`
 actions receive the record so `can()` can check its owner and type.

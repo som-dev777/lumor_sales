@@ -7,7 +7,19 @@ MINOR once per release (R1 = 1.0.0, R2 = 1.1.0…), PATCH for fixes.
 
 - Work in progress goes under `## [Unreleased]
 
-Next: connect Claude on claude.ai and QA of v2.18.0 (docs/qa-checklist.md section 27).
+Next: QA of v2.18.0 and v2.19.0 through Claude (docs/qa-checklist.md sections 27 and 28).
+
+## [2.19.0] - 2026-12-04
+
+Claude can move your pipeline, not just log it (F31, D-068).
+
+- **Fixed:** a connection request logged through Claude left step 1 of the plan due, so it sat in the backlog every day. Now a request, message or call that is someone's current plan step is logged as that step, like the app's "Yes, this is step N": the plan moves on, and after a request it waits for acceptance.
+- **Mark a step done, with a follow-up:** Claude can do a plan step's **Done** (sent, skipped, or waiting until a date), say the request is out and you're waiting for them to accept, and pick when to check back. On that day it comes back as a **check-in**, and only counts as late from then.
+- **Nurture until a date:** their plan pauses, touches are refused and My tasks leaves them alone until the date; then "Nurture ended" asks you to enrol them again or mark them Lost.
+- **Put someone on a step:** when a call or a meeting moved things on, Claude can put them on step N, due on a date (a paused plan resumes).
+- **Change a plan's step:** its text, wait days or channel, saved as a new version that the people on the plan move to.
+- **Drafts:** Claude can list the drafts saved on a person and delete one.
+- **Today's target:** Claude can set today's (or a later day's) new-outreach target, persona and account filter; My tasks shows it.
 
 ## [2.18.0] - 2026-12-03
 

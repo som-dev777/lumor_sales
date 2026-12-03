@@ -694,6 +694,29 @@ Gmail permission added, `CRON_SECRET` on Netlify).
 - [ ] 27.7 Sales Hub → **Settings → Connected apps**: Claude is listed. **Revoke**: "Access
       revoked." Claude's next request fails until you Connect again.
 
+## 28. Claude moves the pipeline (v2.19.0)
+
+Use a test person on a plan whose first step is a connection request, in a chat with the Lumor
+Sales Hub connector on.
+
+- [ ] 28.1 "Log that I sent <name> a connection request." Claude says it was logged as step 1. On
+      My tasks, their step 1 is gone (it shows under What you logged today with "Follow-up: Check
+      acceptance"). Their page says they're waiting for acceptance. The next days, they don't show
+      in the backlog.
+- [ ] 28.2 On another person whose request you logged earlier and who still shows as overdue: "Mark
+      <name>'s connection request step done, waiting for acceptance, check back in 4 days." They
+      leave the backlog. In 4 days they're back on My tasks as "Check-in: Waiting for them to
+      accept…", due that day (not "late since" the first date).
+- [ ] 28.3 "Put <name> in Nurture until <a date next month>." Their page shows the plan paused; My
+      tasks doesn't show them. Asking Claude to log a message for them is refused (Nurture).
+- [ ] 28.4 "<name> and I had a call; put them on step 3, due Monday." Their page shows step 3, due
+      Monday.
+- [ ] 28.5 "Change step 2 of <your plan> to say: …" The plan's page shows the new text (a new
+      version).
+- [ ] 28.6 "Show my drafts for <name>", then "delete the first one". The draft is gone from their
+      Outreach Desk.
+- [ ] 28.7 "Set my outreach target for today to 7." My tasks says "… of 7 new people today".
+
 ---
 
 ## Before the team starts (only you can do these)

@@ -1,6 +1,6 @@
 // v2.18.0 exit check (F31, D-067): Claude connects to Sales Hub as claude.ai does it, on the
 // built app. Not signed in → authorize → login ("Log in to connect Claude") → consent → Allow →
-// the code goes back to Claude's address → tokens → the MCP tools work as the user → Settings →
+// the code goes back to Claude's address → tokens → the MCP tools (23 since v2.19.0) work as the user → Settings →
 // Connected apps lists Claude → Revoke → the next call gets 401.
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type APIRequestContext, type Locator } from "@playwright/test";
@@ -125,7 +125,7 @@ test("exit check: Claude connects, reads and writes as the user, and Revoke cuts
 
   // The tools, as Zoe.
   const list = await rpc(request, access_token, "tools/list");
-  expect(list.json.result.tools).toHaveLength(17);
+  expect(list.json.result.tools).toHaveLength(23);
   const made = await tool(request, access_token, "create_person", {
     full_name: "Ira Mehta",
     company: "Connector Labs",

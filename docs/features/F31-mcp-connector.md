@@ -1,6 +1,6 @@
 # F31: MCP connector (Claude reads and writes Sales Hub)
 
-- **Priority:** P1 · **Release:** v2.18.0, v2.19.0 (pipeline tools) · **Status:** In progress (2.19.0)
+- **Priority:** P1 · **Release:** v2.18.0, v2.19.0 (pipeline tools) · **Status:** Done (2.19.0)
 - **Decisions:** D-068 (pipeline tools), D-067 (MCP, Better Auth's plugin, Sales Hub as the source of truth), D-056
   (Outreach Desk drafts), D-030 (cadence guardrails), D-043 (no approvals), D-010 (auth)
 
@@ -123,8 +123,8 @@ Claude can do what the plan buttons do, not only log what happened:
 
 ## Tools
 
-Tool names, what they do and their inputs are listed in **Tool reference** below, word for word
-as Claude sees them.
+23 tools (17 from v2.18.0, 6 more in v2.19.0). Names, what they do and their inputs are listed in
+**Tool reference** below, word for word as Claude sees them.
 
 ## Tool reference
 
@@ -217,31 +217,32 @@ Add a person. If they're already in Sales Hub (same LinkedIn profile, email, or 
 
 ### `update_person` (write)
 
-Change a person's details, stage, owner, current tool, brief, notes, follow-up or Do not contact. Send only the fields to change. Same rules as the app.
+Change a person's details, stage, owner, current tool, brief, notes, follow-up, Do not contact or Nurture (nurture_until). Send only the fields to change. Same rules as the app.
 
-| Input              | Type                                                                                                                                                                | Required | Description                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------- |
-| `person_id`        | string                                                                                                                                                              | yes      | The person's id.                                   |
-| `full_name`        | string                                                                                                                                                              | no       |                                                    |
-| `title`            | string or null                                                                                                                                                      | no       |                                                    |
-| `company`          | string                                                                                                                                                              | no       | Company name; created if new.                      |
-| `linkedin_url`     | string or null                                                                                                                                                      | no       | Public profile link, linkedin.com/in/…             |
-| `email`            | string or null                                                                                                                                                      | no       |                                                    |
-| `phone`            | string or null                                                                                                                                                      | no       |                                                    |
-| `stage`            | `Prospect` / `Contacted` / `Connected` / `Replied` / `Meeting scheduled` / `Meeting done` / `Proposal sent` / `Trial` / `Paid` / `Active customer` / `Lost`         | no       |                                                    |
-| `lost_reason`      | `No budget` / `Using competitor` / `Not a priority` / `No response` / `Wrong person` / `Other` or null                                                              | no       | Required when stage is Lost.                       |
-| `persona_id`       | string or null                                                                                                                                                      | no       |                                                    |
-| `level`            | `Leader` / `Practitioner` or null                                                                                                                                   | no       |                                                    |
-| `seniority`        | `Entry Level` / `Senior` / `Entry Level Manager` / `Experienced Manager` / `Director` / `Vice President` / `CXO` / `Owner / Partner` or null                        | no       |                                                    |
-| `market`           | string or null                                                                                                                                                      | no       |                                                    |
-| `owner_id`         | string or null                                                                                                                                                      | no       | Admins only: give the person to another rep.       |
-| `notes`            | string or null                                                                                                                                                      | no       |                                                    |
-| `next_action`      | string or null                                                                                                                                                      | no       |                                                    |
-| `next_action_date` | string or null                                                                                                                                                      | no       |                                                    |
-| `current_tool`     | `Unknown` / `Qualtrics` / `QuestionPro` / `SurveyMonkey` / `SurveySparrow` / `Google / Microsoft Forms` / `Typeform` / `Internal tool` / `Agency` / `Other` or null | no       |                                                    |
-| `brief`            | string or null                                                                                                                                                      | no       | "Who they are", shown on the Outreach Desk.        |
-| `do_not_contact`   | boolean                                                                                                                                                             | no       | Do not contact: stops their plan and all outreach. |
-| `dnc_reason`       | string or null                                                                                                                                                      | no       | Required when do_not_contact is true.              |
+| Input              | Type                                                                                                                                                                | Required | Description                                                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `person_id`        | string                                                                                                                                                              | yes      | The person's id.                                                                                                                                                                  |
+| `full_name`        | string                                                                                                                                                              | no       |                                                                                                                                                                                   |
+| `title`            | string or null                                                                                                                                                      | no       |                                                                                                                                                                                   |
+| `company`          | string                                                                                                                                                              | no       | Company name; created if new.                                                                                                                                                     |
+| `linkedin_url`     | string or null                                                                                                                                                      | no       | Public profile link, linkedin.com/in/…                                                                                                                                            |
+| `email`            | string or null                                                                                                                                                      | no       |                                                                                                                                                                                   |
+| `phone`            | string or null                                                                                                                                                      | no       |                                                                                                                                                                                   |
+| `stage`            | `Prospect` / `Contacted` / `Connected` / `Replied` / `Meeting scheduled` / `Meeting done` / `Proposal sent` / `Trial` / `Paid` / `Active customer` / `Lost`         | no       |                                                                                                                                                                                   |
+| `lost_reason`      | `No budget` / `Using competitor` / `Not a priority` / `No response` / `Wrong person` / `Other` or null                                                              | no       | Required when stage is Lost.                                                                                                                                                      |
+| `persona_id`       | string or null                                                                                                                                                      | no       |                                                                                                                                                                                   |
+| `level`            | `Leader` / `Practitioner` or null                                                                                                                                   | no       |                                                                                                                                                                                   |
+| `seniority`        | `Entry Level` / `Senior` / `Entry Level Manager` / `Experienced Manager` / `Director` / `Vice President` / `CXO` / `Owner / Partner` or null                        | no       |                                                                                                                                                                                   |
+| `market`           | string or null                                                                                                                                                      | no       |                                                                                                                                                                                   |
+| `owner_id`         | string or null                                                                                                                                                      | no       | Admins only: give the person to another rep.                                                                                                                                      |
+| `notes`            | string or null                                                                                                                                                      | no       |                                                                                                                                                                                   |
+| `next_action`      | string or null                                                                                                                                                      | no       |                                                                                                                                                                                   |
+| `next_action_date` | string or null                                                                                                                                                      | no       |                                                                                                                                                                                   |
+| `current_tool`     | `Unknown` / `Qualtrics` / `QuestionPro` / `SurveyMonkey` / `SurveySparrow` / `Google / Microsoft Forms` / `Typeform` / `Internal tool` / `Agency` / `Other` or null | no       |                                                                                                                                                                                   |
+| `brief`            | string or null                                                                                                                                                      | no       | "Who they are", shown on the Outreach Desk.                                                                                                                                       |
+| `do_not_contact`   | boolean                                                                                                                                                             | no       | Do not contact: stops their plan and all outreach.                                                                                                                                |
+| `dnc_reason`       | string or null                                                                                                                                                      | no       | Required when do_not_contact is true.                                                                                                                                             |
+| `nurture_until`    | string or null                                                                                                                                                      | no       | Nurture until this date (after today): their plan pauses, touches are refused and My tasks shows nothing for them until then, when a Nurture check-in appears. null ends Nurture. |
 
 ### `save_research` (write)
 
@@ -255,7 +256,7 @@ Save your research on a person (tool, confidence, summary, pain points with sour
 
 ### `log_activity` (write)
 
-Log what happened with a person: connection request, acceptance, a message sent, their reply, a call, meeting booked or held, proposal, converted, lost, or a note. Sent messages follow the cadence rules and Do not contact; a refusal says which rule and when the next touch is allowed.
+Log what happened with a person: connection request, acceptance, a message sent, their reply, a call, meeting booked or held, proposal, converted, lost, or a note. A request, message or call that is their plan's current step is logged as that step (the plan moves on; see plan_step in the result). Sent messages follow the cadence rules and Do not contact; a refusal says which rule and when the next touch is allowed.
 
 | Input            | Type                                                                                                                                          | Required | Description                                                                                                                                                                                              |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -271,6 +272,7 @@ Log what happened with a person: connection request, acceptance, a message sent,
 | `lost_reason`    | `No budget` / `Using competitor` / `Not a priority` / `No response` / `Wrong person` / `Other`                                                | no       | Required for lost.                                                                                                                                                                                       |
 | `follow_up_date` | string                                                                                                                                        | no       | Next follow-up date (YYYY-MM-DD, India time).                                                                                                                                                            |
 | `override`       | boolean                                                                                                                                       | no       | Log even though a cadence rule objects. Only when the rep says so.                                                                                                                                       |
+| `as_plan_step`   | boolean                                                                                                                                       | no       | request_sent / sent / call for someone whose plan's current step is that touch are logged as that step (the plan moves on). false = log it as a separate touch.                                          |
 | `client_ref`     | string                                                                                                                                        | no       | Your own unique key for this change. Calling again with the same key returns the record already made instead of a duplicate.                                                                             |
 
 ### `save_draft` (write)
@@ -360,6 +362,81 @@ Put people on a plan (anyone on another plan is switched). Returns who was enrol
 | `plan_id`    | string                  | yes      | The plan's id.                                                 |
 | `person_ids` | list of string (max 50) | yes      | People to put on the plan; anyone on another plan is switched. |
 
+### `complete_plan_step` (write)
+
+The plan's Done for a person's current step, with the follow-up. outcome sent (default; logs the step's touch, or links the one already logged), skipped, or waiting (stays until follow_up_date). waiting_for_acceptance: the request is out; nothing shows until follow_up_date, then a check-in. Clears it from the backlog.
+
+| Input                    | Type                                                                              | Required | Description                                                                                                                                                                                           |
+| ------------------------ | --------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `person_id`              | string                                                                            | yes      | The person's id.                                                                                                                                                                                      |
+| `expected_step`          | integer 1–13                                                                      | no       | The step number you mean (plan.step from get_person). Refused if they're no longer on it, so a retry never completes two steps.                                                                       |
+| `outcome`                | `sent` / `skipped` / `waiting`                                                    | no       | sent (default): the step was done; logged now, or linked to the touch already logged for it. skipped: move past it, nothing logged. waiting: stay on this step until follow_up_date, then a check-in. |
+| `follow_up_date`         | string                                                                            | no       | When the next step (or the check-in) is due (YYYY-MM-DD, India time, today or later). It resurfaces that day as a check-in, late only from then.                                                      |
+| `waiting_for_acceptance` | boolean                                                                           | no       | true: the connection request is out and they haven't accepted. Nothing shows until follow_up_date (default: the withdraw date in Playbook Settings), then a check-in.                                 |
+| `text`                   | string                                                                            | no       | For a message step not logged yet: the message as sent. For a task: a note.                                                                                                                           |
+| `call_outcome`           | `Connected` / `No answer` / `Call back later` / `Wrong number` / `Not interested` | no       | For a call step (default Connected).                                                                                                                                                                  |
+| `note`                   | string                                                                            | no       | Why it waits, shown on the check-in (e.g. "Waiting for the demo date").                                                                                                                               |
+| `override`               | boolean                                                                           | no       | Only when the rep says to log it anyway.                                                                                                                                                              |
+
+### `set_plan_step` (write)
+
+Put a person on step N of their plan, due on a date (when a call or meeting moved things on outside the plan). Resumes a paused plan.
+
+| Input                    | Type         | Required | Description                                                                          |
+| ------------------------ | ------------ | -------- | ------------------------------------------------------------------------------------ |
+| `person_id`              | string       | yes      | The person's id.                                                                     |
+| `step`                   | integer 1–13 | yes      | The step they're on now (1 = first). One past the last step = all steps done.        |
+| `due_date`               | string       | no       | Default today.                                                                       |
+| `waiting_for_acceptance` | boolean      | no       | true: their connection request is out, not accepted yet: nothing due until due_date. |
+| `note`                   | string       | no       | Why (shown in the plan's history).                                                   |
+
+### `update_plan` (write)
+
+Change one step of a plan: its text, wait days, channels or purpose. Saved as a new version; people on the plan move to it, keeping their step and date. The cadence guardrails apply.
+
+| Input              | Type                                                                                                                                                                                  | Required | Description                                                                                                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plan_id`          | string                                                                                                                                                                                | yes      | The plan's id.                                                                                                                                                                                |
+| `step`             | integer 1–12                                                                                                                                                                          | yes      | The step to change (1 = first).                                                                                                                                                               |
+| `script`           | string or null                                                                                                                                                                        | no       | The step's message or task text (used when no template fits; null clears it).                                                                                                                 |
+| `wait_days`        | integer 0–90                                                                                                                                                                          | no       | Days after this step until the next one.                                                                                                                                                      |
+| `channels`         | list of object {channel, when, label} (max 4)                                                                                                                                         | no       | Each: channel: `LinkedIn connection request` / `LinkedIn message` / `InMail` / `Email` / `Call` / `WhatsApp` / `Manual task` / `Custom`; when: `always` / `phone` / `email`?; label: string?. |
+| `template_purpose` | `Message 1` / `Follow-up 1` / `Follow-up 2` / `Break-up` / `Reply – interested` / `Reply – details` / `Reply – not now` / `Reply – competitor` / `Post-demo recap` / `InMail` or null | no       |                                                                                                                                                                                               |
+| `template_id`      | string or null                                                                                                                                                                        | no       |                                                                                                                                                                                               |
+| `custom_purpose`   | string or null                                                                                                                                                                        | no       |                                                                                                                                                                                               |
+| `move_enrolled`    | boolean                                                                                                                                                                               | no       | People on the plan move to the new version, keeping their step and date (default true).                                                                                                       |
+
+### `list_drafts` (read)
+
+Your saved drafts on a person, newest first, with each option's text and which options were sent. Paged.
+
+| Input       | Type         | Required | Description                         |
+| ----------- | ------------ | -------- | ----------------------------------- |
+| `person_id` | string       | yes      | The person's id.                    |
+| `limit`     | integer 1–50 | no       | Page size (default 10).             |
+| `cursor`    | string       | no       | next_cursor from the previous page. |
+
+### `delete_draft` (write)
+
+Delete one of your drafts on a person. Messages already sent from it stay.
+
+| Input       | Type   | Required | Description      |
+| ----------- | ------ | -------- | ---------------- |
+| `person_id` | string | yes      | The person's id. |
+| `draft_id`  | string | yes      | The draft's id.  |
+
+### `set_outreach_target` (write)
+
+Set the new-outreach target for today (or a later date): how many people, and the persona and account filter to work on. Yours; Admins can set another rep's. My tasks and get_today show it.
+
+| Input               | Type           | Required | Description                                 |
+| ------------------- | -------------- | -------- | ------------------------------------------- |
+| `target`            | integer 0–500  | yes      | How many new people to reach that day.      |
+| `date`              | string         | no       | Default today (India time). Today or later. |
+| `persona_id`        | string or null | no       | The persona to work on (list from the app). |
+| `account_filter_id` | string or null | no       | The account filter to work on.              |
+| `user_id`           | string         | no       | Admins only: another rep's target.          |
+
 ### `import_outreach_desk` (write)
 
 Admin only, one-time: import people and their threads from the Outreach Desk export, matched by external_ref. Safe to run again. If not_processed is not empty, call again with those people.
@@ -389,6 +466,15 @@ Admin only, one-time: import people and their threads from the Outreach Desk exp
   the current tool and "via Claude" → Connected apps → Revoke → the next call gets 401. This
   replaces a manual MCP Inspector run: it drives the same HTTP calls Claude makes.
 
+- v2.19.0 (D-068): `src/server/mcp/pipeline.test.ts` (13 tests): a request logged through Claude
+  is step 1 and nothing is late on the following days; `as_plan_step: false`; complete_plan_step
+  links a request already logged, waits for acceptance until the follow-up date, then a check-in
+  late only from that date; the cadence refusal and override on a message step; waiting and
+  skipped; a stale `expected_step`, other reps, past dates, no plan; audit as Claude; Nurture
+  (plan paused, touches refused, hidden until the date, then the Nurture check-in); set_plan_step;
+  update_plan (new version, people moved, permission); list_drafts / delete_draft; and
+  set_outreach_target (own, Admin, refused, checks). Browser: `e2e/v219-pipeline.spec.ts`.
+
 ## Known difference from the app
 
 - The Outreach Desk's **Mark as sent** button in the app does not check the cadence rules (it
@@ -397,8 +483,8 @@ Admin only, one-time: import people and their threads from the Outreach Desk exp
 
 ## Change history
 
-| Date       | Version | Change                                                                                                                                                                          |
-| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-03 | 2.18.0  | Feature doc written (D-067).                                                                                                                                                    |
-| 2026-12-03 | 2.18.0  | Built: OAuth, 17 tools, Connected apps, Research panel; tool reference filled in.                                                                                               |
-| 2026-12-04 | 2.19.0  | Pipeline tools planned (D-068): complete_plan_step, nurture_until, set_plan_step, update_plan, list_drafts, delete_draft, set_outreach_target; log_activity does the plan step. |
+| Date       | Version | Change                                                                                                                                                                                   |
+| ---------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-03 | 2.18.0  | Feature doc written (D-067).                                                                                                                                                             |
+| 2026-12-03 | 2.18.0  | Built: OAuth, 17 tools, Connected apps, Research panel; tool reference filled in.                                                                                                        |
+| 2026-12-04 | 2.19.0  | Pipeline tools built and tested (D-068): complete_plan_step, nurture_until, set_plan_step, update_plan, list_drafts, delete_draft, set_outreach_target; log_activity does the plan step. |
