@@ -84,6 +84,8 @@ test in `src/lib/permissions.test.ts`.
 | Add and remove sales resources (files and links)                                                                                     | `resources.manage`                                                                                                          | Yes   | No                                             |
 | View the Audit Log                                                                                                                   | `audit.view`                                                                                                                | Yes   | No. Users see change history on each record    |
 | Edit or delete Audit Log entries                                                                                                     | `audit.modify`                                                                                                              | No    | No                                             |
+| Connect Claude (MCP, F31): allow, see and revoke your connected apps; Claude then acts as you                                        | `mcp.connect` (active, @lumor.tech)                                                                                         | Yes   | Yes                                            |
+| Import the Outreach Desk through Claude (`import_outreach_desk`, F31)                                                                | `mcp.import`                                                                                                                | Yes   | No                                             |
 
 "Own" means the record's `owner_id` is the signed-in user. `lead.edit` and the `library.*`
 actions receive the record so `can()` can check its owner and type.
@@ -102,3 +104,6 @@ answers "Access disabled, contact your admin" instead of "Not allowed".
 - Signing up needs an @lumor.tech email (not a default Admin email), or a valid, unexpired,
   unused invite.
 - An Admin can generate a password-reset link for any user. That user must then set a new password.
+- **Claude (MCP, F31):** every tool runs the same `assertCan()` as the app, as the user who
+  allowed it. Only active users with an @lumor.tech email can allow it; deactivating a user or
+  revoking the app stops it at the next call. 60 calls a minute per user.

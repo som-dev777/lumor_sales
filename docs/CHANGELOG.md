@@ -7,7 +7,19 @@ MINOR once per release (R1 = 1.0.0, R2 = 1.1.0…), PATCH for fixes.
 
 - Work in progress goes under `## [Unreleased]
 
-Next: the owner's Google setup for Gmail (docs/deploy.md) and QA of v2.17.0 (docs/qa-checklist.md sections 21–26).
+Next: connect Claude on claude.ai and QA of v2.18.0 (docs/qa-checklist.md section 27).
+
+## [2.18.0] - 2026-12-03
+
+Claude can read and update your Sales Hub (F31, D-067).
+
+- **Connect Claude:** in claude.ai, Settings → Connectors → Add custom connector with `https://lumor-sales.netlify.app/api/mcp`, then Connect, log in to Sales Hub and click **Allow**. Only active users with an @lumor.tech email can connect, and Claude acts as you, with exactly your permissions.
+- **What Claude can do:** find and read people (with their whole conversation), companies, plans and your My tasks list; see what changed since a time; add and update people and companies; save research and drafts; log any kind of contact (request, acceptance, message, reply, call, meeting, proposal, converted, lost, note); create a plan and put people on it. Do not contact and Nurture always stop a touch. A touch that breaks a cadence rule is refused with the reason, unless you tell Claude to log it anyway (recorded, like **Log anyway**). 17 tools in all.
+- **Settings → Connected apps:** the apps you've allowed, when you connected and last used them, and **Revoke** to cut access at once.
+- **Audit Log and change history:** Claude's changes show as "Your name via Claude".
+- **A person's page** now shows their **Current tool** and Claude's **Research** (summary, pain points with sources, signals, opener).
+- **Safe retries:** a repeated call from Claude never adds a second copy; at most 60 calls a minute per user.
+- An Admin can import the Outreach Desk artifact's people and conversations through Claude, once; running it again adds nothing twice.
 
 ## [2.17.0] - 2026-11-18
 

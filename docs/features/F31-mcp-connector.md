@@ -1,6 +1,6 @@
 # F31: MCP connector (Claude reads and writes Sales Hub)
 
-- **Priority:** P1 · **Release:** v2.18.0 · **Status:** In progress
+- **Priority:** P1 · **Release:** v2.18.0 · **Status:** Done (2.18.0)
 - **Decisions:** D-067 (MCP, Better Auth's plugin, Sales Hub as the source of truth), D-056
   (Outreach Desk drafts), D-030 (cadence guardrails), D-043 (no approvals), D-010 (auth)
 
@@ -63,8 +63,8 @@ then `/mcp` to sign in.
 
 - The same server functions as the app's buttons (no separate logic), so stages, the plan,
   follow-ups, My tasks and reports update exactly as if the rep had clicked.
-- **Audit Log:** every change is recorded like a change in the app, with **Source: Claude
-  (MCP)** and the client's name (for example "Claude").
+- **Audit Log:** every change is recorded like a change in the app, shown as **"Name via
+  Claude"** (stored as `source = mcp` with the client's name).
 - **Do not contact and Nurture** always refuse a touch, with the reason.
 - **Cadence rules** (at least the minimum gap between touches with each gap longer, at most the
   weekly touch limit, at most the maximum follow-ups; numbers from Playbook Settings): a touch
@@ -95,14 +95,253 @@ as Claude sees them.
 
 ## Tool reference
 
-(Filled in when built: every tool's description and input schema, word for word.)
+Generated from `src/server/mcp/server.ts` and `src/server/mcp/schemas.ts`. Every tool returns
+JSON as text; an error comes back with `isError: true` and `{ "error": "…" }` (a cadence refusal
+also carries `refused: "cadence"`, `rules` and `next_touch_allowed`). Write tools return a
+`link` to the record in Sales Hub. "?" after a nested field = optional.
+
+### `search_people` (read)
+
+Find people (prospects) in Sales Hub. By default only your own; filter by words, stage, tool, due today, replied or missing research. Paged.
+
+| Input          | Type                                                                                                                                                        | Required | Description                                          |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------- |
+| `query`        | string                                                                                                                                                      | no       | Words in the name, company, title or tool.           |
+| `stage`        | `Prospect` / `Contacted` / `Connected` / `Replied` / `Meeting scheduled` / `Meeting done` / `Proposal sent` / `Trial` / `Paid` / `Active customer` / `Lost` | no       |                                                      |
+| `owner`        | string                                                                                                                                                      | no       | "me" (default), "anyone", or a user id.              |
+| `current_tool` | `Unknown` / `Qualtrics` / `QuestionPro` / `SurveyMonkey` / `SurveySparrow` / `Google / Microsoft Forms` / `Typeform` / `Internal tool` / `Agency` / `Other` | no       |                                                      |
+| `due_today`    | boolean                                                                                                                                                     | no       | Only people whose follow-up is due today or overdue. |
+| `replied`      | boolean                                                                                                                                                     | no       | true: they have replied at least once; false: never. |
+| `no_research`  | boolean                                                                                                                                                     | no       | Only people without saved research.                  |
+| `limit`        | integer 1–100                                                                                                                                               | no       | Page size (default 25).                              |
+| `cursor`       | string                                                                                                                                                      | no       | next_cursor from the previous page.                  |
+
+### `get_person` (read)
+
+One person in full: details, stage, research, brief, plan, touches, the next step and when it's due, and the whole thread (messages, replies, notes, drafts), oldest first.
+
+| Input       | Type   | Required | Description      |
+| ----------- | ------ | -------- | ---------------- |
+| `person_id` | string | yes      | The person's id. |
+
+### `get_today` (read)
+
+Your My tasks list for today, as on the Sales Hub home screen: who is due, replies waiting, meetings, backlog, and today's outreach target.
+
+No inputs.
+
+### `list_changes` (read)
+
+Everything changed since a time: people, companies, activities, your drafts, and deletions. Call again with next_since while more is true.
+
+| Input   | Type               | Required | Description                                                                |
+| ------- | ------------------ | -------- | -------------------------------------------------------------------------- |
+| `since` | string (date-time) | yes      | Return what changed after this time (ISO 8601, e.g. 2026-12-03T10:00:00Z). |
+| `limit` | integer 1–200      | no       | Per kind of record (default 100).                                          |
+
+### `search_companies` (read)
+
+Find companies by name or status. Paged.
+
+| Input    | Type                                       | Required | Description                         |
+| -------- | ------------------------------------------ | -------- | ----------------------------------- |
+| `query`  | string                                     | no       |                                     |
+| `status` | `Target` / `Engaged` / `Customer` / `Lost` | no       |                                     |
+| `limit`  | integer 1–100                              | no       | Page size (default 25).             |
+| `cursor` | string                                     | no       | next_cursor from the previous page. |
+
+### `list_plans` (read)
+
+The outreach plans you can use, with their steps.
+
+No inputs.
+
+### `create_person` (write)
+
+Add a person. If they're already in Sales Hub (same LinkedIn profile, email, or name at the same company) the existing one is returned instead (existing: true). Needs a LinkedIn profile or an email.
+
+| Input              | Type                                                                                                                                                                | Required | Description                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `full_name`        | string                                                                                                                                                              | yes      |                                                                                                                              |
+| `title`            | string or null                                                                                                                                                      | no       |                                                                                                                              |
+| `company`          | string                                                                                                                                                              | yes      | Company name; created if new.                                                                                                |
+| `linkedin_url`     | string or null                                                                                                                                                      | no       | Public profile link, linkedin.com/in/…                                                                                       |
+| `email`            | string or null                                                                                                                                                      | no       |                                                                                                                              |
+| `phone`            | string or null                                                                                                                                                      | no       |                                                                                                                              |
+| `stage`            | `Prospect` / `Contacted` / `Connected` / `Replied` / `Meeting scheduled` / `Meeting done` / `Proposal sent` / `Trial` / `Paid` / `Active customer` / `Lost`         | no       |                                                                                                                              |
+| `lost_reason`      | `No budget` / `Using competitor` / `Not a priority` / `No response` / `Wrong person` / `Other` or null                                                              | no       | Required when stage is Lost.                                                                                                 |
+| `persona_id`       | string or null                                                                                                                                                      | no       |                                                                                                                              |
+| `level`            | `Leader` / `Practitioner` or null                                                                                                                                   | no       |                                                                                                                              |
+| `seniority`        | `Entry Level` / `Senior` / `Entry Level Manager` / `Experienced Manager` / `Director` / `Vice President` / `CXO` / `Owner / Partner` or null                        | no       |                                                                                                                              |
+| `market`           | string or null                                                                                                                                                      | no       |                                                                                                                              |
+| `owner_id`         | string or null                                                                                                                                                      | no       | Admins only: give the person to another rep.                                                                                 |
+| `notes`            | string or null                                                                                                                                                      | no       |                                                                                                                              |
+| `next_action`      | string or null                                                                                                                                                      | no       |                                                                                                                              |
+| `next_action_date` | string or null                                                                                                                                                      | no       |                                                                                                                              |
+| `current_tool`     | `Unknown` / `Qualtrics` / `QuestionPro` / `SurveyMonkey` / `SurveySparrow` / `Google / Microsoft Forms` / `Typeform` / `Internal tool` / `Agency` / `Other` or null | no       |                                                                                                                              |
+| `brief`            | string or null                                                                                                                                                      | no       | "Who they are", shown on the Outreach Desk.                                                                                  |
+| `client_ref`       | string                                                                                                                                                              | no       | Your own unique key for this change. Calling again with the same key returns the record already made instead of a duplicate. |
+
+### `update_person` (write)
+
+Change a person's details, stage, owner, current tool, brief, notes, follow-up or Do not contact. Send only the fields to change. Same rules as the app.
+
+| Input              | Type                                                                                                                                                                | Required | Description                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------- |
+| `person_id`        | string                                                                                                                                                              | yes      | The person's id.                                   |
+| `full_name`        | string                                                                                                                                                              | no       |                                                    |
+| `title`            | string or null                                                                                                                                                      | no       |                                                    |
+| `company`          | string                                                                                                                                                              | no       | Company name; created if new.                      |
+| `linkedin_url`     | string or null                                                                                                                                                      | no       | Public profile link, linkedin.com/in/…             |
+| `email`            | string or null                                                                                                                                                      | no       |                                                    |
+| `phone`            | string or null                                                                                                                                                      | no       |                                                    |
+| `stage`            | `Prospect` / `Contacted` / `Connected` / `Replied` / `Meeting scheduled` / `Meeting done` / `Proposal sent` / `Trial` / `Paid` / `Active customer` / `Lost`         | no       |                                                    |
+| `lost_reason`      | `No budget` / `Using competitor` / `Not a priority` / `No response` / `Wrong person` / `Other` or null                                                              | no       | Required when stage is Lost.                       |
+| `persona_id`       | string or null                                                                                                                                                      | no       |                                                    |
+| `level`            | `Leader` / `Practitioner` or null                                                                                                                                   | no       |                                                    |
+| `seniority`        | `Entry Level` / `Senior` / `Entry Level Manager` / `Experienced Manager` / `Director` / `Vice President` / `CXO` / `Owner / Partner` or null                        | no       |                                                    |
+| `market`           | string or null                                                                                                                                                      | no       |                                                    |
+| `owner_id`         | string or null                                                                                                                                                      | no       | Admins only: give the person to another rep.       |
+| `notes`            | string or null                                                                                                                                                      | no       |                                                    |
+| `next_action`      | string or null                                                                                                                                                      | no       |                                                    |
+| `next_action_date` | string or null                                                                                                                                                      | no       |                                                    |
+| `current_tool`     | `Unknown` / `Qualtrics` / `QuestionPro` / `SurveyMonkey` / `SurveySparrow` / `Google / Microsoft Forms` / `Typeform` / `Internal tool` / `Agency` / `Other` or null | no       |                                                    |
+| `brief`            | string or null                                                                                                                                                      | no       | "Who they are", shown on the Outreach Desk.        |
+| `do_not_contact`   | boolean                                                                                                                                                             | no       | Do not contact: stops their plan and all outreach. |
+| `dnc_reason`       | string or null                                                                                                                                                      | no       | Required when do_not_contact is true.              |
+
+### `save_research` (write)
+
+Save your research on a person (tool, confidence, summary, pain points with sources, pillar, signals, opener) and their current tool.
+
+| Input          | Type                                                                                                                                                                | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `person_id`    | string                                                                                                                                                              | yes      | The person's id.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `research`     | object {tool, confidence, summary, pain_points, pillar, signals, opener, researched_at}                                                                             | yes      | Replaces their previous research (kept in the Audit Log). Each: tool: `Unknown` / `Qualtrics` / `QuestionPro` / `SurveyMonkey` / `SurveySparrow` / `Google / Microsoft Forms` / `Typeform` / `Internal tool` / `Agency` / `Other` or null; confidence: `High` / `Medium` / `Low` or null; summary: string or null; pain_points: list of object {text, source_url} (max 20); pillar: string or null; signals: list of object {text, url} (max 20); opener: string or null; researched_at: string (date-time) or null. |
+| `current_tool` | `Unknown` / `Qualtrics` / `QuestionPro` / `SurveyMonkey` / `SurveySparrow` / `Google / Microsoft Forms` / `Typeform` / `Internal tool` / `Agency` / `Other` or null | no       | Defaults to research.tool.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+
+### `log_activity` (write)
+
+Log what happened with a person: connection request, acceptance, a message sent, their reply, a call, meeting booked or held, proposal, converted, lost, or a note. Sent messages follow the cadence rules and Do not contact; a refusal says which rule and when the next touch is allowed.
+
+| Input            | Type                                                                                                                                          | Required | Description                                                                                                                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `person_id`      | string                                                                                                                                        | yes      | The person's id.                                                                                                                                                                                         |
+| `kind`           | `request_sent` / `accepted` / `sent` / `reply` / `call` / `meeting_booked` / `meeting_held` / `proposal_sent` / `converted` / `lost` / `note` | yes      | request_sent: LinkedIn connection request (text = the note, if any); sent: a message the rep sent; reply: their reply; call; meeting_booked / meeting_held; proposal_sent; converted (paid); lost; note. |
+| `channel`        | `LinkedIn` / `InMail` / `Email` / `WhatsApp` / `Call` / `In person`                                                                           | no       | For sent / reply / note (default LinkedIn).                                                                                                                                                              |
+| `text`           | string                                                                                                                                        | no       | The message, reply or note, word for word.                                                                                                                                                               |
+| `subject`        | string                                                                                                                                        | no       | Email or InMail subject.                                                                                                                                                                                 |
+| `occurred_at`    | string (date-time)                                                                                                                            | no       | When it happened (default now). Earlier days are logged as history: no cadence check.                                                                                                                    |
+| `reply_type`     | `Interested` / `Asking for details` / `Not now` / `Objection` / `Using a competitor` / `Not interested`                                       | no       | For reply.                                                                                                                                                                                               |
+| `call_outcome`   | `Connected` / `No answer` / `Call back later` / `Wrong number` / `Not interested`                                                             | no       | For call (default Connected).                                                                                                                                                                            |
+| `meeting_date`   | string                                                                                                                                        | no       | Required for meeting_booked.                                                                                                                                                                             |
+| `lost_reason`    | `No budget` / `Using competitor` / `Not a priority` / `No response` / `Wrong person` / `Other`                                                | no       | Required for lost.                                                                                                                                                                                       |
+| `follow_up_date` | string                                                                                                                                        | no       | Next follow-up date (YYYY-MM-DD, India time).                                                                                                                                                            |
+| `override`       | boolean                                                                                                                                       | no       | Log even though a cadence rule objects. Only when the rep says so.                                                                                                                                       |
+| `client_ref`     | string                                                                                                                                        | no       | Your own unique key for this change. Calling again with the same key returns the record already made instead of a duplicate.                                                                             |
+
+### `save_draft` (write)
+
+Save your draft message options (up to 3) on the person's Outreach Desk. Not logged as sent.
+
+| Input        | Type                                                                                                | Required | Description                                                                                                                  |
+| ------------ | --------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `person_id`  | string                                                                                              | yes      | The person's id.                                                                                                             |
+| `channel`    | `LinkedIn message` / `LinkedIn connection note` / `LinkedIn InMail` / `Email` / `WhatsApp` / `Call` | yes      |                                                                                                                              |
+| `task`       | `first` / `reply` / `next` / `ask`                                                                  | no       | first, reply, next (default) or ask.                                                                                         |
+| `options`    | list of object {label, subject, text} (max 3)                                                       | yes      | Each: label: string; subject: string?; text: string.                                                                         |
+| `tip`        | string                                                                                              | no       |                                                                                                                              |
+| `client_ref` | string                                                                                              | no       | Your own unique key for this change. Calling again with the same key returns the record already made instead of a duplicate. |
+
+### `mark_draft_sent` (write)
+
+The rep sent one of a draft's options: log it as sent (cadence rules apply), linked to the draft.
+
+| Input          | Type        | Required | Description                                                                                                                  |
+| -------------- | ----------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `person_id`    | string      | yes      | The person's id.                                                                                                             |
+| `draft_id`     | string      | yes      | The draft's id.                                                                                                              |
+| `option_index` | integer 0–2 | yes      | 0 for the first option.                                                                                                      |
+| `text`         | string      | no       | The text as actually sent, if edited.                                                                                        |
+| `subject`      | string      | no       |                                                                                                                              |
+| `reply_by`     | string      | no       | Reply expected by (YYYY-MM-DD, India time).                                                                                  |
+| `override`     | boolean     | no       | Only when the rep says to log it anyway.                                                                                     |
+| `client_ref`   | string      | no       | Your own unique key for this change. Calling again with the same key returns the record already made instead of a duplicate. |
+
+### `create_company` (write)
+
+Add a company. If one with the same name exists it is returned instead (existing: true).
+
+| Input            | Type                                       | Required | Description                                                                                                                  |
+| ---------------- | ------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `name`           | string                                     | yes      |                                                                                                                              |
+| `website`        | string or null                             | no       |                                                                                                                              |
+| `linkedin_url`   | string or null                             | no       |                                                                                                                              |
+| `industry`       | string or null                             | no       |                                                                                                                              |
+| `headcount_band` | string or null                             | no       |                                                                                                                              |
+| `city`           | string or null                             | no       |                                                                                                                              |
+| `country`        | string or null                             | no       |                                                                                                                              |
+| `status`         | `Target` / `Engaged` / `Customer` / `Lost` | no       |                                                                                                                              |
+| `owner_id`       | string or null                             | no       | Admins only.                                                                                                                 |
+| `notes`          | string or null                             | no       |                                                                                                                              |
+| `client_ref`     | string                                     | no       | Your own unique key for this change. Calling again with the same key returns the record already made instead of a duplicate. |
+
+### `update_company` (write)
+
+Change a company's details. Send only the fields to change.
+
+| Input            | Type                                       | Required | Description       |
+| ---------------- | ------------------------------------------ | -------- | ----------------- |
+| `company_id`     | string                                     | yes      | The company's id. |
+| `name`           | string                                     | no       |                   |
+| `website`        | string or null                             | no       |                   |
+| `linkedin_url`   | string or null                             | no       |                   |
+| `industry`       | string or null                             | no       |                   |
+| `headcount_band` | string or null                             | no       |                   |
+| `city`           | string or null                             | no       |                   |
+| `country`        | string or null                             | no       |                   |
+| `status`         | `Target` / `Engaged` / `Customer` / `Lost` | no       |                   |
+| `owner_id`       | string or null                             | no       | Admins only.      |
+| `notes`          | string or null                             | no       |                   |
+
+### `create_plan` (write)
+
+Create an outreach plan: its steps (channel, wait days, template purpose). The cadence guardrails apply; a plan that breaks one is refused with why.
+
+| Input           | Type                                                                                                 | Required | Description                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------- | ---------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`          | string                                                                                               | yes      |                                                                                                                                                                                                                                                                                                                                                                                           |
+| `plan_type`     | `Outreach` / `Meeting follow-up` / `Trial` / `Onboarding`                                            | yes      |                                                                                                                                                                                                                                                                                                                                                                                           |
+| `type`          | `Official` / `Personal`                                                                              | no       | Personal (default) or Official (for everyone).                                                                                                                                                                                                                                                                                                                                            |
+| `persona_id`    | string or null                                                                                       | no       |                                                                                                                                                                                                                                                                                                                                                                                           |
+| `skip_weekends` | boolean                                                                                              | no       |                                                                                                                                                                                                                                                                                                                                                                                           |
+| `steps`         | list of object {channels, wait_days, template_purpose, template_id, script, custom_purpose} (max 12) | yes      | Each: channels: list of object {channel, when, label} (max 4); wait_days: integer 0–90; template_purpose: `Message 1` / `Follow-up 1` / `Follow-up 2` / `Break-up` / `Reply – interested` / `Reply – details` / `Reply – not now` / `Reply – competitor` / `Post-demo recap` / `InMail` or null?; template_id: string or null?; script: string or null?; custom_purpose: string or null?. |
+| `client_ref`    | string                                                                                               | no       | Your own unique key for this change. Calling again with the same key returns the record already made instead of a duplicate.                                                                                                                                                                                                                                                              |
+
+### `apply_plan` (write)
+
+Put people on a plan (anyone on another plan is switched). Returns who was enrolled and who was skipped, with why.
+
+| Input        | Type                    | Required | Description                                                    |
+| ------------ | ----------------------- | -------- | -------------------------------------------------------------- |
+| `plan_id`    | string                  | yes      | The plan's id.                                                 |
+| `person_ids` | list of string (max 50) | yes      | People to put on the plan; anyone on another plan is switched. |
+
+### `import_outreach_desk` (write)
+
+Admin only, one-time: import people and their threads from the Outreach Desk export, matched by external_ref. Safe to run again. If not_processed is not empty, call again with those people.
+
+| Input    | Type                                                                                                                                        | Required | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `people` | list of object {external_ref, full_name, company, title, linkedin_url, email, stage, current_tool, research, brief, notes, thread} (max 50) | yes      | Each: external_ref: string; full_name: string; company: string; title: string or null?; linkedin_url: string or null?; email: string or null?; stage: `Prospect` / `Contacted` / `Connected` / `Replied` / `Meeting scheduled` / `Meeting done` / `Proposal sent` / `Trial` / `Paid` / `Active customer` / `Lost`?; current_tool: `Unknown` / `Qualtrics` / `QuestionPro` / `SurveyMonkey` / `SurveySparrow` / `Google / Microsoft Forms` / `Typeform` / `Internal tool` / `Agency` / `Other` or null?; research: object {tool, confidence, summary, pain_points, pillar, signals, opener, researched_at} or null?; brief: string or null?; notes: string or null?; thread: list of object {ref, at, from, channel, text, subject} (max 200)?. |
 
 ## Screens
 
 - `/oauth/consent`: "Allow Claude to read and update your Sales Hub data", Allow / Deny.
 - **Settings → Connected apps** (`/settings/connected-apps`).
 - Person page: **Research** card and **Current tool** (when set).
-- Audit Log: a **Source** column (App / Claude (MCP)).
+- Audit Log and every record's change history: Claude's changes show as **"Name via Claude"**
+  (for example "Asha Rep via Claude"); the row stores `source = mcp` and the client's name.
 
 ## Tests
 
@@ -110,12 +349,22 @@ as Claude sees them.
   DNC refusals (and override), duplicate `client_ref`, invalid input; the rate limit; audit rows
   carry the source; registration refuses other return addresses; `/api/auth` refuses everything
   but the OAuth endpoints; `/api/mcp` without a token = 401 with `resource_metadata`.
-- Browser (`e2e/v218-mcp.spec.ts`): sign in, the consent page, Allow, Connected apps lists it,
-  Revoke removes it.
-- MCP Inspector against a local build: the sign-in, the tool list, one call per tool.
+- Browser (`e2e/v218-mcp.spec.ts`, the release exit check, on the built app): Claude's 401 and
+  discovery, registration, authorize → login ("Log in to connect Claude") → consent → Allow →
+  the code back at Claude's address → tokens → the 17 tools listed → create_person,
+  log_activity, search_people, get_person, list_changes → the person page shows the message,
+  the current tool and "via Claude" → Connected apps → Revoke → the next call gets 401. This
+  replaces a manual MCP Inspector run: it drives the same HTTP calls Claude makes.
+
+## Known difference from the app
+
+- The Outreach Desk's **Mark as sent** button in the app does not check the cadence rules (it
+  never did). `mark_draft_sent` does check them (refused unless `override: true`), as the brief
+  asked. The app button was left as it is.
 
 ## Change history
 
-| Date       | Version | Change                              |
-| ---------- | ------- | ----------------------------------- |
-| 2026-12-03 | 2.18.0  | Feature doc written (D-067).        |
+| Date       | Version | Change                                                                            |
+| ---------- | ------- | --------------------------------------------------------------------------------- |
+| 2026-12-03 | 2.18.0  | Feature doc written (D-067).                                                      |
+| 2026-12-03 | 2.18.0  | Built: OAuth, 17 tools, Connected apps, Research panel; tool reference filled in. |

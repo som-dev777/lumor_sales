@@ -107,6 +107,22 @@ turso db create lumor-sales-backup-2026-10 --from-db lumor-sales
 login`.) On your own Mac, `npm run db:migrate` copies `data/app.db` into `data/backups/` by
 itself before changing anything.
 
+Before v2.18.0 (MCP connector, D-067) the backup was
+`turso db create lumor-sales-backup-2026-12-03-pre-mcp --from-db lumor-sales`.
+
+## Claude connector (MCP, F31)
+
+Nothing to set up on Netlify: it uses `BETTER_AUTH_URL`, which must be exactly
+`https://lumor-sales.netlify.app` (no slash at the end). Claude signs in against that address,
+and a different value makes every connection fail. To check it's live, in Terminal:
+
+```
+curl -i -X POST https://lumor-sales.netlify.app/api/mcp
+```
+
+It should answer `401` with a `WWW-Authenticate` line containing `resource_metadata`. Then
+connect Claude as in [features/F31-mcp-connector.md](features/F31-mcp-connector.md).
+
 ## Scheduled reports and booking reminders
 
 Netlify runs `netlify/functions/report-schedules.mts` every 15 minutes. It calls the app with

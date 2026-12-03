@@ -673,6 +673,27 @@ Gmail permission added, `CRON_SECRET` on Netlify).
 - [ ] 26.6 Calendar → Availability still shows Google connected, with "LinkedIn emails: Sales Hub
       reads…".
 
+## 27. Claude connector (v2.18.0)
+
+- [ ] 27.1 In Terminal: `curl -i -X POST https://lumor-sales.netlify.app/api/mcp` answers `401`
+      with a `WWW-Authenticate` line that contains `resource_metadata`.
+- [ ] 27.2 claude.ai → **Settings → Connectors → Add custom connector**: name `Lumor Sales Hub`,
+      URL `https://lumor-sales.netlify.app/api/mcp`, **Add**, then **Connect**. Sales Hub's login
+      says "Log in to connect Claude to your Sales Hub." Log in; the page "Allow Claude to read and
+      update your Sales Hub data" opens. Click **Allow**: you're back in Claude, connected.
+- [ ] 27.3 In a new chat (connector turned on): "Search my Sales Hub people for <a name>". Claude
+      lists them (search_people). "Show me everything about <that person>": details, stage, the
+      conversation (get_person).
+- [ ] 27.4 On a test person: "Log that I sent <name> this LinkedIn message: …" (log_activity). On
+      their Sales Hub page the message is there, and the history says "<your name> via Claude".
+      Ask again straight away: Claude says it breaks a cadence rule and when the next touch is
+      allowed; it only logs it if you say "log it anyway".
+- [ ] 27.5 "What changed in my Sales Hub in the last hour?" (list_changes): that person is listed.
+- [ ] 27.6 Ask Claude to research the test person and save it (save_research): their page shows
+      **Current tool** and a **Research** card.
+- [ ] 27.7 Sales Hub → **Settings → Connected apps**: Claude is listed. **Revoke**: "Access
+      revoked." Claude's next request fails until you Connect again.
+
 ---
 
 ## Before the team starts (only you can do these)

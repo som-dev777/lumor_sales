@@ -158,48 +158,52 @@ deleted; offices move with a company merge and go with a deleted company.
 
 ### person
 
-| Column                  | Rules                                                                                                                       |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| full_name               | required                                                                                                                    |
-| title                   | text                                                                                                                        |
-| linkedin_url            | optional, must contain `linkedin.com/in/` (D-043)                                                                           |
-| linkedin_url_normalised | **unique** when set, set by the server (see F02)                                                                            |
-| sales_nav_url           | optional                                                                                                                    |
-| company_id              | → company                                                                                                                   |
-| office_id               | → company_office, one of the company's offices (F28)                                                                        |
-| persona_id              | → persona                                                                                                                   |
-| level                   | Leader or Practitioner                                                                                                      |
-| account_filter_id       | → account_filter                                                                                                            |
-| market                  | text (market/country)                                                                                                       |
-| owner_id                | → user, required                                                                                                            |
-| stage                   | Stage, default Prospect                                                                                                     |
-| opener_template_id      | → template                                                                                                                  |
-| opener_template_version | A, B or C                                                                                                                   |
-| next_action             | text                                                                                                                        |
-| next_action_date        | plain date                                                                                                                  |
-| next_action_set_at      | when the next action or its date last changed (D-055); anything logged after it, on or after the date, clears the follow-up |
-| snoozed_until           | plain date; hidden from Today until then (F08)                                                                              |
-| follow_up_removed_at    | when Remove was used on Today (D-054); off the follow-up lists until new activity                                           |
-| lost_reason             | Lost reason. **Required when stage is Lost** (CHECK)                                                                        |
-| converted               | 0/1, default 0                                                                                                              |
-| converted_date          | plain date                                                                                                                  |
-| notes                   | text                                                                                                                        |
-| phone                   | optional (v2)                                                                                                               |
-| email                   | optional (v2)                                                                                                               |
-| seniority               | Seniority, optional; Vice President/CXO get 45 days (D-033)                                                                 |
-| do_not_contact          | 0/1, default 0; stops plans and blocks outreach                                                                             |
-| dnc_reason              | required when do_not_contact is on (form rule)                                                                              |
-| dnc_date                | plain date it was set                                                                                                       |
-| nurture_until           | plain date; no touches until then (F17)                                                                                     |
-| awaiting_reply_until    | plain date; the reply-by date the rep confirmed (F18)                                                                       |
-| nudge_count             | nudges sent since the last reply, default 0 (F18: at most 2)                                                                |
-| review_note             | "From the booking page / Calendly: check details" (D-043)                                                                   |
-| brief                   | text, optional; "Who they are" on the Outreach Desk (D-056)                                                                 |
+| Column                  | Rules                                                                                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| full_name               | required                                                                                                                                                            |
+| title                   | text                                                                                                                                                                |
+| linkedin_url            | optional, must contain `linkedin.com/in/` (D-043)                                                                                                                   |
+| linkedin_url_normalised | **unique** when set, set by the server (see F02)                                                                                                                    |
+| sales_nav_url           | optional                                                                                                                                                            |
+| company_id              | → company                                                                                                                                                           |
+| office_id               | → company_office, one of the company's offices (F28)                                                                                                                |
+| persona_id              | → persona                                                                                                                                                           |
+| level                   | Leader or Practitioner                                                                                                                                              |
+| account_filter_id       | → account_filter                                                                                                                                                    |
+| market                  | text (market/country)                                                                                                                                               |
+| owner_id                | → user, required                                                                                                                                                    |
+| stage                   | Stage, default Prospect                                                                                                                                             |
+| opener_template_id      | → template                                                                                                                                                          |
+| opener_template_version | A, B or C                                                                                                                                                           |
+| next_action             | text                                                                                                                                                                |
+| next_action_date        | plain date                                                                                                                                                          |
+| next_action_set_at      | when the next action or its date last changed (D-055); anything logged after it, on or after the date, clears the follow-up                                         |
+| snoozed_until           | plain date; hidden from Today until then (F08)                                                                                                                      |
+| follow_up_removed_at    | when Remove was used on Today (D-054); off the follow-up lists until new activity                                                                                   |
+| lost_reason             | Lost reason. **Required when stage is Lost** (CHECK)                                                                                                                |
+| converted               | 0/1, default 0                                                                                                                                                      |
+| converted_date          | plain date                                                                                                                                                          |
+| notes                   | text                                                                                                                                                                |
+| phone                   | optional (v2)                                                                                                                                                       |
+| email                   | optional (v2)                                                                                                                                                       |
+| seniority               | Seniority, optional; Vice President/CXO get 45 days (D-033)                                                                                                         |
+| do_not_contact          | 0/1, default 0; stops plans and blocks outreach                                                                                                                     |
+| dnc_reason              | required when do_not_contact is on (form rule)                                                                                                                      |
+| dnc_date                | plain date it was set                                                                                                                                               |
+| nurture_until           | plain date; no touches until then (F17)                                                                                                                             |
+| awaiting_reply_until    | plain date; the reply-by date the rep confirmed (F18)                                                                                                               |
+| nudge_count             | nudges sent since the last reply, default 0 (F18: at most 2)                                                                                                        |
+| review_note             | "From the booking page / Calendly: check details" (D-043)                                                                                                           |
+| brief                   | text, optional; "Who they are" on the Outreach Desk (D-056)                                                                                                         |
+| current_tool            | Current tool, optional (CHECK; F31): Unknown, Qualtrics, QuestionPro, SurveyMonkey, SurveySparrow, Google / Microsoft Forms, Typeform, Internal tool, Agency, Other |
+| research                | JSON, optional (F31): `{tool, confidence, summary, pain_points[{text, source_url}], pillar, signals[{text, url}], opener, researched_at}`                           |
+| external_ref            | text, **unique** when set (F31): the id from the Outreach Desk artifact, so its import can run again                                                                |
+| client_ref              | text, optional (F31): the caller's retry key; **unique** per (created_by, client_ref)                                                                               |
 
 CHECK `person_contact_check`: a LinkedIn profile **or** an email (D-043).
 `sequence_step` was removed in v2 (D-032); a plan's current step replaces it.
 
-Indexes: owner_id, stage, next_action_date, company_id, persona_id, email.
+Indexes: owner_id, stage, next_action_date, company_id, persona_id, email, updated_at (F31).
 
 ### activity
 
@@ -345,6 +349,8 @@ MP4). Kept apart so the list never loads file bytes. Removing a resource deletes
 | record_id   | id of the changed row                           |
 | action      | Audit action                                    |
 | changes     | JSON `{ "field": { "before": …, "after": … } }` |
+| source      | `app` (default) or `mcp` (F31; CHECK)           |
+| client_name | the connected app's name when source is `mcp`   |
 
 Indexes: occurred_at, (entity_type, record_id), user_id.
 
@@ -499,6 +505,24 @@ messages, replies and notes stay `activity` rows.
 
 Index: (person_id, created_at).
 
+### client_ref on other tables (F31, D-067)
+
+`activity`, `desk_entry`, `company` and `plan` (like `person`) have an optional `client_ref`:
+the retry key an MCP caller sends. Unique per (created_by or user_id, client_ref), so a repeated
+call returns the record already made. `activity`, `desk_entry` and `company` also get an
+`updated_at` index, for `list_changes`.
+
+### OAuth tables (F31, D-067)
+
+Better Auth's MCP plugin (Sales Hub as the OAuth 2.1 server for Claude): `oauth_client`
+(registered apps: name, redirect URIs, public), `oauth_access_token`, `oauth_refresh_token`
+(rotating), `oauth_consent` (who allowed which app), `oauth_resource`, `oauth_client_resource`,
+`oauth_client_assertion`, `jwks` (signing keys). Lists and JSON are stored as text. Revoking an
+app in Settings → Connected apps deletes that user's consent and tokens for it.
+
+`mcp_rate` (user_id, window_start, count): calls per user per minute, for the 60-a-minute limit
+(serverless functions share no memory, so it lives in the database). Not audited.
+
 ## Support tables (not business entities)
 
 | Table             | Why it exists                                                                                                                                                              |
@@ -545,4 +569,4 @@ columns `calendar_profile.notify_email`, `meeting_type.google_meet`, `booking.go
 and `booking.meet_link`. 0014 (v2.7.0, D-043) makes `person.linkedin_url` optional (with the
 LinkedIn-or-email check) and adds `person.review_note`; adds `calendly_booking`; the round 3
 calendar columns on `calendar_profile`, `meeting_type` and `booking`; `plan_step.custom_purpose`;
-`report_run.shared_with`; and the `report` and `calendly` notification kinds. 0015 (v2.7.2, D-045) turns the seeded draft plans into ordinary Official plans and drops "(draft)" from their names. From 2.7.2 a meeting's `cc_emails` also holds guests added by email. 0016 (v2.7.4, D-047) adds `calendar_profile.use_google_busy` (default on). 0017 (v2.7.5, D-048) adds `meeting_type.deleted_at` and sets every `buffer_min` to 0 (gaps are gone). 0018 (v2.7.8, D-051) sets every `min_notice_hours` to 0 (same-day booking) and every `use_google_busy` to off; the app now uses 0 and off as the defaults. 0019 (v2.7.10, D-053) adds `booking.meet_open`. 0020 (v2.8.0, D-054) adds the `company_office` table, `person.office_id` and `person.follow_up_removed_at`. 0021 (v2.9.0, D-055) adds `person.next_action_set_at` (empty for existing people: any activity on or after their follow-up date clears it). 0022 (v2.10.0, D-056) adds the `desk_entry` table, `person.brief`, `user.job_title` and `activity.desk_channel`, `subject`, `from_draft_id` and `option_index`; additive only, no existing row changed (proved by `src/server/desk-migration.test.ts`). 0023 (v2.11.0, D-057) adds `report_run.hidden_sections` and `report_run.edits`. 0024 (v2.17.0, D-066) adds the `linkedin_email` table; additive only.
+`report_run.shared_with`; and the `report` and `calendly` notification kinds. 0015 (v2.7.2, D-045) turns the seeded draft plans into ordinary Official plans and drops "(draft)" from their names. From 2.7.2 a meeting's `cc_emails` also holds guests added by email. 0016 (v2.7.4, D-047) adds `calendar_profile.use_google_busy` (default on). 0017 (v2.7.5, D-048) adds `meeting_type.deleted_at` and sets every `buffer_min` to 0 (gaps are gone). 0018 (v2.7.8, D-051) sets every `min_notice_hours` to 0 (same-day booking) and every `use_google_busy` to off; the app now uses 0 and off as the defaults. 0019 (v2.7.10, D-053) adds `booking.meet_open`. 0020 (v2.8.0, D-054) adds the `company_office` table, `person.office_id` and `person.follow_up_removed_at`. 0021 (v2.9.0, D-055) adds `person.next_action_set_at` (empty for existing people: any activity on or after their follow-up date clears it). 0022 (v2.10.0, D-056) adds the `desk_entry` table, `person.brief`, `user.job_title` and `activity.desk_channel`, `subject`, `from_draft_id` and `option_index`; additive only, no existing row changed (proved by `src/server/desk-migration.test.ts`). 0023 (v2.11.0, D-057) adds `report_run.hidden_sections` and `report_run.edits`. 0024 (v2.17.0, D-066) adds the `linkedin_email` table; additive only. 0025 (v2.18.0, D-067) adds `person.current_tool`, `research`, `external_ref`, `client_ref` on person, activity, desk_entry, company and plan, `audit_log.source` and `client_name`, `updated_at` indexes, the OAuth tables and `mcp_rate`; additive only (the audit triggers are untouched).
