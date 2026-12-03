@@ -1499,3 +1499,40 @@ replaces it.
   - Older MCP protocol versions are accepted so claude.ai works whichever version it speaks.
 - **Data:** additive migration only (new nullable columns, new tables, new indexes). Production
   backed up before the deploy (docs/deploy.md).
+
+## D-068: Claude can move the pipeline, not just log it (owner, 2026-12-04)
+
+- **Why:** the owner runs Sales Hub through Claude. Claude could log activity but not do what
+  the app's plan buttons do, so a connection request logged through Claude left step 1 of the
+  plan due, and it sat in the backlog every day. The owner asked for the missing actions as MCP
+  tools, #1 (complete a plan step) and #2 (Nurture) first.
+- **Root cause fixed in `log_activity`:** in the app, logging a request, message or call for
+  someone whose current plan step is that touch asks "Is this step N?" and Yes does the step.
+  `log_activity` now does the same on its own: when the kind matches the current step of an
+  active plan, it is logged **as that step** (the plan moves on; a request waits for acceptance).
+  `as_plan_step: false` logs it as a separate touch, as before.
+- **New tools (all through the same server functions, permission checks and audit as the app):**
+  - `complete_plan_step` (the plan's **Done**): `outcome` `sent` (default: the step was done;
+    logged now, or linked to the touch already logged for it), `skipped` (moved past it, nothing
+    logged) or `waiting` (stays on this step until `follow_up_date`, e.g. waiting for a reply or
+    an event). `waiting_for_acceptance: true` = the request is out and they haven't accepted:
+    no task until `follow_up_date`. `follow_up_date` sets when the step comes back.
+    A step that comes back on that date is a **check-in** task due on that date (late only from
+    then), not "overdue since" its first date. The reason is kept on the enrolment
+    (`plan_enrolment.check_in_note`, cleared by the next change to the plan).
+  - `update_person.nurture_until`: Nurture until a date. An active plan pauses; touches are
+    refused (as before for Nurture); My tasks shows nothing for them (no follow-ups, no nudges)
+    until the date, then a **Nurture ended** check-in. `null` ends Nurture (the plan stays
+    paused until `set_plan_step` or the app's Resume).
+  - `set_plan_step`: put someone on step N (when real life moved things on), with its due date
+    and optionally waiting for acceptance; resumes a paused plan.
+  - `update_plan`: change one step (text, wait days, channels, purpose). Saved as a new version of
+    the plan, like the editor; people on the plan move to it (keeping their step and date) unless
+    `move_enrolled: false`. The cadence guardrails still check the plan.
+  - `list_drafts` / `delete_draft`: the person's saved drafts (newest first, with which options
+    were sent); delete one (audited; messages already sent keep their text).
+  - `set_outreach_target`: today's (or a date's) new-outreach target, persona and account filter
+    for a rep (yourself; Admins anyone). Stored per rep per day in a new `outreach_target` table;
+    My tasks and `get_today` use it instead of the Playbook default for that day. New permission
+    `outreach.target` (own; Admin for others).
+- **Data:** additive migration 0026 (`plan_enrolment.check_in_note`, table `outreach_target`).

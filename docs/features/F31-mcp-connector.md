@@ -1,7 +1,7 @@
 # F31: MCP connector (Claude reads and writes Sales Hub)
 
-- **Priority:** P1 · **Release:** v2.18.0 · **Status:** Done (2.18.0)
-- **Decisions:** D-067 (MCP, Better Auth's plugin, Sales Hub as the source of truth), D-056
+- **Priority:** P1 · **Release:** v2.18.0, v2.19.0 (pipeline tools) · **Status:** In progress (2.19.0)
+- **Decisions:** D-068 (pipeline tools), D-067 (MCP, Better Auth's plugin, Sales Hub as the source of truth), D-056
   (Outreach Desk drafts), D-030 (cadence guardrails), D-043 (no approvals), D-010 (auth)
 
 ## Why
@@ -87,6 +87,39 @@ then `/mcp` to sign in.
   the person's page under **Research**.
 - **External ref:** the id a person had in the Outreach Desk artifact, so the import can run
   again without duplicates.
+
+## Moving the pipeline (v2.19.0, D-068)
+
+Claude can do what the plan buttons do, not only log what happened:
+
+- **Logging a step logs the step.** `log_activity` with `request_sent`, `sent` or `call` for
+  someone whose active plan's current step is that touch is done **as that step**, like the
+  app's "Yes, this is step N": the plan moves on, and a connection request switches the plan to
+  waiting for acceptance (no task until the withdraw date). `as_plan_step: false` logs it as a
+  separate touch.
+- **`complete_plan_step`** (the plan's Done):
+  - `outcome: "sent"` (default): the step was done. If it was already logged (for example by
+    `log_activity` with `as_plan_step: false`, or in the app), that entry is linked to the step
+    and nothing is logged twice; otherwise it's logged now (a message step needs `text`).
+  - `outcome: "skipped"`: move past the step without logging anything.
+  - `outcome: "waiting"`: the step stays, but isn't due until `follow_up_date` (required), when it
+    comes back as a **check-in**.
+  - `waiting_for_acceptance: true`: the connection request is out; nothing shows until
+    `follow_up_date` (default: the withdraw date from Playbook Settings), then a check-in: "Still
+    not accepted: withdraw the invite or wait".
+  - `follow_up_date`: when the next step (or the check-in) is due. A task that comes back is due
+    on that date, and only counts as late from then.
+- **`update_person` → `nurture_until`:** Nurture until a date. Their plan pauses, touches are
+  refused, and My tasks shows nothing for them until the date; then "Nurture ended" asks to enrol
+  them again or mark them Lost. `nurture_until: null` ends Nurture early.
+- **`set_plan_step`:** put someone on step N with its due date (and optionally waiting for
+  acceptance), when something outside the plan (a call, a meeting) moved things on. A paused
+  plan resumes.
+- **`update_plan`:** change one step's text, wait days, channels or purpose. Saved as a new
+  version (like the plan editor); people on the plan move to it, keeping their step and date.
+- **`list_drafts` / `delete_draft`:** the drafts saved on a person, and deleting one.
+- **`set_outreach_target`:** the new-outreach target for today (or a date), with the persona and
+  account filter to work on. Yourself; Admins for anyone. My tasks shows it.
 
 ## Tools
 
@@ -364,7 +397,8 @@ Admin only, one-time: import people and their threads from the Outreach Desk exp
 
 ## Change history
 
-| Date       | Version | Change                                                                            |
-| ---------- | ------- | --------------------------------------------------------------------------------- |
-| 2026-12-03 | 2.18.0  | Feature doc written (D-067).                                                      |
-| 2026-12-03 | 2.18.0  | Built: OAuth, 17 tools, Connected apps, Research panel; tool reference filled in. |
+| Date       | Version | Change                                                                                                                                                                          |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-03 | 2.18.0  | Feature doc written (D-067).                                                                                                                                                    |
+| 2026-12-03 | 2.18.0  | Built: OAuth, 17 tools, Connected apps, Research panel; tool reference filled in.                                                                                               |
+| 2026-12-04 | 2.19.0  | Pipeline tools planned (D-068): complete_plan_step, nurture_until, set_plan_step, update_plan, list_drafts, delete_draft, set_outreach_target; log_activity does the plan step. |
