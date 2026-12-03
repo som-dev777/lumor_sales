@@ -10,3 +10,6 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # The site address is public (it's in the docs: Connect Claude, F31), so the secrets scan
+  # must not treat BETTER_AUTH_URL's value as a secret. Real secrets are still scanned.
+  SECRETS_SCAN_OMIT_KEYS = "BETTER_AUTH_URL"

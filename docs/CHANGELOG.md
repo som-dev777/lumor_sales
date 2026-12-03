@@ -20,6 +20,7 @@ Claude can read and update your Sales Hub (F31, D-067).
 - **A person's page** now shows their **Current tool** and Claude's **Research** (summary, pain points with sources, signals, opener).
 - **Safe retries:** a repeated call from Claude never adds a second copy; at most 60 calls a minute per user.
 - An Admin can import the Outreach Desk artifact's people and conversations through Claude, once; running it again adds nothing twice.
+- Netlify's secrets scan no longer stops a deploy because the docs show the site address (`netlify.toml`).
 
 ## [2.17.0] - 2026-11-18
 

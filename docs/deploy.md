@@ -284,7 +284,6 @@ Open **Deploys**, click the failed deploy and scroll to the red lines. Common ca
 - A Turso error mentioning the token: create a new token (Step 1.4) and update
   `DATABASE_AUTH_TOKEN`.
 - "Secrets scanning found secrets in build": Netlify found the value of one of your variables
-  in the code. The site address in `BETTER_AUTH_URL` isn't secret, so add a variable
-  `SECRETS_SCAN_OMIT_KEYS` with the value `BETTER_AUTH_URL` (Project configuration →
-  Environment variables), then **Trigger deploy**. Real keys stay checked. If it names any
+  in the code. The site address in `BETTER_AUTH_URL` isn't secret, and since v2.18.0
+  `netlify.toml` tells the scan to skip it (`SECRETS_SCAN_OMIT_KEYS`). Real keys stay checked. If it names any
   other variable, tell Claude Code: that one may really have leaked.
