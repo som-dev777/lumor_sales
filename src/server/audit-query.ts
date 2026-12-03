@@ -26,6 +26,9 @@ export type AuditEntryView = {
   recordId: string;
   action: AuditAction;
   changes: AuditChanges;
+  /** F31: "app", or "mcp" for Claude through the connector, and the client's name. */
+  source: "app" | "mcp";
+  clientName: string | null;
 };
 
 /** Reads filters from the page address (?q=…&action=…). Anything invalid is ignored. */
@@ -93,6 +96,8 @@ function baseQuery(db: DbOrTx) {
       recordId: auditLog.recordId,
       action: auditLog.action,
       changes: auditLog.changes,
+      source: auditLog.source,
+      clientName: auditLog.clientName,
     })
     .from(auditLog)
     .leftJoin(user, eq(user.id, auditLog.userId));
@@ -145,4 +150,10 @@ export async function auditFilterOptions(db: DbOrTx) {
     db.select({ id: user.id, name: user.name }).from(user).orderBy(asc(user.name)),
   ]);
   return { entityTypes: types.map((t) => t.entityType), users };
+}
+
+/** Who made a change, e.g. "Asha" or "Asha via Claude" for changes through the MCP connector (F31). */
+export function auditWho(e: { userName: string | null; source: string; clientName: string | null }) {
+  const name = e.userName ?? "System";
+  return e.source === "mcp" ? `${name} via ${e.clientName ?? "Claude"}` : name;
 }

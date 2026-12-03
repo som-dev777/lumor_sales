@@ -31,11 +31,13 @@ export async function decideConsent(input: unknown): Promise<ActionResult> {
   try {
     const result = (await getAuth().api.oauth2Consent({
       body: { accept, oauth_query: oauthQuery },
-      headers: await headers(),
+      // A copy: Better Auth sets headers on it, and Next's request headers are read-only.
+      headers: new Headers(await headers()),
     })) as { url?: string };
     if (!result?.url) throw new Error("No address to go back to.");
     url = result.url;
   } catch (e) {
+    console.error("OAuth consent failed:", e instanceof Error ? e.message : e);
     return {
       ok: false,
       error: errorMessage(e, "That request has expired. Start again from Claude."),

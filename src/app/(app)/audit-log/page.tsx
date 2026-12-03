@@ -10,7 +10,12 @@ import { StatusMessage } from "@/components/ui/StatusMessage";
 import { summariseChanges } from "@/lib/audit-format";
 import { getDb } from "@/lib/db/client";
 import { formatIst } from "@/lib/time";
-import { auditFilterOptions, parseAuditFilters, searchAuditLog } from "@/server/audit-query";
+import {
+  auditFilterOptions,
+  auditWho,
+  parseAuditFilters,
+  searchAuditLog,
+} from "@/server/audit-query";
 import { auditNameMap } from "@/server/audit-names";
 
 export const metadata: Metadata = { title: "Audit Log" };
@@ -80,7 +85,7 @@ async function Results({ searchParams }: Pick<PageProps<"/audit-log">, "searchPa
             rows={entries.map((e) => ({
               id: e.id,
               when: formatIst(e.occurredAt),
-              who: e.userName ?? "System",
+              who: auditWho(e),
               action: e.action,
               entityType: e.entityType,
               recordName: e.recordName,

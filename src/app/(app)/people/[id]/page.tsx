@@ -201,6 +201,7 @@ async function Person({ params }: Pick<PageProps<"/people/[id]">, "params">) {
             {fact("Owner", p.ownerName)}
             {fact("Added by", p.addedByName)}
             {fact("Market", p.market)}
+            {p.currentTool && fact("Current tool", p.currentTool)}
             {(p.phone || p.email) &&
               fact("Contact", [p.phone, p.email].filter(Boolean).join(" · "))}
             {p.doNotContact &&
@@ -392,6 +393,68 @@ async function Person({ params }: Pick<PageProps<"/people/[id]">, "params">) {
               ))}
               {links.length > 0 && (
                 <p className={styles.muted}>Paste a booking link into your message.</p>
+              )}
+            </section>
+          )}
+          {p.research && (
+            // Saved by Claude through the MCP connector (F31).
+            <section className={styles.panel} aria-label="Research">
+              <h2 className={styles.panelTitle}>Research</h2>
+              <p className={styles.muted}>
+                {[
+                  p.research.tool && `Tool: ${p.research.tool}`,
+                  p.research.confidence && `${p.research.confidence} confidence`,
+                  p.research.pillar && `Pillar: ${p.research.pillar}`,
+                  p.research.researched_at &&
+                    `researched ${formatIst(new Date(p.research.researched_at), "d MMM yyyy")}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+              {p.research.summary && <p className={styles.eventBody}>{p.research.summary}</p>}
+              {p.research.pain_points.length > 0 && (
+                <>
+                  <h3 className={styles.panelTitle}>Pain points</h3>
+                  <ul className={styles.bookingList}>
+                    {p.research.pain_points.map((pp, i) => (
+                      <li key={i}>
+                        {pp.text}
+                        {pp.source_url && (
+                          <>
+                            {" "}
+                            <a href={pp.source_url} target="_blank" rel="noreferrer">
+                              source
+                            </a>
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {p.research.signals.length > 0 && (
+                <>
+                  <h3 className={styles.panelTitle}>Signals</h3>
+                  <ul className={styles.bookingList}>
+                    {p.research.signals.map((sg, i) => (
+                      <li key={i}>
+                        {sg.url ? (
+                          <a href={sg.url} target="_blank" rel="noreferrer">
+                            {sg.text}
+                          </a>
+                        ) : (
+                          sg.text
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {p.research.opener && (
+                <>
+                  <h3 className={styles.panelTitle}>Opener</h3>
+                  <p className={styles.eventBody}>{p.research.opener}</p>
+                </>
               )}
             </section>
           )}

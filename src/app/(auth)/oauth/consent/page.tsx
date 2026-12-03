@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import styles from "@/components/auth/AuthForm.module.scss";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { ConsentForm } from "@/components/mcp/ConsentForm";
@@ -12,7 +13,15 @@ export const metadata: Metadata = { title: "Allow Claude" };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 // Where the authorize step sends a signed-in user to allow an app in (F31, D-067).
-export default async function ConsentPage({ searchParams }: Props) {
+export default function ConsentPage({ searchParams }: Props) {
+  return (
+    <Suspense fallback={<p>Loading…</p>}>
+      <Consent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Consent({ searchParams }: Props) {
   const viewer = await requireUser();
   const query = new URLSearchParams();
   for (const [k, v] of Object.entries(await searchParams)) {

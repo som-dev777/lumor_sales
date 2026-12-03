@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db/client";
 import { formatIst } from "@/lib/time";
-import { historyFor } from "@/server/audit-query";
+import { auditWho, historyFor } from "@/server/audit-query";
 import { auditNameMap } from "@/server/audit-names";
 import { ChangeDetails } from "./ChangeDetails";
 import styles from "./audit.module.scss";
@@ -33,7 +33,7 @@ export async function ChangeHistory({
           {entries.map((e) => (
             <li key={e.id} className={styles.historyItem}>
               <p className={styles.historyMeta}>
-                <strong>{e.action}</strong> by {e.userName ?? "System"} · {formatIst(e.occurredAt)}
+                <strong>{e.action}</strong> by {auditWho(e)} · {formatIst(e.occurredAt)}
               </p>
               <ChangeDetails changes={e.changes} names={names} />
             </li>

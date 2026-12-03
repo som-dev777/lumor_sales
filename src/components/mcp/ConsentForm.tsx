@@ -16,7 +16,9 @@ export function ConsentForm({ oauthQuery }: { oauthQuery: string }) {
     setChoice(accept);
     setError(null);
     start(async () => {
-      const result = await decideConsent({ accept, oauthQuery });
+      // The exact signed query from the address bar: re-encoding it would break the signature.
+      const raw = window.location.search.slice(1);
+      const result = await decideConsent({ accept, oauthQuery: raw || oauthQuery });
       if (result && !result.ok) setError(result.error);
     });
   }

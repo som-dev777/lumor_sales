@@ -7,21 +7,29 @@ import { authorizeResumeUrl, isOAuthLogin } from "@/lib/mcp/oauth-query";
 
 export const metadata: Metadata = { title: "Log in" };
 
-type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+type Search = Promise<Record<string, string | string[] | undefined>>;
 
-export default async function LoginPage({ searchParams }: Props) {
+/** Signed in already → into the app, or (Claude connecting, F31) back to the authorize step. */
+async function SignedInOrOAuth({ searchParams }: { searchParams: Search }) {
   const query = new URLSearchParams();
   for (const [k, v] of Object.entries(await searchParams)) {
     if (typeof v === "string") query.set(k, v);
   }
-  // Claude connecting (F31): the authorize step sent the person here to sign in first.
   const oauth = isOAuthLogin(query);
   return (
     <>
-      <Suspense fallback={null}>
-        <RedirectIfSignedIn resume={oauth ? authorizeResumeUrl(query) : null} />
-      </Suspense>
+      <RedirectIfSignedIn resume={oauth ? authorizeResumeUrl(query) : null} />
       {oauth && <p className={styles.intro}>Log in to connect Claude to your Sales Hub.</p>}
+    </>
+  );
+}
+
+export default function LoginPage({ searchParams }: { searchParams: Search }) {
+  return (
+    <>
+      <Suspense fallback={null}>
+        <SignedInOrOAuth searchParams={searchParams} />
+      </Suspense>
       <Suspense fallback={<p>Loading…</p>}>
         <LoginForm />
       </Suspense>
