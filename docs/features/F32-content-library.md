@@ -194,6 +194,7 @@ permission checks and audit ("via Claude").
 
 ## Change history
 
-| Date       | Version | Change                                                                                     |
-| ---------- | ------- | ------------------------------------------------------------------------------------------ |
-| 2026-12-08 | 2.20.0  | Feature doc written; PRD copied to docs/specs/content-library.md; owner's answers (D-069). |
+| Date       | Version | Change                                                                                                                                                                               |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-08 | 2.20.0  | Feature doc written; PRD copied to docs/specs/content-library.md; owner's answers (D-069).                                                                                           |
+| 2026-12-08 | 2.20.0  | Phase 1 built and tested: tables (0027), storage, IDs, uploads, manifest checks, Library and asset pages, Settings → Content, DEMO-000 test files, 10 MCP tools, browser exit check. |

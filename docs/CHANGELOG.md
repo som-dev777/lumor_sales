@@ -7,7 +7,19 @@ MINOR once per release (R1 = 1.0.0, R2 = 1.1.0…), PATCH for fixes.
 
 - Work in progress goes under `## [Unreleased]
 
-Next: QA of v2.18.0 and v2.19.0 through Claude (docs/qa-checklist.md sections 27 and 28).
+Next: the owner checks v2.20.0 (docs/qa-checklist.md section 29) and approves Phase 2 of the Content Library (the player and deck viewer).
+
+## [2.20.0] - 2026-12-08
+
+The Content Library, phase 1 of 5: one list of every tutorial, demo and deck (F32, D-069).
+
+- **Content Library** in the menu: counts of tutorials, demos and decks (standard and made for a client), tabs Tutorials · Demos · Decks · YouTube (coming later), search and filters by scope, company, status and tag.
+- **Permanent IDs:** TUT-001, DEMO-001, DECK-001, counting up per type and never reused. You (or Claude) can give the ID from Claude's registry, like DEMO-007.
+- **Asset page:** details, defaults (mode, viewer form), Based on, notes, the thumbnail and the demo's chapters and steps; a Versions tab with each version's change note, who uploaded it and its files.
+- **Uploads up to 30 MB:** a demo or tutorial zip package, or a deck PDF (plus an optional PPTX). The first upload makes a Draft Ready. A package is checked against the demo format (screens exist, chapters exist, hotspots inside the canvas, unique ids, the right asset ID) and every problem is listed if it's refused.
+- **Settings → Content:** privacy policy and booking links, the end screen's question lists, the default form and mode, and test files (DEMO-000 package, a broken package, a sample PDF).
+- **Claude:** 10 new connector tools (33 in all) to list, read, create and update assets (refusing a save over someone else's change), retire, upload in pieces and change the settings.
+- Admins create, upload and retire; everyone sees the library.
 
 ## [2.19.0] - 2026-12-04
 

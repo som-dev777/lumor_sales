@@ -227,3 +227,23 @@ describe("assets", () => {
     });
   });
 });
+
+describe("edits from the app's form", () => {
+  it("saving a demo's form unchanged records nothing (deck-only fields are ignored)", async () => {
+    const a = await createAsset(t.db, admin, demo());
+    await updateAsset(t.db, admin, a.code, {
+      title: a.title,
+      scope: "standard",
+      companyId: null,
+      baseAssetCode: null,
+      status: "draft",
+      tags: [],
+      defaultMode: null,
+      defaultFormConfig: null,
+      estimatedMinutes: null,
+      notes: null,
+      deckDownload: "pdf",
+    });
+    expect(await t.db.select().from(auditLog).where(eq(auditLog.recordId, a.id))).toHaveLength(1);
+  });
+});

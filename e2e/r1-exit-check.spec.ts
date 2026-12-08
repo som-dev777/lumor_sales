@@ -50,10 +50,10 @@ test("a wrong password is refused", async () => {
   await expect(shown(admin.getByText("Wrong email or password."))).toBeVisible();
 });
 
-test("a default Admin logs in and sees all 14 menu items (v2 adds Plans, AI Resources, Reports and Calendar; Approvals went in 2.7.0)", async () => {
+test("a default Admin logs in and sees all 15 menu items (v2 adds Plans, AI Resources, Reports and Calendar; Approvals went in 2.7.0; Content Library in 2.20.0)", async () => {
   await logIn(admin, ADMIN.email, ADMIN.password);
   await expect(admin).toHaveURL("/");
-  await expect(menuItems(admin)).toHaveCount(14);
+  await expect(menuItems(admin)).toHaveCount(15);
 });
 
 test("sign-up: only @lumor.tech, never a default Admin email", async () => {
@@ -73,8 +73,8 @@ test("sign-up: only @lumor.tech, never a default Admin email", async () => {
   await expect(rep).toHaveURL("/");
 });
 
-test("a User sees 13 menu items and is refused Admin pages", async () => {
-  await expect(menuItems(rep)).toHaveCount(13);
+test("a User sees 14 menu items and is refused Admin pages", async () => {
+  await expect(menuItems(rep)).toHaveCount(14);
   await expect(menuItems(rep).filter({ hasText: "Audit Log" })).toHaveCount(0);
   for (const path of ["/audit-log", "/settings/users"]) {
     await rep.goto(path);

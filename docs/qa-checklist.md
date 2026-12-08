@@ -717,6 +717,39 @@ Sales Hub connector on.
       Outreach Desk.
 - [ ] 28.7 "Set my outreach target for today to 7." My tasks says "… of 7 new people today".
 
+## 29. Content Library, phase 1 (v2.20.0)
+
+On the live site, as an Admin. First download the test files from **Settings → Content → Test
+files** (DEMO-000_v1.zip, DEMO-000_broken.zip, sample-deck.pdf).
+
+- [ ] 29.1 The menu has **Content Library**. It opens with counts (all 0), tabs Tutorials · Demos ·
+      Decks · YouTube, and "Nothing here yet".
+- [ ] 29.2 Demos tab → **New asset**: ID `DEMO-000`, title "Test demo", **Create**. Its page opens:
+      DEMO-000, Standard, Draft, "No upload yet".
+- [ ] 29.3 **Upload new version** → DEMO-000_broken.zip, change note "test" → **Upload**. It's
+      refused: "4 problems", listed one per line (wrong asset_id, missing screen, unknown chapter,
+      hotspot outside the canvas). The asset is still Draft with no version.
+- [ ] 29.4 **Upload new version** → DEMO-000_v1.zip, change note "First version" → **Upload**. "Version
+      1 uploaded and marked Ready." The page shows Ready, Version 1, the thumbnail, 2 chapters and 5
+      steps. **Versions** shows v1 (current), your note, your name, and a Zip link that downloads.
+- [ ] 29.5 Decks tab → **New asset** "Sample deck" (gets DECK-001) → upload sample-deck.pdf → "PDF, 2
+      pages" and **Open the PDF** opens it.
+- [ ] 29.6 Demos tab → **New asset** with no ID → it gets **DEMO-001**. The counts say Demos 2 (2
+      standard · 0 client), Decks 1.
+- [ ] 29.7 **Edit details** on DEMO-001: Made for a company (pick one), Based on DEMO-000, a tag →
+      Save. The list shows "Made for <company>" and the tag; the scope and tag filters find it.
+- [ ] 29.8 **Retire** DEMO-001 → it leaves the list and the Demos count; Filters → Status → Retired
+      shows it. Edit details → Status Draft restores it.
+- [ ] 29.9 Through Claude (connector on): "List my Content Library demos" → DEMO-000 and DEMO-001.
+      "Create demo DEMO-010 called Claude test" → it appears with that ID; the next one made in the
+      app is DEMO-011. Attach DEMO-000_v1.zip in Claude and ask it to upload it to DEMO-010 (Claude
+      will need to change the manifest's asset_id to DEMO-010 first) → version 1 appears.
+- [ ] 29.10 Settings → Content: set the privacy policy URL → Save → "Last changed … by <you>".
+- [ ] 29.11 Log in as a User (not Admin): Content Library and the asset pages show, but no New
+      asset, Upload, Edit or Retire buttons; Settings → Content is read-only.
+- [ ] 29.12 Nothing else changed: My tasks, People, a person's page, Plans and the Claude connector
+      ("Who's due today?") work as before.
+
 ---
 
 ## Before the team starts (only you can do these)

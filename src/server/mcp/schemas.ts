@@ -391,7 +391,9 @@ export const setPlanStepInput = z.object({
   waiting_for_acceptance: z
     .boolean()
     .optional()
-    .describe("true: their connection request is out, not accepted yet: nothing due until due_date."),
+    .describe(
+      "true: their connection request is out, not accepted yet: nothing due until due_date.",
+    ),
   note: z.string().max(200).optional().describe("Why (shown in the plan's history)."),
 });
 

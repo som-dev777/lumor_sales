@@ -35,6 +35,9 @@ export default defineConfig({
       OPENAI_API_KEY: "",
       RESEND_API_KEY: "",
       EMAIL_FROM: "",
+      // Content Library files (F32) go to the test folder, never data/blobs.
+      CONTENT_STORAGE: "fs",
+      CONTENT_STORAGE_DIR: ".e2e/blobs",
     },
   },
 });

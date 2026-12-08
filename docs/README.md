@@ -3,7 +3,7 @@
 Lumor Sales Hub is the internal web app where Lumor's sales team manages LinkedIn
 prospecting, from finding a lead in Sales Navigator to a paying customer.
 
-**Current version:** 2.19.0 (released 4 Dec 2026: Claude moves the pipeline: plan steps, follow-ups, Nurture, targets, F31, D-068). See [qa-checklist.md](qa-checklist.md) and [deploy.md](deploy.md).
+**Current version:** 2.20.0 (released 8 Dec 2026: Content Library phase 1: tutorials, demos and decks with permanent IDs and uploads, F32, D-069). See [qa-checklist.md](qa-checklist.md) and [deploy.md](deploy.md).
 
 ## Documents
 
@@ -19,7 +19,7 @@ prospecting, from finding a lead in Sales Navigator to a paying customer.
 | [email-templates/](email-templates/)         | The owner's email wording for bookings, word for word.           |
 | [deploy.md](deploy.md)                       | Putting the app online (Turso + Netlify), step by step.          |
 | [qa-checklist.md](qa-checklist.md)           | The manual check of the whole app before the team uses it.       |
-| [features/](features/)                       | One file per feature (F01–F31): requirements, tests, change log. |
+| [features/](features/)                       | One file per feature (F01–F32): requirements, tests, change log. |
 | [../CLAUDE.md](../CLAUDE.md)                 | Standing rules every Claude Code session follows.                |
 
 ## Feature index
@@ -56,7 +56,8 @@ prospecting, from finding a lead in Sales Navigator to a paying customer.
 | F28 | [Company offices](features/F28-company-offices.md)                   | P1       | 2.8.0   | Done (2.8.0)     |
 | F29 | [Voice typing](features/F29-voice-typing.md)                         | P1       | 2.9.0   | Done (2.9.0)     |
 | F30 | [Outreach sprints](features/F30-outreach-sprints.md)                 | P1       | 2.17.0  | Done (2.17.0)    |
-| F31 | [MCP connector](features/F31-mcp-connector.md)                       | P1       | 2.18.0  | Done (2.19.0)    |
+| F31 | [MCP connector](features/F31-mcp-connector.md)                       | P1       | 2.18.0  | Done (2.20.0)    |
+| F32 | [Content Library](features/F32-content-library.md)                   | P1       | 2.20.0  | Phase 1 (2.20.0) |
 
 ## Connect Claude
 
@@ -95,6 +96,7 @@ Revoke any time in **Settings → Connected apps**. Details and every tool:
 | LinkedIn emails        | 2.17.0  | F30, F26, F18                               | Released 2026-11-18 |
 | MCP connector          | 2.18.0  | F31                                         | Released 2026-12-03 |
 | MCP pipeline tools     | 2.19.0  | F31, F17, F08                               | Released 2026-12-04 |
+| Content Library 1      | 2.20.0  | F32, F31                                    | Released 2026-12-08 |
 
 ## Running the app locally
 

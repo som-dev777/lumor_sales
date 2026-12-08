@@ -109,6 +109,16 @@ itself before changing anything.
 
 Before v2.18.0 (MCP connector, D-067) the backup was
 `turso db create lumor-sales-backup-2026-12-03-pre-mcp --from-db lumor-sales`.
+Before v2.20.0 (Content Library, D-069) it was
+`turso db create lumor-sales-backup-2026-12-08-pre-content --from-db lumor-sales`.
+
+## Content Library files (Netlify Blobs, F32)
+
+Nothing to set up: uploaded demo packages, deck PDFs and PPTX files go to the site's Netlify Blobs
+store named `content` (included in the Netlify plan). See them in the Netlify site's **Blobs**
+page. On your Mac they go to `data/blobs/` (never committed). If uploads ever fail on Netlify with
+a storage error, add the variable `CONTENT_STORAGE` = `netlify` in Site configuration →
+Environment variables and deploy again.
 
 ## Claude connector (MCP, F31)
 

@@ -123,7 +123,7 @@ Claude can do what the plan buttons do, not only log what happened:
 
 ## Tools
 
-23 tools (17 from v2.18.0, 6 more in v2.19.0). Names, what they do and their inputs are listed in
+33 tools (17 from v2.18.0, 6 more in v2.19.0, 10 for the Content Library in v2.20.0: F32). Names, what they do and their inputs are listed in
 **Tool reference** below, word for word as Claude sees them.
 
 ## Tool reference
@@ -445,6 +445,120 @@ Admin only, one-time: import people and their threads from the Outreach Desk exp
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `people` | list of object {external_ref, full_name, company, title, linkedin_url, email, stage, current_tool, research, brief, notes, thread} (max 50) | yes      | Each: external_ref: string; full_name: string; company: string; title: string or null?; linkedin_url: string or null?; email: string or null?; stage: `Prospect` / `Contacted` / `Connected` / `Replied` / `Meeting scheduled` / `Meeting done` / `Proposal sent` / `Trial` / `Paid` / `Active customer` / `Lost`?; current_tool: `Unknown` / `Qualtrics` / `QuestionPro` / `SurveyMonkey` / `SurveySparrow` / `Google / Microsoft Forms` / `Typeform` / `Internal tool` / `Agency` / `Other` or null?; research: object {tool, confidence, summary, pain_points, pillar, signals, opener, researched_at} or null?; brief: string or null?; notes: string or null?; thread: list of object {ref, at, from, channel, text, subject} (max 200)?. |
 
+### Content Library tools (v2.20.0, F32)
+
+Same server functions as the Library pages; changes are Admin only. Details: [F32](F32-content-library.md).
+
+### `get_library_summary` (read)
+
+Content Library counts: tutorials, demos and decks (standard / made for a client), YouTube videos and playlists, drafts and retired.
+
+No inputs.
+
+### `list_assets` (read)
+
+Content Library assets (tutorials TUT-, demos DEMO-, decks DECK-): filter by type, scope, company, status, tag or words. Each has its permanent ID, version, updated_at and updated_by. Paged.
+
+| Input        | Type                                             | Required | Description                                                       |
+| ------------ | ------------------------------------------------ | -------- | ----------------------------------------------------------------- |
+| `type`       | `tutorial` / `demo` / `deck`                     | no       |                                                                   |
+| `scope`      | `standard` / `client`                            | no       |                                                                   |
+| `company_id` | string                                           | no       | Only assets made for this company.                                |
+| `status`     | `draft` / `ready` / `retired` / `active` / `all` | no       | active (default: draft and ready), draft, ready, retired, or all. |
+| `tag`        | string                                           | no       |                                                                   |
+| `query`      | string                                           | no       | Words in the ID, title, description or tags.                      |
+| `limit`      | whole number                                     | no       | Page size (default 25).                                           |
+| `cursor`     | string                                           | no       | next_cursor from the previous page.                               |
+
+### `get_asset` (read)
+
+One asset by its ID (e.g. DEMO-001): details, defaults, every version with its change note, and the current version's chapters and steps.
+
+| Input      | Type   | Required | Description                                                 |
+| ---------- | ------ | -------- | ----------------------------------------------------------- |
+| `asset_id` | string | yes      | The asset's permanent ID, e.g. DEMO-001, TUT-003, DECK-002. |
+
+### `upsert_asset` (write)
+
+Admin: create or update a Content Library asset by asset_id. A new ID from your registry is used as given (TUT-/DEMO-/DECK- and 3+ digits, never reused); leave it out for the next free one. Send expected_updated_at to refuse the write if the asset changed since (conflict: true with the current record).
+
+| Input                 | Type                                  | Required | Description                                                                                                                       |
+| --------------------- | ------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `asset_id`            | string                                | no       | Existing ID → that asset is updated. New ID (from your registry) → created with it. Leave out → created with the next free ID.    |
+| `type`                | `tutorial` / `demo` / `deck`          | no       | Required when creating.                                                                                                           |
+| `title`               | string                                | no       | Required when creating.                                                                                                           |
+| `description`         | string or null                        | no       |                                                                                                                                   |
+| `scope`               | `standard` / `client`                 | no       | standard (default) or client.                                                                                                     |
+| `company_id`          | string or null                        | no       | Required for client scope.                                                                                                        |
+| `base_asset_id`       | string or null                        | no       | Client assets: the standard asset it's based on, e.g. DEMO-001.                                                                   |
+| `status`              | `draft` / `ready` / `retired`         | no       | draft or ready (ready needs an uploaded version); retired is retire_asset.                                                        |
+| `tags`                | list of string (max 15)               | no       |                                                                                                                                   |
+| `default_mode`        | `guided` / `autoplay` or null         | no       | Tutorials and demos.                                                                                                              |
+| `default_form_config` | object {name, email, company} or null | no       | null = the Settings default.                                                                                                      |
+| `estimated_minutes`   | whole number or null                  | no       |                                                                                                                                   |
+| `notes`               | string or null                        | no       |                                                                                                                                   |
+| `deck_download`       | `pdf` / `pptx`                        | no       | Decks: pdf (default) or pptx.                                                                                                     |
+| `expected_updated_at` | date-time                             | no       | The updated_at you last read. If the asset changed since, nothing is saved and conflict: true comes back with the current record. |
+
+### `retire_asset` (write)
+
+Admin: retire an asset. It leaves sharing and the counts; links already sent keep working on its last version.
+
+| Input      | Type   | Required | Description                                                 |
+| ---------- | ------ | -------- | ----------------------------------------------------------- |
+| `asset_id` | string | yes      | The asset's permanent ID, e.g. DEMO-001, TUT-003, DECK-002. |
+
+### `start_asset_upload` (write)
+
+Admin: start uploading a file to an asset: a tutorial/demo zip package (manifest.json, screens/, thumbnail.png), a deck PDF (new version) or PPTX (added to the current version). 30 MB at most. Returns upload_id and how many 2 MB pieces to send.
+
+| Input         | Type                       | Required | Description                                                                                          |
+| ------------- | -------------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `asset_id`    | string                     | yes      | The asset's permanent ID, e.g. DEMO-001, TUT-003, DECK-002.                                          |
+| `kind`        | `package` / `pdf` / `pptx` | yes      | package (tutorial/demo zip), pdf (deck: a new version) or pptx (deck: added to the current version). |
+| `file_name`   | string                     | yes      |                                                                                                      |
+| `total_bytes` | whole number               | yes      | The whole file's size; 30 MB at most.                                                                |
+| `change_note` | string                     | no       | What's new in this version (required for package and pdf). Name any UR- request.                     |
+
+### `upload_asset_chunk` (write)
+
+Admin: send one piece of an upload (base64, 2 MB of file at most), in any order. Sending a piece again replaces it.
+
+| Input         | Type         | Required | Description                               |
+| ------------- | ------------ | -------- | ----------------------------------------- |
+| `upload_id`   | string       | yes      | The upload's id.                          |
+| `index`       | whole number | yes      | The piece's number, from 0. Any order.    |
+| `data_base64` | string       | yes      | The piece, base64 (2 MB of file at most). |
+
+### `finish_asset_upload` (write)
+
+Admin: finish an upload. The file is checked (zip contents, manifest rules: screens exist, chapters exist, hotspots inside the canvas, unique ids, asset_id matches) and saved as the next version with its change note; a draft becomes ready. If refused, errors lists every problem and nothing is saved.
+
+| Input         | Type   | Required | Description                       |
+| ------------- | ------ | -------- | --------------------------------- |
+| `upload_id`   | string | yes      | The upload's id.                  |
+| `change_note` | string | no       | Replaces the note given at start. |
+
+### `get_content_settings` (read)
+
+Settings → Content: privacy policy and booking links, the end screen's tool, feature and other-tool lists, the default form and mode.
+
+No inputs.
+
+### `update_content_settings` (write)
+
+Admin: change Settings → Content. Send only the fields to change.
+
+| Input                 | Type                          | Required | Description                                |
+| --------------------- | ----------------------------- | -------- | ------------------------------------------ |
+| `privacy_policy_url`  | string or null                | no       |                                            |
+| `booking_url`         | string or null                | no       |                                            |
+| `tool_options`        | list of string (max 30)       | no       | End screen Q2 list.                        |
+| `feature_options`     | list of string (max 30)       | no       | End screen Q3 list.                        |
+| `other_tool_options`  | list of string (max 30)       | no       | End screen Q4 extra options.               |
+| `default_form_config` | object {name, email, company} | no       | Each form field off, optional or required. |
+| `default_mode`        | `guided` / `autoplay`         | no       |                                            |
+
 ## Screens
 
 - `/oauth/consent`: "Allow Claude to read and update your Sales Hub data", Allow / Deny.
@@ -488,3 +602,4 @@ Admin only, one-time: import people and their threads from the Outreach Desk exp
 | 2026-12-03 | 2.18.0  | Feature doc written (D-067).                                                                                                                                                             |
 | 2026-12-03 | 2.18.0  | Built: OAuth, 17 tools, Connected apps, Research panel; tool reference filled in.                                                                                                        |
 | 2026-12-04 | 2.19.0  | Pipeline tools built and tested (D-068): complete_plan_step, nurture_until, set_plan_step, update_plan, list_drafts, delete_draft, set_outreach_target; log_activity does the plan step. |
+| 2026-12-08 | 2.20.0  | 10 Content Library tools (F32, D-069): get_library_summary, list_assets, get_asset, upsert_asset, retire_asset, start/upload_chunk/finish asset upload, get/update_content_settings.     |

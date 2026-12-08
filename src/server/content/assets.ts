@@ -190,11 +190,11 @@ function auditFields(a: AssetRow) {
     description: a.description,
     status: a.status,
     tags: a.tags,
-    defaultMode: a.defaultMode,
+    ...(a.type !== "deck" && { defaultMode: a.defaultMode }),
     defaultFormConfig: a.defaultFormConfig,
     estimatedMinutes: a.estimatedMinutes,
     notes: a.notes,
-    deckDownload: a.deckDownload,
+    ...(a.type === "deck" && { deckDownload: a.deckDownload }),
   };
 }
 
@@ -338,7 +338,7 @@ export async function updateAsset(
       }
     }
     const before = auditFields(current);
-    const after = { ...before, ...next };
+    const after = auditFields({ ...current, ...next });
     if (JSON.stringify(before) === JSON.stringify(after)) return current.id;
     await tx
       .update(contentAsset)
@@ -379,3 +379,8 @@ export async function baseCandidates(db: DbOrTx, type: ContentType) {
 }
 
 export type { VersionRow };
+
+/** Companies for the "Made for" picker, by name. */
+export async function companyChoices(db: DbOrTx) {
+  return db.select({ id: company.id, name: company.name }).from(company).orderBy(asc(company.name));
+}

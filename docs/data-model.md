@@ -528,6 +528,48 @@ uses it instead of Playbook Settings' daily target for that day.
 
 Unique (user_id, day).
 
+### Content Library tables (F32, D-069)
+
+Tutorials, demos and decks with permanent IDs. Files live in Netlify Blobs (store `content`;
+on a computer `data/blobs/`), never in the database; these tables hold what they are and where.
+
+**content_asset** (one library item)
+
+| Column              | Rules                                                                          |
+| ------------------- | ------------------------------------------------------------------------------ |
+| code                | permanent ID, unique: `TUT-001`, `DEMO-001`, `DECK-001` (never reused)         |
+| type                | tutorial, demo, deck (CHECK); never changes                                    |
+| scope               | standard, client (CHECK); client needs company_id (CHECK)                      |
+| company_id          | → company, for client scope                                                    |
+| base_asset_id       | → content_asset, the standard asset a client one is based on (same type)       |
+| title, description  | title required (2–120)                                                         |
+| status              | draft, ready, retired (CHECK); the first upload makes a draft ready            |
+| tags                | JSON list, lowercase                                                           |
+| current_version     | the latest version number; empty until the first upload                        |
+| default_mode        | guided, autoplay or empty = Settings default (tutorials and demos)             |
+| default_form_config | JSON {name, email, company: off/optional/required} or empty = Settings default |
+| estimated_minutes   | 1–120; empty takes the manifest's on upload                                    |
+| notes               | internal                                                                       |
+| deck_download       | pdf, pptx (CHECK; decks)                                                       |
+| updated_by          | → user, who last changed it                                                    |
+| updated_via         | app, mcp (CHECK): "Name via Claude" when mcp                                   |
+
+**content_asset_version** (one upload): asset_id → content_asset, version (unique per asset),
+change_note (required), manifest (JSON, tutorials/demos), step_count, files (JSON list of paths in
+the package), thumbnail_path, package_path, pdf_path, pptx_path (storage keys under
+`content/{code}/v{n}/`), page_count, size_bytes, warnings (JSON list).
+
+**content_counter**: prefix (TUT, DEMO, DECK) → last number handed out, so IDs never repeat.
+
+**content_upload** (a file arriving in pieces of at most 2 MB): asset_id, kind (package, pdf,
+pptx; CHECK), file_name, total_bytes, chunk_count, received (JSON list of piece numbers),
+change_note, status (open, finished, failed; CHECK), expires_at (24 hours). The pieces are kept in
+Blobs under `uploads/{id}/` until finish.
+
+**content_settings** (one row, id = 1; CHECK): privacy_policy_url, booking_url, tool_options,
+feature_options, other_tool_options (JSON lists for the end screen's Q2, Q3, Q4),
+default_form_config (JSON), default_mode, updated_by, updated_via.
+
 ### OAuth tables (F31, D-067)
 
 Better Auth's MCP plugin (Sales Hub as the OAuth 2.1 server for Claude): `oauth_client`
@@ -585,4 +627,4 @@ columns `calendar_profile.notify_email`, `meeting_type.google_meet`, `booking.go
 and `booking.meet_link`. 0014 (v2.7.0, D-043) makes `person.linkedin_url` optional (with the
 LinkedIn-or-email check) and adds `person.review_note`; adds `calendly_booking`; the round 3
 calendar columns on `calendar_profile`, `meeting_type` and `booking`; `plan_step.custom_purpose`;
-`report_run.shared_with`; and the `report` and `calendly` notification kinds. 0015 (v2.7.2, D-045) turns the seeded draft plans into ordinary Official plans and drops "(draft)" from their names. From 2.7.2 a meeting's `cc_emails` also holds guests added by email. 0016 (v2.7.4, D-047) adds `calendar_profile.use_google_busy` (default on). 0017 (v2.7.5, D-048) adds `meeting_type.deleted_at` and sets every `buffer_min` to 0 (gaps are gone). 0018 (v2.7.8, D-051) sets every `min_notice_hours` to 0 (same-day booking) and every `use_google_busy` to off; the app now uses 0 and off as the defaults. 0019 (v2.7.10, D-053) adds `booking.meet_open`. 0020 (v2.8.0, D-054) adds the `company_office` table, `person.office_id` and `person.follow_up_removed_at`. 0021 (v2.9.0, D-055) adds `person.next_action_set_at` (empty for existing people: any activity on or after their follow-up date clears it). 0022 (v2.10.0, D-056) adds the `desk_entry` table, `person.brief`, `user.job_title` and `activity.desk_channel`, `subject`, `from_draft_id` and `option_index`; additive only, no existing row changed (proved by `src/server/desk-migration.test.ts`). 0023 (v2.11.0, D-057) adds `report_run.hidden_sections` and `report_run.edits`. 0024 (v2.17.0, D-066) adds the `linkedin_email` table; additive only. 0025 (v2.18.0, D-067) adds `person.current_tool`, `research`, `external_ref`, `client_ref` on person, activity, desk_entry, company and plan, `audit_log.source` and `client_name`, `updated_at` indexes, the OAuth tables and `mcp_rate`; additive only (the audit triggers are untouched). 0026 (v2.19.0, D-068) adds `plan_enrolment.check_in_note` and the `outreach_target` table; additive only.
+`report_run.shared_with`; and the `report` and `calendly` notification kinds. 0015 (v2.7.2, D-045) turns the seeded draft plans into ordinary Official plans and drops "(draft)" from their names. From 2.7.2 a meeting's `cc_emails` also holds guests added by email. 0016 (v2.7.4, D-047) adds `calendar_profile.use_google_busy` (default on). 0017 (v2.7.5, D-048) adds `meeting_type.deleted_at` and sets every `buffer_min` to 0 (gaps are gone). 0018 (v2.7.8, D-051) sets every `min_notice_hours` to 0 (same-day booking) and every `use_google_busy` to off; the app now uses 0 and off as the defaults. 0019 (v2.7.10, D-053) adds `booking.meet_open`. 0020 (v2.8.0, D-054) adds the `company_office` table, `person.office_id` and `person.follow_up_removed_at`. 0021 (v2.9.0, D-055) adds `person.next_action_set_at` (empty for existing people: any activity on or after their follow-up date clears it). 0022 (v2.10.0, D-056) adds the `desk_entry` table, `person.brief`, `user.job_title` and `activity.desk_channel`, `subject`, `from_draft_id` and `option_index`; additive only, no existing row changed (proved by `src/server/desk-migration.test.ts`). 0023 (v2.11.0, D-057) adds `report_run.hidden_sections` and `report_run.edits`. 0024 (v2.17.0, D-066) adds the `linkedin_email` table; additive only. 0025 (v2.18.0, D-067) adds `person.current_tool`, `research`, `external_ref`, `client_ref` on person, activity, desk_entry, company and plan, `audit_log.source` and `client_name`, `updated_at` indexes, the OAuth tables and `mcp_rate`; additive only (the audit triggers are untouched). 0026 (v2.19.0, D-068) adds `plan_enrolment.check_in_note` and the `outreach_target` table; additive only. 0027 (v2.20.0, D-069) adds the Content Library tables (`content_asset`, `content_asset_version`, `content_counter`, `content_upload`, `content_settings` with its default row); additive only.
