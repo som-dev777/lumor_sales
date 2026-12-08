@@ -1,9 +1,10 @@
 // v2.18.0 exit check (F31, D-067): Claude connects to Sales Hub as claude.ai does it, on the
 // built app. Not signed in → authorize → login ("Log in to connect Claude") → consent → Allow →
-// the code goes back to Claude's address → tokens → the MCP tools (23 since v2.19.0) work as the user → Settings →
+// the code goes back to Claude's address → tokens → the MCP tools (33 since v2.20.0, with the content tools) work as the user → Settings →
 // Connected apps lists Claude → Revoke → the next call gets 401.
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type APIRequestContext, type Locator } from "@playwright/test";
+import packageJson from "../package.json";
 
 const ZOE = { name: "Zoe Connector", email: "zoe@lumor.tech", password: "rep-password-218" };
 const BASE = "http://localhost:3100";
@@ -124,8 +125,30 @@ test("exit check: Claude connects, reads and writes as the user, and Revoke cuts
   const { access_token } = await token.json();
 
   // The tools, as Zoe.
+  // The server says its real version (v2.20.1: it said 2.18.0 on Netlify), so Claude sees a change.
+  const init = await rpc(request, access_token, "initialize", {
+    protocolVersion: "2025-06-18",
+    capabilities: {},
+    clientInfo: { name: "e2e", version: "1" },
+  });
+  expect(init.json.result.serverInfo.version).toBe(packageJson.version);
   const list = await rpc(request, access_token, "tools/list");
   expect(list.json.result.tools).toHaveLength(33);
+  const names = (list.json.result.tools as { name: string }[]).map((t) => t.name);
+  for (const name of [
+    "get_library_summary",
+    "list_assets",
+    "get_asset",
+    "upsert_asset",
+    "retire_asset",
+    "start_asset_upload",
+    "upload_asset_chunk",
+    "finish_asset_upload",
+    "get_content_settings",
+    "update_content_settings",
+  ]) {
+    expect(names).toContain(name);
+  }
   const made = await tool(request, access_token, "create_person", {
     full_name: "Ira Mehta",
     company: "Connector Labs",

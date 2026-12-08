@@ -7,7 +7,13 @@ MINOR once per release (R1 = 1.0.0, R2 = 1.1.0…), PATCH for fixes.
 
 - Work in progress goes under `## [Unreleased]
 
-Next: the owner checks v2.20.0 (docs/qa-checklist.md section 29) and approves Phase 2 of the Content Library (the player and deck viewer).
+Next: the owner reconnects Sales Hub in Claude, checks v2.20.1 (docs/qa-checklist.md section 29) and approves Phase 2 of the Content Library (the player and deck viewer).
+
+## [2.20.1] - 2026-12-08
+
+Fix: the Sales Hub connector tells Claude its real version, so Claude picks up the Content Library tools.
+
+- **Claude sees the Content Library tools.** The connector told Claude it was still version 2.18.0 (on Netlify the version wasn't read), so Claude could keep its old list of 23 tools. It now says its real version. If Claude still shows the old list, disconnect and reconnect Sales Hub in Claude once (F31).
 
 ## [2.20.0] - 2026-12-08
 

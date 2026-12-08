@@ -3,6 +3,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import type { z } from "zod";
 import { withAuditOrigin } from "@/lib/audit";
+import { APP_VERSION } from "@/lib/version";
 import type { Db } from "@/lib/db/client";
 import { countCall, describeError, type McpCaller } from "./context";
 import * as S from "./schemas";
@@ -324,7 +325,7 @@ export async function runTool(
 export function buildMcpServer(db: Db, caller: McpCaller): McpServer {
   const server = new McpServer({
     name: MCP_SERVER_NAME,
-    version: process.env.npm_package_version ?? "2.18.0",
+    version: APP_VERSION,
   });
   for (const name of Object.keys(TOOLS) as ToolName[]) {
     const def: ToolDef<z.ZodObject> = TOOLS[name];
