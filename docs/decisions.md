@@ -1570,3 +1570,27 @@ replaces it.
   else Settings → Content; "Content shared" as a card on person and company pages; per-link
   settings (mode, form, expiry, pin, note); retired assets keep their links working. Later (after
   Phase 5): move AI Resources' Sales resources decks into the Content Library.
+
+## D-070: Content Library phase 2: preview links, first name only, measured frame (2026-12-08)
+
+- **Previews before share links:** share links are Phase 3, so Phase 2's pages open with signed
+  preview links made on the asset page (HMAC with the app's secret, 3 days, IDs and choices only,
+  nothing stored or tracked). Phase 3's real links (10 characters, stored) use the same pages;
+  Preview stays for reps to check a link.
+- **First name only on public pages:** PRD §6.3 says to prefill the form from the person, but §12
+  says public pages show nothing about the person beyond the first name. §12 wins: Name gets the
+  first name, Company the company name, Email is never filled in.
+- **No `style` attribute:** the player has to place the scaled screen, hotspots and callouts at
+  sizes known only in the browser. It measures the frame and sets CSS variables from code
+  (`element.style.setProperty`); the SCSS module does the rest. The markup keeps no inline styles.
+- **Screens isolated:** package files are served only for the link's version, under the link
+  (`/d/{token}/f/…`), with a `sandbox allow-scripts` CSP, in `sandbox="allow-scripts"` iframes.
+- **pdf.js** (`pdfjs-dist`, Mozilla) for decks: the browser's own PDF viewer can't report pages,
+  and on iPhone shows only the first page. Loaded only on deck pages.
+- **Company logo:** one new column, `company.logo_path` (migration 0028, additive). Set by an Admin
+  from a client asset's page; audited on the company.
+- **End-screen answers and form entries aren't saved in Phase 2** (previews are never tracked);
+  they're stored from Phase 3 (form) and Phase 4 (answers).
+- **Book a call:** the sharing rep's first active booking event ("demo" in its name first), then
+  Settings → Content's booking URL, then "We'll reach out shortly." For a preview, the rep is the
+  person who made it.

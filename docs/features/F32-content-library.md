@@ -18,8 +18,8 @@ permanent IDs (`DEMO-001`) as its Project registry files (`demos.md`, `decks.md`
 
 | Phase | Version | What                                                                                                                      | Status        |
 | ----- | ------- | ------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| 1     | 2.20.0  | Library foundation: assets, versions, IDs, file storage, Library page, asset page, uploads, settings, DEMO-000, MCP tools | Built         |
-| 2     | 2.21.0  | Public player and deck viewer (`/d/{token}`, `/k/{token}`), welcome, form, end screen, preview, recording mode            | Not started   |
+| 1     | 2.20.0  | Library foundation: assets, versions, IDs, file storage, Library page, asset page, uploads, settings, DEMO-000, MCP tools | Done (QC ✓)   |
+| 2     | 2.21.0  | Public player and deck viewer (`/d/{token}`, `/k/{token}`), welcome, form, end screen, preview, recording mode            | In progress   |
 | 3     | 2.22.0  | Share links and the Share panel, tracking, viewers and sessions, identity matching, Demo leads                            | Not started   |
 | 4     | 2.23.0  | Shares / Analytics / Responses tabs, "Content shared" cards, timeline entries, bell alerts, My tasks suggestions          | Not started   |
 | 5     | 2.24.0  | YouTube playlists and videos, update requests, two-way sync with Claude                                                   | Not started   |
@@ -173,6 +173,133 @@ permission checks and audit ("via Claude").
 - `start_asset_upload` → `upload_asset_chunk` (base64, at most 2 MB each, any order) →
   `finish_asset_upload` (write, Admin): returns the new version and warnings, or every error.
 - `get_content_settings` (read) / `update_content_settings` (write, Admin).
+
+## Phase 2: the player and the deck viewer (v2.21.0)
+
+Decision D-070. Share links come in Phase 3, so in Phase 2 the pages are opened with **preview
+links** from the asset page. The pages, copy and player are the ones real links will use.
+
+### Pages (public, no sign-in, `noindex, nofollow`)
+
+- `/d/{token}`: a tutorial or demo. `/k/{token}`: a deck. Opening the wrong one moves to the right
+  one. No Sales Hub menu or app code; Lumor branding (#3D5DFD on white, Inter).
+- `/d/{token}/f/…`: the files of that link's version only (package screens and images, deck PDF,
+  PPTX, thumbnail, client logo). Screens are served with `Content-Security-Policy: sandbox
+allow-scripts` and shown in `<iframe sandbox="allow-scripts">`, so they can't reach Sales Hub,
+  its cookies or its API.
+- A link opens the asset's **current version**, or the pinned one (Phase 3). A **retired** asset's
+  links keep working on its last version. An asset with no upload shows "not ready yet".
+- Errors (PRD §6.7): a bad, expired or (Phase 3) switched-off link shows "This link is no longer
+  active. Reach out to the Lumor team for a fresh one." with a lumor.tech link. A screen or the PDF
+  that fails to load shows **Try again**; never a blank page.
+- All the wording is in `src/lib/content-copy.ts` (PRD §10).
+
+### Preview links (Phase 2; kept in Phase 3 for "Preview")
+
+- Asset page → **Preview** (anyone who can share, `content.share`; the asset needs an upload).
+  Choose **Preview as**: anyone (no name), a person, or a company; the **mode** (tutorials and
+  demos); the **form** (name, email, company: off, optional, required; starts from the asset's
+  default, then Settings → Content). **Open preview** opens a new tab; **Copy link** is for opening
+  it on a phone.
+- The link is signed with the app's secret and lasts **3 days**. It holds only IDs and choices.
+  Nothing is stored and nothing is tracked.
+- A preview, or any visit by someone signed in to Sales Hub, shows the pill **"Internal preview,
+  not tracked"**.
+
+### Welcome screen (PRD §6.2)
+
+- Lumor logo, or **Lumor × {client logo}** when the asset is made for a company that has a logo.
+- Linked to a person: "Hi {FirstName}, thanks for making time to explore Lumor." / "In about {N}
+  minutes, see how your team goes from a research question to clear findings, with AI at every
+  step." and the small link **"Not {FirstName}? Continue as a guest"**, which switches to the
+  general wording and empties the name it filled in.
+- No person: "Welcome to Lumor." (a company: "Welcome, {Company} team.") / "Take a {N}-minute
+  walkthrough of the research platform customized to your team."
+- Decks: the same headings; "Here's the deck we put together for you." (person or company) or
+  "Here's an overview of Lumor."
+- Tutorials and demos: **Guided** ("Click through at your pace") / **Autoplay** ("Sit back and
+  watch"), starting on the link's mode.
+- {N} = the manifest's `estimated_minutes`, else the asset's, else 1 minute per 4 steps (at least 1).
+- Button: **Start the walkthrough** (decks: **View the deck**).
+
+### Form (PRD §6.3)
+
+- Name, Email, Company, each off / optional / required (link → asset default → Settings). Email
+  format is checked; required fields block Start. Under the form: "We'll use this to follow up
+  about Lumor." + **Privacy policy** (Settings → Content; no link when empty).
+- **Filled in for the viewer:** the person's **first name** and the company's name only. The
+  email is never put on the page: PRD §12 allows no person data beyond the first name on public
+  pages, which wins over §6.3's "prefill" (D-070).
+- In Phase 2 what's typed isn't saved (tracking and form submissions are Phase 3).
+
+### Player (PRD §6.1, §6.4)
+
+- The screen is always the desktop canvas (1440×810 by default) in a **16:9 frame**, scaled to fit,
+  with black bars when the phone is upright. On a computer the frame is at most 1440 px wide,
+  centred on grey.
+- Top: title, **Chapters** menu (jump to a chapter's first step), "Step 4 of 18" and a thin bar.
+- Controls: **Back**, **Play/Pause** (Autoplay), **Next**, **Guided ⇄ Autoplay**, **Restart**,
+  **Rotate** (touch screens), **Fullscreen**. Upright: below the frame. Sideways or fullscreen:
+  over the bottom of the frame, hidden after 3 s without a touch or mouse move.
+- **Guided:** a pulsing ring on the hotspot and a callout card beside it (per `placement`, moved
+  to the other side when it wouldn't fit inside the frame). Clicking the hotspot or Next goes on.
+  A step with no hotspot shows the callout in the middle.
+- **Autoplay:** a cursor glides to the hotspot and "clicks", then the next step after
+  `autoplay_ms` (default 4.5 s). Back or Next pauses it on that step.
+- Switching mode mid-demo keeps the **same step** (no restart).
+- Keys: → or Space next, ← back, P play/pause, F fullscreen, Esc leaves fullscreen.
+- Hotspots are at least **44×44 px** to tap on touch screens, whatever the scale.
+- The next 2 screens are loaded ahead (hidden frames), so a step change is instant.
+  `screen_state` is sent to the screen as `{ type: "lumor-demo:state", value }`.
+- **Rotate:** fullscreen + turn to landscape where the phone allows it; on iPhone (which doesn't)
+  a card says "Turn your phone sideways for the best view" (can be closed).
+- Accessibility: every control has a label and a visible focus ring; the callout is read out
+  (`aria-live="polite"`).
+- How the frame is sized: the player measures the frame and sets CSS variables (scale and
+  positions) from code; there's no `style` attribute in the markup (D-070).
+
+### End screen (PRD §6.5)
+
+- "Thanks for exploring Lumor." / "Two quick questions help us show you what matters most."
+- 1 stars (required) · 2 main survey tool (required; **Other** shows "Which tool?", required) ·
+  3 what would help most (required, at least one, Settings' feature list) · 4 other tools (the tool
+  list minus the answer to 2, plus Settings' other-tools list, + free text; optional) · 5 what next
+  (optional).
+- **Submit** → "Thank you, {FirstName|there}." and: **Book a call** (the sharing rep's booking
+  link: their first active event, one with "demo" in its name first; else Settings → Content's
+  booking URL; else "We'll reach out shortly."), or "We'll set up your first study. Expect a note
+  from us soon.", or **Visit lumor.tech**; and **Watch again**.
+- In Phase 2 the answers aren't saved (Phase 4 stores them).
+
+### Deck viewer (PRD §6.6)
+
+- The PDF page by page with pdf.js (new dependency `pdfjs-dist`, loaded only on deck pages),
+  **Previous / Next**, swipe and arrow keys, "Page 3 of 12", fullscreen, **Download** (the PDF or
+  the PPTX, per the asset). Same welcome screen and form; no end-screen questions.
+
+### Recording mode (`?record=1`)
+
+- For screen-recording a walkthrough (e.g. for YouTube): no welcome, form, top bar, controls or
+  pill; the frame fills the window and plays in Autoplay; it stops on the last step. Only for
+  internal visits (a preview link, or someone signed in); otherwise ignored.
+
+### Client logo (owner's decision 6)
+
+- Stored once on the **company** (`company.logo_path`, migration 0028: one new empty column).
+- An Admin sets it from a client asset's page: **Client logo → Upload / Remove** (PNG, JPG or SVG,
+  at most 1 MB), audited on the company. Every client asset for that company uses it.
+
+### Tests (Phase 2)
+
+- `src/server/content/viewer.test.ts`: preview links (signed, tampered, expired), which version
+  opens (current, retired, none), first name only, booking link order, file allow-list.
+- `src/lib/content-player.test.ts`: steps (next, back, chapter jump, mode switch keeps the step,
+  autoplay timing), end-screen rules (required questions, Other text, question 4's list).
+- `e2e/v221-player.spec.ts` (exit check): preview DEMO-000 as a person → welcome copy → "Continue
+  as a guest" → form rules → Guided (hotspot click) → Autoplay mid-demo on the same step →
+  keyboard → end screen rules → thank-you CTA; a phone held upright (letterbox, Rotate) and
+  sideways (hotspots stay on target at every size); the deck viewer and Download; a bad link; no
+  console errors.
 
 ## Data (migration 0027, new tables only)
 
