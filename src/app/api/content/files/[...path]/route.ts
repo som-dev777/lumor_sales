@@ -1,6 +1,9 @@
 // GET /api/content/files/{ID}/v{n}/… → a Content Library file (F32, D-069), for signed-in users
 // only: thumbnails, deck PDF/PPTX and package files. HTML is served sandboxed (its own origin,
 // no access to Sales Hub). ?download=1 saves the file instead of opening it.
+import { eq } from "drizzle-orm";
+import { getDb } from "@/lib/db/client";
+import { company } from "@/lib/db/schema";
 import { getViewer } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { fileStore } from "@/lib/storage";
@@ -15,6 +18,25 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
     return new Response("Not allowed", { status: 403 });
   }
   const path = (await params).path.map(decodeURIComponent).join("/");
+  // logo/{companyId}: a company's client logo (F32 phase 2).
+  const logo = /^logo\/([0-9a-f-]{36})$/i.exec(path);
+  if (logo) {
+    const [co] = await getDb()
+      .select({ key: company.logoPath })
+      .from(company)
+      .where(eq(company.id, logo[1]));
+    const bytes = co?.key ? await (await fileStore()).get(co.key) : null;
+    if (!co?.key || !bytes) return new Response("Not found", { status: 404 });
+    const type = contentTypeOf(co.key);
+    const headers: Record<string, string> = {
+      "Content-Type": type,
+      "Cache-Control": "private, max-age=300",
+      "X-Content-Type-Options": "nosniff",
+    };
+    if (type === "image/svg+xml")
+      headers["Content-Security-Policy"] = "sandbox; default-src 'none'";
+    return new Response(new Uint8Array(bytes), { headers });
+  }
   if (!PATH.test(path) || path.split("/").some((p) => p === ".." || p === ".")) {
     return new Response("Not found", { status: 404 });
   }

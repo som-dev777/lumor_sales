@@ -54,6 +54,7 @@
     "next": "16.4.6",
     "nodemailer": "10.1.7",
     "openai": "^7.38.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-hook-form": "^7.90.0",

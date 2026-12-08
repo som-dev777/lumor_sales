@@ -31,6 +31,8 @@ export const company = sqliteTable(
     notes: text("notes"),
     // Idempotency key from the MCP client (F31; unique per creator).
     clientRef: text("client_ref"),
+    // F32 (D-070): the client logo for co-branded content ("Lumor × logo"); a Blobs key.
+    logoPath: text("logo_path"),
   },
   (t) => [
     check("company_status_check", oneOf("status", COMPANY_STATUSES)),

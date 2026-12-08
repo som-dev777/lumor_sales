@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ChangeHistory } from "@/components/audit/ChangeHistory";
 import { AssetDialogButton } from "@/components/content/AssetDialogButton";
+import { ClientLogo } from "@/components/content/ClientLogo";
 import styles from "@/components/content/content.module.scss";
 import {
   describeForm,
@@ -14,6 +15,7 @@ import {
   STATUS_TONE,
   TYPE_LABEL,
 } from "@/components/content/labels";
+import { PreviewButton } from "@/components/content/PreviewButton";
 import { RetireButton } from "@/components/content/RetireButton";
 import { UploadVersionButton } from "@/components/content/UploadVersionButton";
 import { formatBytes } from "@/components/ai-resources/labels";
@@ -56,6 +58,7 @@ async function Asset({
   if (!got) notFound();
   const { asset: a, versions, current, outline } = got;
   const canManage = can(viewer, "content.manage");
+  const canShare = can(viewer, "content.share");
   const [settings, companies, ...bases] = await Promise.all([
     getContentSettings(db, viewer),
     canManage ? companyChoices(db) : Promise.resolve([]),
@@ -94,33 +97,45 @@ async function Asset({
               {a.updatedByLabel ? ` by ${a.updatedByLabel}` : ""}
             </p>
           </div>
-          {canManage && (
+          {(canManage || (canShare && current)) && (
             <div className={styles.actions}>
-              <UploadVersionButton code={a.code} type={a.type} hasVersion={Boolean(current)} />
-              <AssetDialogButton
-                mode="edit"
-                companies={companies}
-                bases={basesByType}
-                asset={{
-                  code: a.code,
-                  type: a.type,
-                  title: a.title,
-                  description: a.description,
-                  scope: a.scope,
-                  companyId: a.companyId,
-                  baseAssetCode: a.baseAssetCode,
-                  status: a.status,
-                  tags: a.tags,
-                  defaultMode: a.defaultMode,
-                  defaultFormConfig: a.defaultFormConfig,
-                  estimatedMinutes: a.estimatedMinutes,
-                  notes: a.notes,
-                  deckDownload: a.deckDownload,
-                  hasPptx: Boolean(current?.pptxPath),
-                  updatedAt: a.updatedAt.toISOString(),
-                }}
-              />
-              {a.status !== "retired" && <RetireButton code={a.code} title={a.title} />}
+              {canShare && current && (
+                <PreviewButton
+                  code={a.code}
+                  type={a.type}
+                  defaultMode={a.defaultMode ?? settings.defaultMode}
+                  defaultForm={a.defaultFormConfig ?? settings.defaultFormConfig}
+                />
+              )}
+              {canManage && (
+                <>
+                  <UploadVersionButton code={a.code} type={a.type} hasVersion={Boolean(current)} />
+                  <AssetDialogButton
+                    mode="edit"
+                    companies={companies}
+                    bases={basesByType}
+                    asset={{
+                      code: a.code,
+                      type: a.type,
+                      title: a.title,
+                      description: a.description,
+                      scope: a.scope,
+                      companyId: a.companyId,
+                      baseAssetCode: a.baseAssetCode,
+                      status: a.status,
+                      tags: a.tags,
+                      defaultMode: a.defaultMode,
+                      defaultFormConfig: a.defaultFormConfig,
+                      estimatedMinutes: a.estimatedMinutes,
+                      notes: a.notes,
+                      deckDownload: a.deckDownload,
+                      hasPptx: Boolean(current?.pptxPath),
+                      updatedAt: a.updatedAt.toISOString(),
+                    }}
+                  />
+                  {a.status !== "retired" && <RetireButton code={a.code} title={a.title} />}
+                </>
+              )}
             </div>
           )}
         </div>
@@ -197,6 +212,16 @@ async function Asset({
               <dt>Notes</dt>
               <dd>{a.notes ?? "—"}</dd>
             </dl>
+            {a.scope === "client" && a.companyId && (
+              <ClientLogo
+                code={a.code}
+                companyId={a.companyId}
+                companyName={a.companyName ?? "this company"}
+                hasLogo={Boolean(a.companyLogoPath)}
+                version={a.companyLogoPath ?? "none"}
+                canManage={canManage}
+              />
+            )}
             {outline.length > 0 && (
               <>
                 <h2 className={styles.sectionTitle}>

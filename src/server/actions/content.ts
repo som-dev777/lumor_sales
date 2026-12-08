@@ -7,18 +7,22 @@ import { z } from "zod";
 import { errorMessage, fieldErrorsFrom, type ActionResult } from "@/lib/action-result";
 import { getDb } from "@/lib/db/client";
 import { CONTENT_UPLOAD_KINDS } from "@/lib/db/enums";
-import { PermissionError } from "@/lib/permissions";
+import { assertCan, PermissionError } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
+import { appUrl } from "@/lib/tokens";
 import {
   assetCreateSchema,
   assetPatchSchema,
   CHUNK_BYTES,
   contentSettingsSchema,
+  formConfigSchema,
 } from "@/lib/validation/content";
-import { createAsset, retireAsset, updateAsset } from "../content/assets";
+import { createAsset, findAsset, retireAsset, updateAsset } from "../content/assets";
 import { ContentError } from "../content/errors";
 import { updateContentSettings } from "../content/settings";
+import { MAX_LOGO_BYTES, setCompanyLogo } from "../content/logo";
 import { finishUpload, putChunk, startUpload } from "../content/upload";
+import { previewTargets, signPreview } from "../content/viewer";
 
 const known = (e: unknown) => e instanceof PermissionError || e instanceof ContentError;
 
@@ -167,5 +171,83 @@ export async function saveContentSettings(input: unknown): Promise<ActionResult>
     await updateContentSettings(getDb(), viewer, parsed.data);
     refresh();
     return { ok: true, message: "Content settings saved." };
+  });
+}
+
+// ---- Phase 2 (D-070): preview links and the client logo ----
+
+const previewSchema = z.object({
+  as: z.enum(["anyone", "person", "company"]),
+  personId: z.string().max(60).optional().nullable(),
+  companyId: z.string().max(60).optional().nullable(),
+  mode: z.enum(["guided", "autoplay"]).optional().nullable(),
+  form: formConfigSchema.optional().nullable(),
+});
+
+export type PreviewResult =
+  { ok: true; url: string; recordUrl: string | null } | { ok: false; error: string };
+
+/** A signed preview link (3 days, never tracked) for anyone who can share (content.share). */
+export async function makePreviewLink(code: string, input: unknown): Promise<PreviewResult> {
+  const viewer = await requireUser();
+  const parsed = previewSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Please check the preview choices." };
+  try {
+    assertCan(viewer, "content.share");
+    const asset = await findAsset(getDb(), code);
+    if (!asset) return { ok: false, error: "That asset doesn't exist." };
+    if (!asset.currentVersion) return { ok: false, error: "Upload a version first." };
+    const o = parsed.data;
+    if (o.as === "person" && !o.personId) return { ok: false, error: "Choose a person." };
+    if (o.as === "company" && !o.companyId) return { ok: false, error: "Choose a company." };
+    const isDeck = asset.type === "deck";
+    const token = signPreview({
+      a: asset.id,
+      u: viewer.id,
+      ...(o.as === "person" ? { p: o.personId! } : {}),
+      ...(o.as === "company" ? { c: o.companyId! } : {}),
+      ...(o.mode && !isDeck ? { m: o.mode } : {}),
+      ...(o.form ? { f: o.form } : {}),
+    });
+    const url = `${appUrl()}/${isDeck ? "k" : "d"}/${token}`;
+    return { ok: true, url, recordUrl: isDeck ? null : `${url}?record=1` };
+  } catch (e) {
+    if (known(e)) return { ok: false, error: (e as Error).message };
+    console.error(e);
+    return { ok: false, error: "The preview link couldn't be made. Please try again." };
+  }
+}
+
+/** People and companies for "Preview as". */
+export async function loadPreviewTargets() {
+  const viewer = await requireUser();
+  assertCan(viewer, "content.share");
+  return previewTargets(getDb());
+}
+
+/** Admin: the client logo of the company a client asset is made for (FormData: file). */
+export async function setClientLogo(code: string, form: FormData): Promise<ActionResult> {
+  const viewer = await requireUser();
+  const file = form.get("file");
+  if (!(file instanceof File)) return { ok: false, error: "Choose a PNG, JPG or SVG file." };
+  if (file.size > MAX_LOGO_BYTES) {
+    return { ok: false, error: "The logo is over 1 MB. Use a smaller PNG, JPG or SVG." };
+  }
+  return run(async () => {
+    const r = await setCompanyLogo(getDb(), viewer, code, {
+      name: file.name,
+      bytes: new Uint8Array(await file.arrayBuffer()),
+    });
+    refresh();
+    return { ok: true, message: `Logo saved for ${r.companyName}.` };
+  });
+}
+
+export async function removeClientLogo(code: string): Promise<ActionResult> {
+  const viewer = await requireUser();
+  return run(async () => {
+    const r = await setCompanyLogo(getDb(), viewer, code, null);
+    refresh();
+    return { ok: true, message: `Logo removed for ${r.companyName}.` };
   });
 }

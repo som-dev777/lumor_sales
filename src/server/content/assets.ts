@@ -27,6 +27,8 @@ const editor = alias(user, "editor");
 /** One asset as the app and Claude show it. */
 export type AssetView = AssetRow & {
   companyName: string | null;
+  /** The company's client logo (Blobs key), for client assets. */
+  companyLogoPath: string | null;
   baseAssetCode: string | null;
   updatedByName: string | null;
   /** "Name" or "Name via Claude". */
@@ -44,6 +46,7 @@ async function selectAssets(db: DbOrTx, where: ReturnType<typeof and> | undefine
     .select({
       a: contentAsset,
       companyName: company.name,
+      companyLogoPath: company.logoPath,
       baseAssetCode: base.code,
       updatedByName: editor.name,
       thumbnailPath: contentAssetVersion.thumbnailPath,
@@ -66,6 +69,7 @@ async function selectAssets(db: DbOrTx, where: ReturnType<typeof and> | undefine
   return rows.map((r): AssetView => ({
     ...r.a,
     companyName: r.companyName,
+    companyLogoPath: r.companyLogoPath,
     baseAssetCode: r.baseAssetCode,
     updatedByName: r.updatedByName,
     updatedByLabel: byLabel(r.updatedByName, r.a.updatedVia),
