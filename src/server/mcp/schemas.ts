@@ -6,6 +6,13 @@ import {
   CALL_OUTCOMES,
   CHANNEL_CONDITIONS,
   COMPANY_STATUSES,
+  CONTENT_MODES,
+  CONTENT_SCOPES,
+  CONTENT_STATUSES,
+  CONTENT_TYPES,
+  CONTENT_UPLOAD_KINDS,
+  DECK_DOWNLOADS,
+  FORM_FIELD_STATES,
   CURRENT_TOOLS,
   DESK_CHANNELS,
   DESK_TASKS,
@@ -21,6 +28,7 @@ import {
   TEMPLATE_PURPOSES,
   THREAD_CHANNELS,
 } from "@/lib/db/enums";
+import { CHUNK_BYTES } from "@/lib/validation/content";
 
 const id = (what: string) => z.string().min(1).max(100).describe(`The ${what}'s id.`);
 const date = (what: string) =>
@@ -441,4 +449,119 @@ export const setOutreachTargetInput = z.object({
   persona_id: z.string().max(100).nullish().describe("The persona to work on (list from the app)."),
   account_filter_id: z.string().max(100).nullish().describe("The account filter to work on."),
   user_id: z.string().max(100).optional().describe("Admins only: another rep's target."),
+});
+
+// --- Content Library (F32, D-069) ---
+const assetId = z
+  .string()
+  .min(1)
+  .max(20)
+  .describe("The asset's permanent ID, e.g. DEMO-001, TUT-003, DECK-002.");
+const formConfig = z
+  .object({
+    name: z.enum(FORM_FIELD_STATES),
+    email: z.enum(FORM_FIELD_STATES),
+    company: z.enum(FORM_FIELD_STATES),
+  })
+  .describe("Each form field off, optional or required.");
+
+export const getLibrarySummaryInput = z.object({});
+
+export const listAssetsInput = z.object({
+  type: z.enum(CONTENT_TYPES).optional(),
+  scope: z.enum(CONTENT_SCOPES).optional(),
+  company_id: z.string().max(100).optional().describe("Only assets made for this company."),
+  status: z
+    .enum([...CONTENT_STATUSES, "active", "all"])
+    .optional()
+    .describe("active (default: draft and ready), draft, ready, retired, or all."),
+  tag: z.string().max(30).optional(),
+  query: z.string().max(200).optional().describe("Words in the ID, title, description or tags."),
+  limit,
+  cursor,
+});
+
+export const getAssetInput = z.object({ asset_id: assetId });
+
+export const upsertAssetInput = z.object({
+  asset_id: assetId
+    .optional()
+    .describe(
+      "Existing ID → that asset is updated. New ID (from your registry) → created with it. Leave out → created with the next free ID.",
+    ),
+  type: z.enum(CONTENT_TYPES).optional().describe("Required when creating."),
+  title: z.string().min(2).max(120).optional().describe("Required when creating."),
+  description: z.string().max(2000).nullish(),
+  scope: z.enum(CONTENT_SCOPES).optional().describe("standard (default) or client."),
+  company_id: z.string().max(100).nullish().describe("Required for client scope."),
+  base_asset_id: z
+    .string()
+    .max(20)
+    .nullish()
+    .describe("Client assets: the standard asset it's based on, e.g. DEMO-001."),
+  status: z
+    .enum(CONTENT_STATUSES)
+    .optional()
+    .describe("draft or ready (ready needs an uploaded version); retired is retire_asset."),
+  tags: z.array(z.string().max(30)).max(15).optional(),
+  default_mode: z.enum(CONTENT_MODES).nullish().describe("Tutorials and demos."),
+  default_form_config: formConfig.nullish().describe("null = the Settings default."),
+  estimated_minutes: z.number().int().min(1).max(120).nullish(),
+  notes: z.string().max(2000).nullish(),
+  deck_download: z.enum(DECK_DOWNLOADS).optional().describe("Decks: pdf (default) or pptx."),
+  expected_updated_at: z.iso
+    .datetime({ offset: true })
+    .optional()
+    .describe(
+      "The updated_at you last read. If the asset changed since, nothing is saved and conflict: true comes back with the current record.",
+    ),
+});
+
+export const retireAssetInput = z.object({ asset_id: assetId });
+
+export const startAssetUploadInput = z.object({
+  asset_id: assetId,
+  kind: z
+    .enum(CONTENT_UPLOAD_KINDS)
+    .describe(
+      "package (tutorial/demo zip), pdf (deck: a new version) or pptx (deck: added to the current version).",
+    ),
+  file_name: z.string().min(1).max(200),
+  total_bytes: z.number().int().min(1).describe("The whole file's size; 30 MB at most."),
+  change_note: z
+    .string()
+    .max(1000)
+    .optional()
+    .describe("What's new in this version (required for package and pdf). Name any UR- request."),
+});
+
+export const uploadAssetChunkInput = z.object({
+  upload_id: id("upload"),
+  index: z.number().int().min(0).describe("The piece's number, from 0. Any order."),
+  data_base64: z
+    .string()
+    .min(1)
+    .max(Math.ceil(CHUNK_BYTES / 3) * 4)
+    .describe("The piece, base64 (2 MB of file at most)."),
+});
+
+export const finishAssetUploadInput = z.object({
+  upload_id: id("upload"),
+  change_note: z.string().max(1000).optional().describe("Replaces the note given at start."),
+});
+
+export const getContentSettingsInput = z.object({});
+
+export const updateContentSettingsInput = z.object({
+  privacy_policy_url: z.string().max(500).nullish(),
+  booking_url: z.string().max(500).nullish(),
+  tool_options: z.array(z.string().max(80)).max(30).optional().describe("End screen Q2 list."),
+  feature_options: z.array(z.string().max(80)).max(30).optional().describe("End screen Q3 list."),
+  other_tool_options: z
+    .array(z.string().max(80))
+    .max(30)
+    .optional()
+    .describe("End screen Q4 extra options."),
+  default_form_config: formConfig.optional(),
+  default_mode: z.enum(CONTENT_MODES).optional(),
 });

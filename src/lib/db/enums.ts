@@ -307,3 +307,25 @@ export const RESEARCH_CONFIDENCE = ["High", "Medium", "Low"] as const;
 /** Where an audit entry came from (F31, D-067). */
 export const AUDIT_SOURCES = ["app", "mcp"] as const;
 export type AuditSource = (typeof AUDIT_SOURCES)[number];
+
+// --- Content Library (F32, D-069) ---
+export const CONTENT_TYPES = ["tutorial", "demo", "deck"] as const;
+export type ContentType = (typeof CONTENT_TYPES)[number];
+/** Standard = for anyone; client = made for one company. */
+export const CONTENT_SCOPES = ["standard", "client"] as const;
+export type ContentScope = (typeof CONTENT_SCOPES)[number];
+export const CONTENT_STATUSES = ["draft", "ready", "retired"] as const;
+export type ContentStatus = (typeof CONTENT_STATUSES)[number];
+/** How a tutorial or demo plays: the viewer clicks through, or it plays itself. */
+export const CONTENT_MODES = ["guided", "autoplay"] as const;
+export type ContentMode = (typeof CONTENT_MODES)[number];
+/** Each form field (name, email, company) on a link's welcome screen. */
+export const FORM_FIELD_STATES = ["off", "optional", "required"] as const;
+export type FormFieldState = (typeof FORM_FIELD_STATES)[number];
+/** Which file a deck's viewers download. */
+export const DECK_DOWNLOADS = ["pdf", "pptx"] as const;
+export type DeckDownload = (typeof DECK_DOWNLOADS)[number];
+/** What an upload is: a tutorial/demo zip, a deck's PDF, or a deck's PPTX. */
+export const CONTENT_UPLOAD_KINDS = ["package", "pdf", "pptx"] as const;
+export type ContentUploadKind = (typeof CONTENT_UPLOAD_KINDS)[number];
+export const CONTENT_UPLOAD_STATUSES = ["open", "finished", "failed"] as const;

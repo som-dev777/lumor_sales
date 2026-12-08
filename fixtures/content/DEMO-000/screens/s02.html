@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>New survey</title><style>*{box-sizing:border-box;margin:0}body{width:1440px;height:810px;overflow:hidden;font-family:Inter,system-ui,sans-serif;background:#f6f7fb;color:#1c1f2e}
+.bar{height:120px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;background:#fff;border-bottom:1px solid #e3e6ef}
+.logo{font-weight:700;font-size:28px;color:#3D5DFD}.crumb{color:#667085;font-size:20px}
+.cta{background:#3D5DFD;color:#fff;border:0;border-radius:10px;font-size:20px;width:220px;height:52px;position:absolute;left:1180px;top:36px}
+main{padding:40px 120px}h1{font-size:40px;margin-bottom:40px}
+.cards{display:flex;gap:24px}.card{flex:1;height:220px;background:#fff;border:1px solid #e3e6ef;border-radius:16px;padding:24px;font-size:22px}
+.input{position:absolute;left:320px;top:260px;width:800px;height:140px;background:#fff;border:2px solid #3D5DFD;border-radius:14px;padding:24px;font-size:22px;color:#98a2b3}
+.draft{position:absolute;left:320px;top:430px;width:800px;background:#fff;border-radius:14px;padding:24px;font-size:20px;line-height:1.8}
+.chart{position:absolute;left:120px;top:200px;width:600px;height:400px;background:#fff;border-radius:16px;display:flex;align-items:flex-end;gap:30px;padding:30px}
+.chart div{flex:1;background:#3D5DFD;border-radius:8px 8px 0 0}.quote{position:absolute;left:780px;top:260px;width:520px;font-size:28px;line-height:1.5}</style></head>
+<body>
+<div class="bar"><span class="logo">Lumor</span><span class="crumb">New survey</span></div>
+<main><h1>What do you want to learn?</h1><div class="input" id="goal">Describe your research goal…</div><div class="draft" id="draft" hidden><h2>Draft survey</h2><ol><li>How often do you use the product?</li><li>What almost stopped you from signing up?</li><li>How likely are you to recommend us? (0–10)</li></ol></div></main>
+<script>
+// The player sends {type:"lumor-demo:state", value}; this screen shows the typed goal for "typed".
+window.addEventListener("message",function(e){var d=e.data;if(!d||d.type!=="lumor-demo:state")return;
+var g=document.getElementById("goal"),dr=document.getElementById("draft");if(!g)return;
+if(d.value==="typed"){g.textContent="Why do trial users drop off in week one?";g.style.color="#1c1f2e";dr.hidden=false}
+else{g.textContent="Describe your research goal…";g.style.color="";dr.hidden=true}});
+</script>
+</body></html>

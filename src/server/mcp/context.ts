@@ -7,6 +7,7 @@ import type { Db, DbOrTx } from "@/lib/db/client";
 import { mcpRate, user } from "@/lib/db/schema";
 import { PermissionError, type Actor } from "@/lib/permissions";
 import { addDaysIst, todayIst } from "@/lib/time";
+import { ContentError } from "../content/errors";
 import { LeadError } from "../leads/companies";
 import { getPlaybookSettings } from "../leads/quicklog";
 import { GuardrailWarning, touchHistory } from "../plans/enrolment";
@@ -168,6 +169,14 @@ export function describeError(e: unknown): { message: string; details?: Record<s
     return {
       message: `Refused by the cadence rules: ${e.message} Retry with override: true only if the rep says to log it anyway.`,
     };
+  }
+  if (e instanceof ContentError) {
+    const { errors, warnings } = e.details;
+    const details = {
+      ...(errors?.length && { errors }),
+      ...(warnings?.length && { warnings }),
+    };
+    return { message: e.message, details: Object.keys(details).length ? details : undefined };
   }
   if (e instanceof LeadError || e instanceof PlanError) {
     const link = e instanceof LeadError && e.link ? ` ${appUrl()}${e.link}` : "";

@@ -125,7 +125,7 @@ test("exit check: Claude connects, reads and writes as the user, and Revoke cuts
 
   // The tools, as Zoe.
   const list = await rpc(request, access_token, "tools/list");
-  expect(list.json.result.tools).toHaveLength(23);
+  expect(list.json.result.tools).toHaveLength(33);
   const made = await tool(request, access_token, "create_person", {
     full_name: "Ira Mehta",
     company: "Connector Labs",

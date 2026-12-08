@@ -32,7 +32,11 @@ export type PlainAction =
   | "audit.modify"
   // MCP connector (F31): connect Claude / revoke your own connections; import (Admin).
   | "mcp.connect"
-  | "mcp.import";
+  | "mcp.import"
+  // Content Library (F32, D-069): everyone sees and shares; Admins create, upload and retire.
+  | "content.view"
+  | "content.share"
+  | "content.manage";
 
 /** Actions on a lead or company: the record's owner matters. */
 type OwnedAction =
@@ -77,6 +81,8 @@ export function can(actor: Actor, action: Action, record?: Partial<LibraryItem>)
     case "lead.addNote":
     case "library.duplicate":
     case "mcp.connect":
+    case "content.view":
+    case "content.share":
       return true;
 
     case "user.manage":
@@ -91,6 +97,7 @@ export function can(actor: Actor, action: Action, record?: Partial<LibraryItem>)
     case "lead.delete":
     case "audit.view":
     case "mcp.import":
+    case "content.manage":
       return isAdmin;
 
     // No one, not even Admin. The database triggers enforce this too.

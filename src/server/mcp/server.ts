@@ -8,6 +8,18 @@ import { countCall, describeError, type McpCaller } from "./context";
 import * as S from "./schemas";
 import { logActivityTool, markDraftSentTool, saveDraftTool } from "./tools/activity";
 import { createCompanyTool, searchCompaniesTool, updateCompanyTool } from "./tools/companies";
+import {
+  finishAssetUploadTool,
+  getAssetTool,
+  getContentSettingsTool,
+  getLibrarySummaryTool,
+  listAssetsTool,
+  retireAssetTool,
+  startAssetUploadTool,
+  updateContentSettingsTool,
+  uploadAssetChunkTool,
+  upsertAssetTool,
+} from "./tools/content";
 import { importOutreachDeskTool } from "./tools/import";
 import {
   completePlanStepTool,
@@ -192,6 +204,75 @@ export const TOOLS = {
     input: S.setOutreachTargetInput,
     readOnly: false,
     run: (db, c, i) => setOutreachTargetTool(db, c, i),
+  }),
+  get_library_summary: tool({
+    description:
+      "Content Library counts: tutorials, demos and decks (standard / made for a client), YouTube videos and playlists, drafts and retired.",
+    input: S.getLibrarySummaryInput,
+    readOnly: true,
+    run: (db, c) => getLibrarySummaryTool(db, c),
+  }),
+  list_assets: tool({
+    description:
+      "Content Library assets (tutorials TUT-, demos DEMO-, decks DECK-): filter by type, scope, company, status, tag or words. Each has its permanent ID, version, updated_at and updated_by. Paged.",
+    input: S.listAssetsInput,
+    readOnly: true,
+    run: (db, c, i) => listAssetsTool(db, c, i),
+  }),
+  get_asset: tool({
+    description:
+      "One asset by its ID (e.g. DEMO-001): details, defaults, every version with its change note, and the current version's chapters and steps.",
+    input: S.getAssetInput,
+    readOnly: true,
+    run: (db, c, i) => getAssetTool(db, c, i),
+  }),
+  upsert_asset: tool({
+    description:
+      "Admin: create or update a Content Library asset by asset_id. A new ID from your registry is used as given (TUT-/DEMO-/DECK- and 3+ digits, never reused); leave it out for the next free one. Send expected_updated_at to refuse the write if the asset changed since (conflict: true with the current record).",
+    input: S.upsertAssetInput,
+    readOnly: false,
+    run: (db, c, i) => upsertAssetTool(db, c, i),
+  }),
+  retire_asset: tool({
+    description:
+      "Admin: retire an asset. It leaves sharing and the counts; links already sent keep working on its last version.",
+    input: S.retireAssetInput,
+    readOnly: false,
+    run: (db, c, i) => retireAssetTool(db, c, i),
+  }),
+  start_asset_upload: tool({
+    description:
+      "Admin: start uploading a file to an asset: a tutorial/demo zip package (manifest.json, screens/, thumbnail.png), a deck PDF (new version) or PPTX (added to the current version). 30 MB at most. Returns upload_id and how many 2 MB pieces to send.",
+    input: S.startAssetUploadInput,
+    readOnly: false,
+    run: (db, c, i) => startAssetUploadTool(db, c, i),
+  }),
+  upload_asset_chunk: tool({
+    description:
+      "Admin: send one piece of an upload (base64, 2 MB of file at most), in any order. Sending a piece again replaces it.",
+    input: S.uploadAssetChunkInput,
+    readOnly: false,
+    run: (db, c, i) => uploadAssetChunkTool(db, c, i),
+  }),
+  finish_asset_upload: tool({
+    description:
+      "Admin: finish an upload. The file is checked (zip contents, manifest rules: screens exist, chapters exist, hotspots inside the canvas, unique ids, asset_id matches) and saved as the next version with its change note; a draft becomes ready. If refused, errors lists every problem and nothing is saved.",
+    input: S.finishAssetUploadInput,
+    readOnly: false,
+    run: (db, c, i) => finishAssetUploadTool(db, c, i),
+  }),
+  get_content_settings: tool({
+    description:
+      "Settings → Content: privacy policy and booking links, the end screen's tool, feature and other-tool lists, the default form and mode.",
+    input: S.getContentSettingsInput,
+    readOnly: true,
+    run: (db, c) => getContentSettingsTool(db, c),
+  }),
+  update_content_settings: tool({
+    description: "Admin: change Settings → Content. Send only the fields to change.",
+    input: S.updateContentSettingsInput,
+    readOnly: false,
+    run: (db, c, i) => updateContentSettingsTool(db, c, i),
   }),
   import_outreach_desk: tool({
     description:

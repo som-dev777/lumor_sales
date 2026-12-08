@@ -75,6 +75,14 @@ describe("every tool rejects invalid input with a plain message", () => {
     create_plan: { name: "P", plan_type: "Outreach", steps: [] },
     apply_plan: { plan_id: "x", person_ids: [] },
     import_outreach_desk: { people: [] },
+    list_assets: { type: "video" },
+    get_asset: {},
+    upsert_asset: { type: "slides" },
+    retire_asset: {},
+    start_asset_upload: { asset_id: "DEMO-001", kind: "rar", file_name: "a", total_bytes: 1 },
+    upload_asset_chunk: { upload_id: "u", index: -1, data_base64: "x" },
+    finish_asset_upload: {},
+    update_content_settings: { default_mode: "fast" },
   };
   for (const [name, args] of Object.entries(bad)) {
     it(name, async () => {
@@ -85,8 +93,8 @@ describe("every tool rejects invalid input with a plain message", () => {
     });
   }
 
-  it("there are 23 tools, each with a description", () => {
-    expect(Object.keys(TOOLS)).toHaveLength(23);
+  it("there are 33 tools, each with a description", () => {
+    expect(Object.keys(TOOLS)).toHaveLength(33);
     for (const t of Object.values(TOOLS)) expect(t.description.length).toBeGreaterThan(20);
   });
 });

@@ -1,0 +1,88 @@
+{
+  "asset_id": "DEMO-000",
+  "version": 1,
+  "title": "Test demo: from research question to findings",
+  "canvas": { "width": 1440, "height": 810 },
+  "estimated_minutes": 2,
+  "chapters": [
+    { "id": "c1", "title": "Build a survey with AI" },
+    { "id": "c2", "title": "See the findings" }
+  ],
+  "screens": [
+    { "id": "s01", "src": "screens/s01.html" },
+    { "id": "s02", "src": "screens/s02.html" },
+    { "id": "s03", "src": "screens/s03.html" }
+  ],
+  "steps": [
+    {
+      "id": "st01",
+      "chapter": "c1",
+      "screen": "s01",
+      "screen_state": null,
+      "hotspot": { "x": 1180, "y": 36, "w": 220, "h": 52 },
+      "callout": {
+        "title": "Start with AI",
+        "body": "Describe your research goal and Lumor drafts the full survey.",
+        "placement": "bottom"
+      },
+      "advance": "hotspot",
+      "autoplay_ms": 4500
+    },
+    {
+      "id": "st02",
+      "chapter": "c1",
+      "screen": "s02",
+      "screen_state": null,
+      "hotspot": { "x": 320, "y": 260, "w": 800, "h": 140 },
+      "callout": {
+        "title": "Say what you want to learn",
+        "body": "Type your goal in plain words. No survey design skills needed.",
+        "placement": "bottom"
+      },
+      "advance": "hotspot",
+      "autoplay_ms": 4500
+    },
+    {
+      "id": "st03",
+      "chapter": "c1",
+      "screen": "s02",
+      "screen_state": "typed",
+      "hotspot": null,
+      "callout": {
+        "title": "Your survey is drafted",
+        "body": "Lumor turns the goal into questions, logic and quotas in seconds.",
+        "placement": "center"
+      },
+      "advance": "next",
+      "autoplay_ms": 4000
+    },
+    {
+      "id": "st04",
+      "chapter": "c2",
+      "screen": "s03",
+      "screen_state": null,
+      "hotspot": { "x": 120, "y": 200, "w": 600, "h": 400 },
+      "callout": {
+        "title": "Findings, not just charts",
+        "body": "AI summarizes what respondents said, with the quotes behind each finding.",
+        "placement": "right"
+      },
+      "advance": "hotspot",
+      "autoplay_ms": 5000
+    },
+    {
+      "id": "st05",
+      "chapter": "c2",
+      "screen": "s03",
+      "screen_state": null,
+      "hotspot": null,
+      "callout": {
+        "title": "That's the walkthrough",
+        "body": "This is a test package (DEMO-000) for checking the Content Library.",
+        "placement": "center"
+      },
+      "advance": "next",
+      "autoplay_ms": 4000
+    }
+  ]
+}
