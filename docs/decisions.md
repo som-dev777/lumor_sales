@@ -1536,3 +1536,37 @@ replaces it.
     My tasks and `get_today` use it instead of the Playbook default for that day. New permission
     `outreach.target` (own; Admin for others).
 - **Data:** additive migration 0026 (`plan_enrolment.check_in_note`, table `outreach_target`).
+
+## D-069: Content Library inside Sales Hub, in five phases (owner, 2026-12-08)
+
+- **Why:** the owner wants one library of tutorials, demos, decks and YouTube videos, interactive
+  demos built by Claude and hosted by Sales Hub, and tracked share links whose engagement reaches
+  the timeline, My tasks and the bell (PRD: docs/specs/content-library.md). Feature F32.
+- **Phases:** five releases, 2.20.0 to 2.24.0, one push each. The owner approves each phase
+  before the next starts (the PRD asks for it; it overrides "work without stopping" for F32).
+- **Storage:** files live in **Netlify Blobs** (store `content`), not in the database (which keeps
+  files of 5 MB at most, D-037; demo packages go to 30 MB). A small adapter (`src/lib/storage.ts`)
+  writes to `data/blobs/` on a computer and in tests. New dependency `@netlify/blobs` (Netlify's
+  own SDK; it brings Netlify's helper packages).
+- **Uploads in pieces:** Netlify functions take about 6 MB per request, so the app and Claude send
+  files in pieces of at most 2 MB (start → pieces → finish) through the same server functions.
+  Finish puts the pieces together, checks and unpacks the file. New dependency `fflate` (small zip
+  reader, no dependencies).
+- **Naming:** the menu says **Content Library** (`/library`). Inside the code it's `content`
+  (`src/server/content/`, permissions `content.view`, `content.share`, `content.manage`), because
+  "library" already means Personas, Account filters and Templates (`library.*`).
+- **Roles:** the PRD's "Member" is the User role. `content.manage` (create, edit, upload, retire,
+  settings) is Admin only; viewing and sharing are everyone's.
+- **"updated by Claude":** records keep the real user (`updated_by`) plus where the change came
+  from (`updated_via`: app or mcp), shown as "Name via Claude", like the Audit Log (D-067).
+- **IDs:** a counter per prefix (`content_counter`) so numbers are never reused, even when Claude
+  supplies an ID out of order. Assets are retired, never deleted.
+- **First upload makes a Draft Ready:** fewer clicks; Edit details can set it back to Draft.
+- **Additive vs the CHECK lists:** "Content shared" and the new bell kinds need the `activity` and
+  `notification` CHECK lists rebuilt (copy into a new table and swap, as in migrations 0005, 0008,
+  0014). The owner approved it for Phase 3, with a Turso backup and before/after row counts.
+  Phases 1, 2, 4 and 5 only add tables.
+- **Owner's answers:** company logo once per company; Book a call → the rep's own booking link,
+  else Settings → Content; "Content shared" as a card on person and company pages; per-link
+  settings (mode, form, expiry, pin, note); retired assets keep their links working. Later (after
+  Phase 5): move AI Resources' Sales resources decks into the Content Library.
