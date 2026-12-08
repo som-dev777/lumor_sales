@@ -121,22 +121,23 @@ Better Auth's user table, with Lumor's fields added.
 
 ### company
 
-| Column              | Rules                          |
-| ------------------- | ------------------------------ |
-| name                | required                       |
-| website             | text                           |
-| linkedin_url        | text                           |
-| industry            | text                           |
-| headcount_band      | text                           |
-| city                | text                           |
-| country             | text                           |
-| account_filter_id   | → account_filter               |
-| owner_id            | → user, required               |
-| status              | Company status, default Target |
-| plan_tier           | text                           |
-| deal_value_inr      | integer, whole rupees          |
-| customer_start_date | plain date                     |
-| notes               | text                           |
+| Column              | Rules                                                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| name                | required                                                                                                                     |
+| website             | text                                                                                                                         |
+| linkedin_url        | text                                                                                                                         |
+| industry            | text                                                                                                                         |
+| headcount_band      | text                                                                                                                         |
+| city                | text                                                                                                                         |
+| country             | text                                                                                                                         |
+| account_filter_id   | → account_filter                                                                                                             |
+| owner_id            | → user, required                                                                                                             |
+| status              | Company status, default Target                                                                                               |
+| plan_tier           | text                                                                                                                         |
+| deal_value_inr      | integer, whole rupees                                                                                                        |
+| customer_start_date | plain date                                                                                                                   |
+| notes               | text                                                                                                                         |
+| logo_path           | text, optional (F32 phase 2, D-070): the client logo's Blobs key, shown as "Lumor × logo" on its client assets' viewer pages |
 
 Unique: the company name, ignoring case and surrounding spaces (`lower(trim(name))`, D-021).
 
@@ -627,4 +628,4 @@ columns `calendar_profile.notify_email`, `meeting_type.google_meet`, `booking.go
 and `booking.meet_link`. 0014 (v2.7.0, D-043) makes `person.linkedin_url` optional (with the
 LinkedIn-or-email check) and adds `person.review_note`; adds `calendly_booking`; the round 3
 calendar columns on `calendar_profile`, `meeting_type` and `booking`; `plan_step.custom_purpose`;
-`report_run.shared_with`; and the `report` and `calendly` notification kinds. 0015 (v2.7.2, D-045) turns the seeded draft plans into ordinary Official plans and drops "(draft)" from their names. From 2.7.2 a meeting's `cc_emails` also holds guests added by email. 0016 (v2.7.4, D-047) adds `calendar_profile.use_google_busy` (default on). 0017 (v2.7.5, D-048) adds `meeting_type.deleted_at` and sets every `buffer_min` to 0 (gaps are gone). 0018 (v2.7.8, D-051) sets every `min_notice_hours` to 0 (same-day booking) and every `use_google_busy` to off; the app now uses 0 and off as the defaults. 0019 (v2.7.10, D-053) adds `booking.meet_open`. 0020 (v2.8.0, D-054) adds the `company_office` table, `person.office_id` and `person.follow_up_removed_at`. 0021 (v2.9.0, D-055) adds `person.next_action_set_at` (empty for existing people: any activity on or after their follow-up date clears it). 0022 (v2.10.0, D-056) adds the `desk_entry` table, `person.brief`, `user.job_title` and `activity.desk_channel`, `subject`, `from_draft_id` and `option_index`; additive only, no existing row changed (proved by `src/server/desk-migration.test.ts`). 0023 (v2.11.0, D-057) adds `report_run.hidden_sections` and `report_run.edits`. 0024 (v2.17.0, D-066) adds the `linkedin_email` table; additive only. 0025 (v2.18.0, D-067) adds `person.current_tool`, `research`, `external_ref`, `client_ref` on person, activity, desk_entry, company and plan, `audit_log.source` and `client_name`, `updated_at` indexes, the OAuth tables and `mcp_rate`; additive only (the audit triggers are untouched). 0026 (v2.19.0, D-068) adds `plan_enrolment.check_in_note` and the `outreach_target` table; additive only. 0027 (v2.20.0, D-069) adds the Content Library tables (`content_asset`, `content_asset_version`, `content_counter`, `content_upload`, `content_settings` with its default row); additive only.
+`report_run.shared_with`; and the `report` and `calendly` notification kinds. 0015 (v2.7.2, D-045) turns the seeded draft plans into ordinary Official plans and drops "(draft)" from their names. From 2.7.2 a meeting's `cc_emails` also holds guests added by email. 0016 (v2.7.4, D-047) adds `calendar_profile.use_google_busy` (default on). 0017 (v2.7.5, D-048) adds `meeting_type.deleted_at` and sets every `buffer_min` to 0 (gaps are gone). 0018 (v2.7.8, D-051) sets every `min_notice_hours` to 0 (same-day booking) and every `use_google_busy` to off; the app now uses 0 and off as the defaults. 0019 (v2.7.10, D-053) adds `booking.meet_open`. 0020 (v2.8.0, D-054) adds the `company_office` table, `person.office_id` and `person.follow_up_removed_at`. 0021 (v2.9.0, D-055) adds `person.next_action_set_at` (empty for existing people: any activity on or after their follow-up date clears it). 0022 (v2.10.0, D-056) adds the `desk_entry` table, `person.brief`, `user.job_title` and `activity.desk_channel`, `subject`, `from_draft_id` and `option_index`; additive only, no existing row changed (proved by `src/server/desk-migration.test.ts`). 0023 (v2.11.0, D-057) adds `report_run.hidden_sections` and `report_run.edits`. 0024 (v2.17.0, D-066) adds the `linkedin_email` table; additive only. 0025 (v2.18.0, D-067) adds `person.current_tool`, `research`, `external_ref`, `client_ref` on person, activity, desk_entry, company and plan, `audit_log.source` and `client_name`, `updated_at` indexes, the OAuth tables and `mcp_rate`; additive only (the audit triggers are untouched). 0026 (v2.19.0, D-068) adds `plan_enrolment.check_in_note` and the `outreach_target` table; additive only. 0027 (v2.20.0, D-069) adds the Content Library tables (`content_asset`, `content_asset_version`, `content_counter`, `content_upload`, `content_settings` with its default row); additive only. 0028 (v2.21.0, D-070) adds `company.logo_path` (empty for every company); additive only.

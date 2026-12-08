@@ -1,6 +1,6 @@
 # F32: Content Library (tutorials, demos, decks, YouTube) and tracked demo links
 
-- **Priority:** P1 · **Release:** v2.20.0 (Phase 1) → v2.24.0 (Phase 5) · **Status:** Phase 1 built (2.20.0)
+- **Priority:** P1 · **Release:** v2.20.0 (Phase 1) → v2.24.0 (Phase 5) · **Status:** Phase 2 built (2.21.0)
 - **Spec:** [docs/specs/content-library.md](../specs/content-library.md) (PRD v1.0, 8 Dec 2026, word for word)
 - **Decisions:** D-069 (Content Library: storage, uploads, naming, phases), D-067 (MCP connector),
   D-068 (pipeline tools), D-043 (no approvals)
@@ -19,7 +19,7 @@ permanent IDs (`DEMO-001`) as its Project registry files (`demos.md`, `decks.md`
 | Phase | Version | What                                                                                                                      | Status        |
 | ----- | ------- | ------------------------------------------------------------------------------------------------------------------------- | ------------- |
 | 1     | 2.20.0  | Library foundation: assets, versions, IDs, file storage, Library page, asset page, uploads, settings, DEMO-000, MCP tools | Done (QC ✓)   |
-| 2     | 2.21.0  | Public player and deck viewer (`/d/{token}`, `/k/{token}`), welcome, form, end screen, preview, recording mode            | In progress   |
+| 2     | 2.21.0  | Public player and deck viewer (`/d/{token}`, `/k/{token}`), welcome, form, end screen, preview, recording mode            | Built         |
 | 3     | 2.22.0  | Share links and the Share panel, tracking, viewers and sessions, identity matching, Demo leads                            | Not started   |
 | 4     | 2.23.0  | Shares / Analytics / Responses tabs, "Content shared" cards, timeline entries, bell alerts, My tasks suggestions          | Not started   |
 | 5     | 2.24.0  | YouTube playlists and videos, update requests, two-way sync with Claude                                                   | Not started   |
@@ -204,7 +204,9 @@ allow-scripts` and shown in `<iframe sandbox="allow-scripts">`, so they can't re
 - The link is signed with the app's secret and lasts **3 days**. It holds only IDs and choices.
   Nothing is stored and nothing is tracked.
 - A preview, or any visit by someone signed in to Sales Hub, shows the pill **"Internal preview,
-  not tracked"**.
+  not tracked"** (in the player it sits in the top bar).
+- The dialog keeps its last choices while the page is open. Claude gets preview links with share
+  links in phase 3 (`create_share_links` returns them).
 
 ### Welcome screen (PRD §6.2)
 
@@ -239,8 +241,12 @@ allow-scripts` and shown in `<iframe sandbox="allow-scripts">`, so they can't re
   centred on grey.
 - Top: title, **Chapters** menu (jump to a chapter's first step), "Step 4 of 18" and a thin bar.
 - Controls: **Back**, **Play/Pause** (Autoplay), **Next**, **Guided ⇄ Autoplay**, **Restart**,
-  **Rotate** (touch screens), **Fullscreen**. Upright: below the frame. Sideways or fullscreen:
-  over the bottom of the frame, hidden after 3 s without a touch or mouse move.
+  **Rotate** (touch screens), **Fullscreen** (where the browser allows it; not on iPhone). Upright:
+  below the frame. Sideways or fullscreen: the top bar goes (so it never covers a hotspot), "Step
+  n of N" moves into the controls, and they float over the bottom of the frame, hidden after 3 s
+  without a touch or mouse move.
+- On a narrow screen (under 560 px, a phone held upright) the callout sits **under** the frame
+  instead of on it, so it stays readable.
 - **Guided:** a pulsing ring on the hotspot and a callout card beside it (per `placement`, moved
   to the other side when it wouldn't fit inside the frame). Clicking the hotspot or Next goes on.
   A step with no hotspot shows the callout in the middle.
@@ -321,7 +327,9 @@ allow-scripts` and shown in `<iframe sandbox="allow-scripts">`, so they can't re
 
 ## Change history
 
-| Date       | Version | Change                                                                                                                                                                               |
-| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 2026-12-08 | 2.20.0  | Feature doc written; PRD copied to docs/specs/content-library.md; owner's answers (D-069).                                                                                           |
-| 2026-12-08 | 2.20.0  | Phase 1 built and tested: tables (0027), storage, IDs, uploads, manifest checks, Library and asset pages, Settings → Content, DEMO-000 test files, 10 MCP tools, browser exit check. |
+| Date       | Version | Change                                                                                                                                                                                                                                  |
+| ---------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-08 | 2.20.0  | Feature doc written; PRD copied to docs/specs/content-library.md; owner's answers (D-069).                                                                                                                                              |
+| 2026-12-08 | 2.20.0  | Phase 1 built and tested: tables (0027), storage, IDs, uploads, manifest checks, Library and asset pages, Settings → Content, DEMO-000 test files, 10 MCP tools, browser exit check.                                                    |
+| 2026-12-08 | 2.20.0  | Owner's QC of phase 1 passed.                                                                                                                                                                                                           |
+| 2026-12-08 | 2.21.0  | Phase 2 built and tested (D-070): `/d` and `/k` viewer pages, preview links, welcome/form/end screen/thank-you, Guided and Autoplay, phone layout, recording mode, deck viewer (pdf.js), client logo (0028), `e2e/v221-player.spec.ts`. |

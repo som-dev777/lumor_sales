@@ -111,6 +111,8 @@ Before v2.18.0 (MCP connector, D-067) the backup was
 `turso db create lumor-sales-backup-2026-12-03-pre-mcp --from-db lumor-sales`.
 Before v2.20.0 (Content Library, D-069) it was
 `turso db create lumor-sales-backup-2026-12-08-pre-content --from-db lumor-sales`.
+Before v2.21.0 (player, D-070; migration 0028 adds `company.logo_path`) it was
+`turso db create lumor-sales-backup-2026-12-08-pre-player --from-db lumor-sales`.
 
 ## Content Library files (Netlify Blobs, F32)
 

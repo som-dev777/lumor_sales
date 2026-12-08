@@ -7,7 +7,20 @@ MINOR once per release (R1 = 1.0.0, R2 = 1.1.0…), PATCH for fixes.
 
 - Work in progress goes under `## [Unreleased]
 
-Next: the owner reconnects Sales Hub in Claude, checks v2.20.1 (docs/qa-checklist.md section 29) and approves Phase 2 of the Content Library (the player and deck viewer).
+Next: the owner checks v2.21.0 (docs/qa-checklist.md section 30) and approves Phase 3 of the Content Library (share links and tracking).
+
+## [2.21.0] - 2026-12-08
+
+The Content Library, phase 2 of 5: the pages your viewers see, for demos, tutorials and decks (F32, D-070).
+
+- **Preview** on an asset's page: see the page a viewer gets, as anyone, as a person (greeted by first name) or as a company, with the mode and form you choose. Open it, or copy the link to try it on your phone. Lasts 3 days; never tracked ("Internal preview, not tracked").
+- **Welcome screen:** "Hi Priya, thanks for making time to explore Lumor." with "Not Priya? Continue as a guest", or "Welcome to Lumor." / "Welcome, Acme team."; Guided or Autoplay; the Name, Email and Company form (each off, optional or required) with the privacy line.
+- **Player:** the desktop screens in a 16:9 frame, a hotspot and a callout for each step, chapters, Back / Next, Autoplay with a moving cursor, switching mode on the same step, Restart, keyboard keys, fullscreen. On a phone: black bars when upright with the callout underneath, Rotate, and controls over the picture when sideways; every hotspot at least 44 px to tap.
+- **End screen:** five questions (rating, main survey tool with "Other: which tool?", what would help most, other tools, what next), then thank-you with Book a call (your own booking link, else Settings → Content), the free-study note or Visit lumor.tech, and Watch again.
+- **Deck viewer:** the PDF page by page (buttons, swipe, arrow keys), "Page 3 of 12", fullscreen and Download (PDF or PPTX).
+- **Recording mode** (from Preview): just the frame, playing by itself, for screen recordings.
+- **Client logo:** set once per company from a client asset's page; its welcome screens say "Lumor × logo".
+- Nothing a viewer does is saved yet: tracking comes in phase 3.
 
 ## [2.20.1] - 2026-12-08
 

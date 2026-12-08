@@ -750,6 +750,49 @@ files** (DEMO-000_v1.zip, DEMO-000_broken.zip, sample-deck.pdf).
 - [ ] 29.12 Nothing else changed: My tasks, People, a person's page, Plans and the Claude connector
       ("Who's due today?") work as before.
 
+## 30. Content Library, phase 2: the player and deck viewer (v2.21.0)
+
+On the live site. Use DEMO-000 and the sample deck from section 29 (or upload them again).
+
+- [ ] 30.1 Open **Content Library → DEMO-000**. Click **Preview**. Preview as **A person** → pick
+      someone → **Make preview link** → **Open preview**. A new tab says "Hi {first name}, thanks
+      for making time to explore Lumor.", "In about 2 minutes…", and the orange "Internal preview,
+      not tracked". Name is filled in with the first name; Email is empty.
+- [ ] 30.2 Click **Not {name}? Continue as a guest** → "Welcome to Lumor." and the name is gone.
+- [ ] 30.3 Click **Start the walkthrough** with the form empty → "Please enter your name." and
+      "Please enter your email.". Type a bad email → "Please enter a valid email address.". Fill it
+      in properly → Start.
+- [ ] 30.4 Guided: the blue ring sits exactly on the "+ Create with AI" button, with "Start with
+      AI" beside it. Click the ring → step 2. Press → and ← on the keyboard → it moves.
+- [ ] 30.5 Click **Switch to Autoplay** on step 2: it stays on step 2, a cursor moves to the
+      button and "clicks", and it goes on by itself. Click **Switch to Guided**: it stays on the
+      step it reached.
+- [ ] 30.6 Use the **chapters** list → "See the findings" jumps to step 4. **Next**, **Finish** →
+      "Thanks for exploring Lumor.".
+- [ ] 30.7 Click **Submit** with nothing chosen → three messages. Pick **Other** → "Which tool?"
+      appears and is required. Picking a tool in question 2 removes it from question 4. Choose
+      **Book a call** → Submit → "Thank you, {name}." with **Book a call** (opens your booking
+      page; or "We'll reach out shortly." if you have none and Settings → Content has no booking
+      link). **Watch again** starts over.
+- [ ] 30.8 **iPhone, upright:** copy the preview link (Copy in the Preview window) and open it on
+      the phone. The screen shows with black bars above and below, the callout under it, the
+      controls at the bottom. The ring is on the button and easy to tap. Tap the phone button
+      (**Rotate**) → "Turn your phone sideways for the best view" → Close.
+- [ ] 30.9 **iPhone, sideways:** the picture fills the screen; the controls float over the bottom
+      and hide after 3 seconds (tap to bring them back); the ring is still on the button.
+- [ ] 30.10 **Android Chrome** (if you have one): Rotate goes fullscreen and sideways by itself.
+- [ ] 30.11 **Safari on a Mac** and **Chrome on a computer**: 30.1–30.7 look and work the same;
+      **Fullscreen** works.
+- [ ] 30.12 Deck: open the sample deck → **Preview** → as **A company** → open. "Welcome, {Company}
+      team." / "Here's the deck we put together for you." → **View the deck** → "Page 1 of 2",
+      Next page, swipe on the phone, **Download** saves the PDF.
+- [ ] 30.13 Preview → **Recording mode**: only the picture, playing by itself, no buttons.
+- [ ] 30.14 Make an asset for a company (Edit details → Made for a company). On its page, **Client
+      logo → Upload logo** (a PNG). Its preview says "Lumor × {logo}". Other assets for that
+      company show the same logo.
+- [ ] 30.15 Change one letter of a preview link → "This link is no longer active…".
+- [ ] 30.16 As a User (not Admin): Preview works; no Client logo buttons.
+
 ---
 
 ## Before the team starts (only you can do these)
