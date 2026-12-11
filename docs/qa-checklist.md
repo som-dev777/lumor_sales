@@ -830,6 +830,14 @@ On the live site, with a Ready demo (DEMO-000 from section 29). Use a phone or a
       week?" → it uses the new tools.
 - [ ] 31.16 Everything from before still works: My tasks, People, Companies, the conversation, the
       bell, reports (the activity and notification tables were rebuilt).
+- [ ] 31.17 (v2.22.1) Paste a share link in a LinkedIn message box or a WhatsApp chat to yourself
+      (don't send it to a prospect). The card shows "{Asset title} · Lumor", "A short walkthrough
+      of Lumor, the AI-native research platform." and the asset's picture (or the Lumor logo),
+      never "sales hub" or "prospecting". A deck says "A deck from the Lumor team.". LinkedIn
+      keeps old cards for a while: check a link made after the update, or use LinkedIn's Post
+      Inspector.
+- [ ] 31.18 (v2.22.1) Ask Claude to make a company link: its reply says no Content shared entry
+      was logged.
 
 ---
 

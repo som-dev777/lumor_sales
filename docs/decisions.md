@@ -1643,3 +1643,24 @@ condition is true, so healthy runs are no slower. Close other heavy apps before 
   before Phase 4 shows them.
 - **Everyone can see and act on Demo leads** (like People): Promote, Link and Dismiss are
   audited.
+
+## D-073: Viewer pages have their own link-preview card (2026-12-11)
+
+The public viewer pages (`/d`, `/k`) inherited the app's description ("Lumor's internal sales hub
+for LinkedIn prospecting."), which LinkedIn, WhatsApp and Slack show in the card under a link
+sent to a prospect. Decision (owner's QC of phase 3):
+
+- Viewer pages set all their own metadata (`src/lib/viewer-meta.ts`), never the app's:
+  title "{Asset title} · Lumor"; description and og:description "A short walkthrough of Lumor,
+  the AI-native research platform." (decks: "A deck from the Lumor team."); og:title = the
+  title; og:image = the version's thumbnail (1600×900), else `public/lumor-share.png` (the
+  Lumor logo on white, 1600×900); og:site_name "Lumor"; twitter:card summary_large_image.
+  Image addresses are full ones, from BETTER_AUTH_URL.
+- A bad, switched-off or expired link: title "Lumor", a general description, the Lumor image,
+  no asset details.
+- The card never names the person a link is for: it's the same for whoever opens it.
+- Fetching the page or its thumbnail for a card is never tracked (only the page's script
+  reports, and link previewers are refused as robots anyway).
+- A test checks the viewer HTML never contains "sales hub" or "prospecting".
+- Also: `create_share_links` says "Each person got a Content shared entry" only for people's
+  links; company and public links say no entry is logged.

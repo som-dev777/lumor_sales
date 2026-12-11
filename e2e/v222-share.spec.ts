@@ -176,6 +176,35 @@ test("exit check: a link previewer (LinkedInBot) is not counted", async ({ brows
   await expectCounts(1, 1);
 });
 
+/** The page's raw HTML as a link previewer gets it (no JavaScript, signed out). */
+async function htmlOf(url: string, userAgent: string) {
+  const res = await fetch(new URL(url, "http://localhost:3100"), {
+    headers: { "user-agent": userAgent },
+  });
+  return res.text();
+}
+
+const LINKEDIN = "LinkedInBot/1.0 (compatible; Mozilla/5.0; +http://www.linkedin.com)";
+const WHATSAPP = "WhatsApp/2.23.20.0";
+
+test("v2.22.1: the viewer page's own preview card, never the app's (D-073)", async () => {
+  for (const ua of [LINKEDIN, WHATSAPP, CHROME]) {
+    const html = await htmlOf(link, ua);
+    expect(html.toLowerCase()).not.toContain("sales hub");
+    expect(html.toLowerCase()).not.toContain("prospecting");
+    expect(html).toContain(`<title>${TITLE} · Lumor</title>`);
+    expect(html).toContain(`<meta property="og:title" content="${TITLE} · Lumor"/>`);
+    expect(html).toContain(
+      '<meta property="og:description" content="A short walkthrough of Lumor, the AI-native research platform."/>',
+    );
+    expect(html).toContain('<meta property="og:site_name" content="Lumor"/>');
+    expect(html).toMatch(
+      /<meta property="og:image" content="http[^"]+\/d\/[A-Za-z0-9]{10}\/f\/thumbnail"\/>/,
+    );
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image"/>');
+  }
+});
+
 test("exit check: a second browser is a second viewer; an unknown email becomes a Demo lead", async ({
   browser,
 }) => {
@@ -239,6 +268,12 @@ test("exit check: a switched-off link says so", async ({ browser }) => {
   await p.goto(link);
   await expect(p.getByText(/no longer active/i)).toBeVisible();
   await p.context().close();
+  // Its card says only "Lumor": no asset details, never the app.
+  const html = await htmlOf(link, LINKEDIN);
+  expect(html).toContain("<title>Lumor</title>");
+  expect(html).not.toContain(TITLE);
+  expect(html.toLowerCase()).not.toContain("sales hub");
+  expect(html.toLowerCase()).not.toContain("prospecting");
 });
 
 test.afterAll(closeWindows);

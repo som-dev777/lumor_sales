@@ -56,6 +56,15 @@ async function assetIdOf(db: Db, code: string) {
   return a.id;
 }
 
+/** What the share did besides making links: only people's links log an entry (D-072). */
+export function shareNote(kind: "people" | "company" | "public"): string {
+  const send = "Send the url; preview_url opens it without counting a view.";
+  if (kind === "people") return `Each person got a Content shared entry. ${send}`;
+  if (kind === "company")
+    return `A company link: no Content shared entry is logged (it isn't tied to a person). ${send}`;
+  return `A public link for anyone: no Content shared entry is logged. ${send}`;
+}
+
 export async function createShareLinksTool(
   db: Db,
   caller: McpCaller,
@@ -86,7 +95,7 @@ export async function createShareLinksTool(
       person: p.name,
       problem: p.message,
     })),
-    note: "Each person got a Content shared entry. Send the url; preview_url opens it without counting a view.",
+    note: shareNote(target.kind),
   };
 }
 

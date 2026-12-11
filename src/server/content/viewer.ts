@@ -8,6 +8,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import type { DbOrTx } from "@/lib/db/client";
 import type { ContentType } from "@/lib/db/enums";
+import type { ViewerMeta } from "@/lib/viewer-meta";
 import {
   company,
   contentAsset,
@@ -246,6 +247,17 @@ export async function trackedLink(db: DbOrTx, token: string, now = Date.now()) {
     personId: r.payload.personId ?? null,
     userId: r.payload.userId,
     assetType: r.asset.type,
+  };
+}
+
+/** What the page's link-preview card may show (D-073); null for a link that doesn't open. */
+export async function viewerMeta(db: DbOrTx, token: string): Promise<ViewerMeta> {
+  const r = await resolve(db, token);
+  if ("error" in r) return null;
+  return {
+    title: r.asset.title,
+    type: r.asset.type,
+    hasThumbnail: Boolean(r.version.thumbnailPath),
   };
 }
 

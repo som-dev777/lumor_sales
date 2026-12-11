@@ -286,7 +286,7 @@ export const TOOLS = {
   }),
   create_share_links: tool({
     description:
-      "Share Content Library assets: one tracked link per asset per target. Give exactly one of person_ids (each person's company is filled in), company_id, or public: true. Optional mode, form_config, expires_on, pin_version, note. Logs a Content shared entry on each person. mark_plan_step_done completes each person's current plan step: only when the rep asks. Returns url and preview_url (a preview never counts as a view).",
+      "Share Content Library assets: one tracked link per asset per target. Give exactly one of person_ids (each person's company is filled in), company_id, or public: true. Optional mode, form_config, expires_on, pin_version, note. Logs a Content shared entry on each person (company and public links log none). mark_plan_step_done completes each person's current plan step: only when the rep asks. Returns url and preview_url (a preview never counts as a view).",
     input: S.createShareLinksInput,
     readOnly: false,
     run: (db, c, i) => createShareLinksTool(db, c, i),

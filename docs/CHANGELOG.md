@@ -7,9 +7,16 @@ MINOR once per release (R1 = 1.0.0, R2 = 1.1.0…), PATCH for fixes.
 
 - Work in progress goes under `## [Unreleased]
 
-Next: the owner checks v2.22.0 (docs/qa-checklist.md section 31) and approves Phase 4 of the Content Library (insights in the CRM).
+Next: the owner checks v2.22.1 (docs/qa-checklist.md 31.17–31.18) and approves Phase 4 of the Content Library (insights in the CRM).
 
 ## [Unreleased]
+
+## [2.22.1] - 2026-12-11
+
+Fix: share links show Lumor's own card when pasted in LinkedIn, WhatsApp or Slack (D-073).
+
+- **Link-preview cards for prospects.** A demo or deck link showed Sales Hub's internal description in the card under the link. It now shows "{Asset title} · Lumor", "A short walkthrough of Lumor, the AI-native research platform." (decks: "A deck from the Lumor team.") and the asset's thumbnail, else the Lumor logo. A switched-off or expired link shows just "Lumor".
+- **Claude's share note matches the link:** "Each person got a Content shared entry" only for people's links; company and public links say no entry is logged.
 
 ## [2.22.0] - 2026-12-11
 

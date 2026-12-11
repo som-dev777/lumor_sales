@@ -20,7 +20,7 @@ permanent IDs (`DEMO-001`) as its Project registry files (`demos.md`, `decks.md`
 | ----- | ------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | 1     | 2.20.0  | Library foundation: assets, versions, IDs, file storage, Library page, asset page, uploads, settings, DEMO-000, MCP tools | Done (QC ✓)         |
 | 2     | 2.21.0  | Public player and deck viewer (`/d/{token}`, `/k/{token}`), welcome, form, end screen, preview, recording mode            | Done (QC ✓ desktop) |
-| 3     | 2.22.0  | Share links and the Share panel, tracking, viewers and sessions, identity matching, Demo leads                            | Done (awaiting QC)  |
+| 3     | 2.22.0  | Share links and the Share panel, tracking, viewers and sessions, identity matching, Demo leads                            | Done (QC ✓)         |
 | 4     | 2.23.0  | Shares / Analytics / Responses tabs, "Content shared" cards, timeline entries, bell alerts, My tasks suggestions          | Not started         |
 | 5     | 2.24.0  | YouTube playlists and videos, update requests, two-way sync with Claude                                                   | Not started         |
 | Later | —       | Move the existing **Sales resources** decks (AI Resources) into the Content Library, so decks live in one place           | After Phase 5       |
@@ -389,6 +389,14 @@ everything they need.
   duplicate or any person), and **Dismiss**. Everyone can see and act on leads.
 - Internal visits never make leads.
 
+### Link-preview card (v2.22.1, D-073)
+
+Viewer pages set their own title, description, og and twitter tags (`src/lib/viewer-meta.ts`):
+"{Asset title} · Lumor", "A short walkthrough of Lumor, the AI-native research platform." (decks:
+"A deck from the Lumor team."), the thumbnail or `public/lumor-share.png`, site name "Lumor". A
+link that doesn't open shows only "Lumor". Never the app's metadata; tested in `share.test.ts`
+and `e2e/v222-share.spec.ts` (the HTML never contains "sales hub" or "prospecting").
+
 ### Claude (MCP tools, Phase 3)
 
 - `create_share_links`: assets × targets (people, a company, or public) with mode, form, expiry,
@@ -441,3 +449,4 @@ everything they need.
 | 2026-12-08 | 2.20.0  | Owner's QC of phase 1 passed.                                                                                                                                                                                                                                                                     |
 | 2026-12-08 | 2.21.0  | Phase 2 built and tested (D-070): `/d` and `/k` viewer pages, preview links, welcome/form/end screen/thank-you, Guided and Autoplay, phone layout, recording mode, deck viewer (pdf.js), client logo (0028), `e2e/v221-player.spec.ts`.                                                           |
 | 2026-12-11 | 2.22.0  | Phase 3 built and tested (D-072): share links with their own settings, Share panel (person, company, asset, People list), Content shared activity, Add to draft, plan step, tracking endpoint, Demo leads, 7 MCP tools, migration 0029 (activity/notification rebuilt), `e2e/v222-share.spec.ts`. |
+| 2026-12-11 | 2.22.1  | Owner's QC of phase 3 passed. Viewer pages get their own link-preview card, never the app's (D-073); `create_share_links` note matches the target.                                                                                                                                                |

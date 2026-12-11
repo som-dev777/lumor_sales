@@ -22,7 +22,8 @@ import {
   shareableAssets,
 } from "./share";
 import { readyAssets, somePeople, useFolderStore } from "./share-fixtures";
-import { readLinkPreview, viewerData, type ViewerData } from "./viewer";
+import { viewerMetadata } from "@/lib/viewer-meta";
+import { readLinkPreview, viewerData, viewerMeta, type ViewerData } from "./viewer";
 
 let env: McpEnv;
 let admin: Actor;
@@ -356,6 +357,7 @@ describe("plans (only the tick moves a step)", () => {
       person_ids: [personId],
     });
     expect(plain.isError, JSON.stringify(plain.body)).toBe(false);
+    expect(String(plain.body.note)).toMatch(/Each person got a Content shared entry/);
     expect(await stepOf(personId)).toEqual(before);
     expect(
       (await buildToday(env.t.db, rep)).tasks.find((t) => t.personId === personId),
@@ -407,9 +409,17 @@ describe("Claude's tools", () => {
     });
     const links = made.body.links as { token: string; preview_url: string }[];
     expect(links[0].preview_url).toContain("?pv=");
+    // The note matches the target: only people's links log an entry.
+    expect(String(made.body.note)).toMatch(/company link: no Content shared entry/);
+    expect(String(made.body.note)).not.toMatch(/Each person/);
+    const open = await call(callers.rep, "create_share_links", {
+      asset_ids: ["DEMO-000"],
+      public: true,
+    });
+    expect(String(open.body.note)).toMatch(/public link for anyone: no Content shared entry/);
 
     const listed = await call(callers.admin, "list_share_links", { asset_id: "DEMO-000" });
-    expect((listed.body.links as unknown[]).length).toBe(1);
+    expect((listed.body.links as unknown[]).length).toBe(2);
 
     const off = await call(callers.admin, "deactivate_share_link", { link: links[0].token });
     expect(off.body.active).toBe(false);
@@ -418,5 +428,73 @@ describe("Claude's tools", () => {
       .from(auditLog)
       .where(and(eq(auditLog.entityType, "Share link"), eq(auditLog.action, "Deactivated")));
     expect(audit.source).toBe("mcp");
+  });
+});
+
+describe("viewer page metadata (D-073)", () => {
+  // Everything a link-preview card or the browser tab can show, as one string.
+  const shown = (m: ReturnType<typeof viewerMetadata>) => JSON.stringify(m).toLowerCase();
+
+  it("titles the page after the asset, never the app; decks and walkthroughs read differently", async () => {
+    const { priya } = await somePeople(env.t.db, rep.id);
+    const r = await createShareLinks(env.t.db, rep, {
+      assetIds: [assets.demo.id, assets.deck.id],
+      target: { kind: "people", personIds: [priya.id] },
+    });
+    const [demoLink, deckLink] = r.links;
+    const demo = viewerMetadata(await viewerMeta(env.t.db, demoLink.token), demoLink.token);
+    const deck = viewerMetadata(await viewerMeta(env.t.db, deckLink.token), deckLink.token);
+
+    expect(demo.title).toEqual({ absolute: `${assets.demo.title} · Lumor` });
+    expect(demo.description).toBe("A short walkthrough of Lumor, the AI-native research platform.");
+    expect(demo.openGraph).toMatchObject({
+      siteName: "Lumor",
+      title: `${assets.demo.title} · Lumor`,
+      description: "A short walkthrough of Lumor, the AI-native research platform.",
+    });
+    expect(demo.twitter).toMatchObject({ card: "summary_large_image" });
+    expect(deck.description).toBe("A deck from the Lumor team.");
+    for (const m of [demo, deck]) {
+      expect(shown(m)).not.toContain("sales hub");
+      expect(shown(m)).not.toContain("prospecting");
+      // Nobody's name: the card is the same whoever the link is for.
+      expect(shown(m)).not.toContain("priya");
+    }
+  });
+
+  it("uses the thumbnail when there is one, else the Lumor image (1600×900)", () => {
+    const withThumb = viewerMetadata(
+      { title: "T", type: "demo", hasThumbnail: true },
+      "abcDEF1234",
+    );
+    const without = viewerMetadata({ title: "T", type: "demo", hasThumbnail: false }, "abcDEF1234");
+    const img = (m: ReturnType<typeof viewerMetadata>) =>
+      (m.openGraph?.images as { url: string; width: number; height: number }[])[0];
+    expect(img(withThumb)).toMatchObject({
+      url: "/d/abcDEF1234/f/thumbnail",
+      width: 1600,
+      height: 900,
+    });
+    expect(img(without).url).toBe("/lumor-share.png");
+    expect(withThumb.metadataBase).toBeInstanceOf(URL);
+  });
+
+  it('a switched-off or unknown link shows only "Lumor"', async () => {
+    const { priya } = await somePeople(env.t.db, rep.id);
+    const [l] = (
+      await createShareLinks(env.t.db, rep, {
+        assetIds: [assets.demo.id],
+        target: { kind: "people", personIds: [priya.id] },
+      })
+    ).links;
+    await deactivateShareLink(env.t.db, rep, l.token);
+    for (const token of [l.token, "zzzzzzzzzz"]) {
+      const meta = await viewerMeta(env.t.db, token);
+      expect(meta).toBeNull();
+      const m = viewerMetadata(meta, token);
+      expect(m.title).toEqual({ absolute: "Lumor" });
+      expect(shown(m)).not.toContain(assets.demo.title.toLowerCase());
+      expect(shown(m)).not.toContain("sales hub");
+    }
   });
 });
