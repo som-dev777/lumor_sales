@@ -16,6 +16,7 @@ import { FilterBar } from "@/components/leads/FilterBar";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { StatusMessage } from "@/components/ui/StatusMessage";
+import { appNow } from "@/lib/clock";
 import { getDb } from "@/lib/db/client";
 import { CONTENT_STATUSES, CONTENT_TYPES, type ContentType } from "@/lib/db/enums";
 import { can } from "@/lib/permissions";
@@ -31,6 +32,7 @@ import {
   type AssetView,
 } from "@/server/content/assets";
 import { countNewDemoLeads } from "@/server/content/leads";
+import { assetListStats, libraryActivity } from "@/server/content/insights";
 
 export const metadata: Metadata = { title: "Content Library" };
 
@@ -49,6 +51,9 @@ export default function LibraryPage({ searchParams }: PageProps<"/library">) {
 }
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
+
+/** The activity row's ranges (D-075): 7, 30 or 90 days; 30 by default. */
+const RANGES = [7, 30, 90] as const;
 
 const SORTS = [
   { value: "code", label: "ID" },
@@ -81,6 +86,8 @@ async function Library({ searchParams }: Pick<PageProps<"/library">, "searchPara
   };
   const sort = SORTS.some((s) => s.value === one(p.sort)) ? one(p.sort)! : "code";
   const canManage = can(viewer, "content.manage");
+  const days = RANGES.find((r) => String(r) === one(p.range)) ?? 30;
+  const since = new Date((await appNow()).getTime() - days * 24 * 60 * 60 * 1000);
 
   const [summary, newLeads, assets, companies, tags, ...bases] = await Promise.all([
     librarySummary(db, viewer),
@@ -89,6 +96,13 @@ async function Library({ searchParams }: Pick<PageProps<"/library">, "searchPara
     companyChoices(db),
     allTags(db),
     ...CONTENT_TYPES.map((t) => baseCandidates(db, t)),
+  ]);
+  const [numbers, activity] = await Promise.all([
+    assetListStats(
+      db,
+      assets.map((a) => a.id),
+    ),
+    libraryActivity(db, since),
   ]);
   const basesByType = Object.fromEntries(CONTENT_TYPES.map((t, i) => [t, bases[i]])) as Record<
     ContentType,
@@ -125,6 +139,42 @@ async function Library({ searchParams }: Pick<PageProps<"/library">, "searchPara
             <span className={styles.statLabel}>{s.label}</span>
           </div>
         ))}
+      </section>
+
+      <section className={styles.card} aria-label="Library activity">
+        <div className={styles.rangeRow}>
+          <h2 className={styles.sectionTitle}>Activity in the last {days} days</h2>
+          <nav className={styles.tabs} aria-label="Activity range">
+            {RANGES.map((r) => (
+              <Link
+                key={r}
+                href={`/library?tab=${tab}&range=${r}`}
+                className={r === days ? styles.tabActive : styles.tab}
+                aria-current={r === days ? "page" : undefined}
+              >
+                {r} days
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <div className={styles.summary}>
+          {[
+            ["Links created", activity.linksCreated],
+            ["Opens", activity.opens],
+            ["Unique viewers", activity.viewers],
+            ["Completions", activity.completions],
+            [
+              "Average rating",
+              activity.averageRating === null ? "–" : `${activity.averageRating}★`,
+            ],
+          ].map(([label, value]) => (
+            <div key={label} className={styles.stat}>
+              <span className={styles.statValue}>{value}</span>
+              <span className={styles.statLabel}>{label}</span>
+            </div>
+          ))}
+        </div>
+        <p className={styles.muted}>Visits by signed-in reps and previews never count.</p>
       </section>
 
       <div className={styles.topRow}>
@@ -253,6 +303,21 @@ async function Library({ searchParams }: Pick<PageProps<"/library">, "searchPara
                       {a.pageCount ? ` · ${a.pageCount} pages` : ""}
                       <br />
                       Updated {formatIst(a.updatedAt, "d MMM yyyy")}
+                      <br />
+                      {(() => {
+                        const n = numbers.get(a.id);
+                        if (!n || !n.links) return "No links yet";
+                        return [
+                          `${n.links} ${n.links === 1 ? "link" : "links"}`,
+                          `${n.opens} ${n.opens === 1 ? "open" : "opens"}`,
+                          n.completion === null
+                            ? null
+                            : `${Math.round(n.completion * 100)}% completed`,
+                          n.averageRating === null ? null : `${n.averageRating}★`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ");
+                      })()}
                     </span>
                   </Link>
                 </li>

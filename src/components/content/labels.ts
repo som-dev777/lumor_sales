@@ -68,3 +68,13 @@ export function describeForm(c: Partial<FormConfig> | null | undefined) {
     (f) => `${FORM_FIELD_LABELS[f]}: ${FORM_STATE_LABEL[full[f]].toLowerCase()}`,
   ).join(" · ");
 }
+
+/** A link's last day (India time) from its expiry moment (the midnight after that day). */
+export const lastDayOf = (expiresAt: Date) => new Date(expiresAt.getTime() - 1);
+
+/** The answer to "What would you like to do next?" (PRD §6.5 Q5). */
+export const NEXT_STEP_TEXT: Record<"call" | "trial" | "exploring", string> = {
+  call: "Book a call",
+  trial: "Run my first study free",
+  exploring: "Just exploring for now",
+};

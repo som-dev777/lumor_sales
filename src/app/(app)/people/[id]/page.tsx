@@ -9,6 +9,8 @@ import { AiPanel } from "@/components/ai/AiPanel";
 import { PlanPanel } from "@/components/plans/PlanPanel";
 import { Conversation, type ThreadView } from "@/components/conversation/Conversation";
 import { ShareButton } from "@/components/content/ShareButton";
+import { ContentSharedCard } from "@/components/content/ContentSharedCard";
+import { listShareLinks } from "@/server/content/share";
 import { DeletePersonButton } from "@/components/leads/DeletePersonButton";
 import { DoneCheckingButton } from "@/components/leads/DoneCheckingButton";
 import { MarkCustomerButton } from "@/components/leads/MarkCustomerButton";
@@ -71,12 +73,14 @@ async function Person({ params }: Pick<PageProps<"/people/[id]">, "params">) {
     deskThread(db, viewer, id),
     db.select({ jobTitle: user.jobTitle }).from(user).where(eq(user.id, viewer.id)),
   ]);
-  const [links, bookings, backlog, followUp] = await Promise.all([
+  const [links, bookings, backlog, followUp, shared] = await Promise.all([
     canLogOutreach(viewer, p.ownerId) ? bookingLinksFor(db, viewer.id) : [],
     bookingsOfPerson(db, id),
     backlogOf(db, id, now),
     // The plan step and next follow-up shown at the top (D-060).
     nextFollowUpFor(db, p, state),
+    // Content shared (F32 phase 4, D-075).
+    listShareLinks(db, { personId: id, limit: 50 }),
   ]);
   const planLine = state
     ? `${state.plan.name} · ${
@@ -371,6 +375,12 @@ async function Person({ params }: Pick<PageProps<"/people/[id]">, "params">) {
           }
         />
         <div>
+          <ContentSharedCard
+            links={shared}
+            viewer={viewer}
+            className={styles.panel}
+            titleClassName={styles.panelTitle}
+          />
           {(links.length > 0 || bookings.length > 0) && (
             <section className={styles.panel} aria-label="Meetings">
               <h2 className={styles.panelTitle}>Meetings</h2>

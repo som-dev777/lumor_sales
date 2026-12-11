@@ -6,6 +6,8 @@ import { Suspense } from "react";
 import { ExternalLink } from "lucide-react";
 import { ChangeHistory } from "@/components/audit/ChangeHistory";
 import { ShareButton } from "@/components/content/ShareButton";
+import { ContentSharedCard } from "@/components/content/ContentSharedCard";
+import { listShareLinks } from "@/server/content/share";
 import { CompanyAdminActions } from "@/components/leads/CompanyAdminActions";
 import { CompanyDialogButton } from "@/components/leads/CompanyDialogButton";
 import { CompanyNotes } from "@/components/leads/CompanyNotes";
@@ -55,7 +57,7 @@ async function Company({ params }: Pick<PageProps<"/companies/[id]">, "params">)
   const c = await getCompany(db, id);
   if (!c) notFound();
   const mayDelete = can(viewer, "lead.delete");
-  const [events, options, others, offices] = await Promise.all([
+  const [events, options, others, offices, shared] = await Promise.all([
     companyTimeline(db, id),
     leadFormOptions(db),
     mayDelete
@@ -66,6 +68,8 @@ async function Company({ params }: Pick<PageProps<"/companies/[id]">, "params">)
           .orderBy(asc(company.name))
       : Promise.resolve([]),
     listOffices(db, id),
+    // Content shared (F32 phase 4, D-075): for the company, its people, its own assets.
+    listShareLinks(db, { aboutCompanyId: id, limit: 100 }),
   ]);
   const officeName = new Map(offices.map((o) => [o.id, o.name]));
   const mayEdit = can(viewer, "lead.edit", { ownerId: c.ownerId });
@@ -173,6 +177,13 @@ async function Company({ params }: Pick<PageProps<"/companies/[id]">, "params">)
           <Timeline events={events} showPerson />
         </section>
         <div>
+          <ContentSharedCard
+            links={shared}
+            viewer={viewer}
+            showFor
+            className={styles.panel}
+            titleClassName={styles.panelTitle}
+          />
           <section className={styles.panel} aria-label="Deal">
             <h2 className={styles.panelTitle}>Deal</h2>
             {c.status === "Customer" ? (

@@ -139,7 +139,9 @@ test("exit check: a rep shares the demo from the person's page and copies the li
 
   // The person's history shows what was sent.
   await admin.goto(personPage);
+  // The timeline entry and (phase 4) the Content shared card.
   await expect(shown(admin.getByText("Content shared"))).toBeVisible();
+  await expect(admin.getByRole("region", { name: "Content shared" })).toContainText(CODE);
   await expectCounts(0, 0);
 });
 

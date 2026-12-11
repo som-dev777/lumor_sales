@@ -537,3 +537,89 @@
   color: var(--color-warning-text);
   font-size: var(--text-sm);
 }
+
+// Phase 4 (D-075): Analytics bars, tables of numbers, the activity row.
+.barTrack {
+  display: block;
+  flex: 1;
+  min-width: 80px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--color-page);
+  overflow: hidden;
+}
+
+.barFill,
+.barFillStrong {
+  display: block;
+  width: var(--bar, 0%);
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-primary);
+}
+
+.barFillStrong {
+  background: var(--color-warning-text);
+}
+
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(120px, 14rem) 1fr 5rem;
+    align-items: center;
+    gap: var(--space-3);
+  }
+}
+
+.barCount {
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+
+.analyticsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+.rangeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.sharedList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.sharedItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}

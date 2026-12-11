@@ -32,6 +32,9 @@ import { formatIst } from "@/lib/time";
 import { baseCandidates, companyChoices, getAsset } from "@/server/content/assets";
 import { getContentSettings } from "@/server/content/settings";
 import { listShareLinks } from "@/server/content/share";
+import { assetAnalytics, listResponses } from "@/server/content/insights";
+import { AssetAnalyticsView } from "@/components/content/AssetAnalyticsView";
+import { ResponsesTable } from "@/components/content/ResponsesTable";
 
 export const metadata: Metadata = { title: "Asset" };
 
@@ -43,11 +46,15 @@ export default function AssetPage({ params, searchParams }: PageProps<"/library/
   );
 }
 
+// Phase 4 (D-075): Shares (key "links", kept for old addresses), Analytics and Responses.
 const TABS = [
   { key: "overview", label: "Overview" },
-  { key: "links", label: "Share links" },
+  { key: "links", label: "Shares" },
+  { key: "analytics", label: "Analytics" },
+  { key: "responses", label: "Responses" },
   { key: "versions", label: "Versions" },
 ] as const;
+type Tab = (typeof TABS)[number]["key"];
 
 async function Asset({
   params,
@@ -56,7 +63,7 @@ async function Asset({
   const viewer = await requireUser();
   const { code } = await params;
   const sp = await searchParams;
-  const tab = sp.tab === "versions" ? "versions" : sp.tab === "links" ? "links" : "overview";
+  const tab: Tab = TABS.find((t) => t.key === sp.tab)?.key ?? "overview";
   if (!/^[A-Za-z]{3,4}-\d{3,6}$/.test(code)) notFound();
   const db = getDb();
   const got = await getAsset(db, viewer, decodeURIComponent(code));
@@ -64,9 +71,11 @@ async function Asset({
   const { asset: a, versions, current, outline } = got;
   const canManage = can(viewer, "content.manage");
   const canShare = can(viewer, "content.share");
-  const [settings, links, companies, ...bases] = await Promise.all([
+  const [settings, links, analytics, responses, companies, ...bases] = await Promise.all([
     getContentSettings(db, viewer),
     listShareLinks(db, { assetId: a.id, limit: 500 }),
+    tab === "analytics" ? assetAnalytics(db, a.id) : null,
+    tab === "responses" ? listResponses(db, { assetId: a.id, limit: 500 }) : [],
     canManage ? companyChoices(db) : Promise.resolve([]),
     ...CONTENT_TYPES.map((t) => (canManage ? baseCandidates(db, t) : Promise.resolve([]))),
   ]);
@@ -170,6 +179,10 @@ async function Asset({
 
       {tab === "links" ? (
         <ShareLinksTable links={links} viewer={viewer} isDeck={isDeck} />
+      ) : tab === "analytics" ? (
+        analytics && <AssetAnalyticsView a={analytics} />
+      ) : tab === "responses" ? (
+        <ResponsesTable rows={responses} />
       ) : tab === "overview" ? (
         <section className={`${styles.card} ${styles.overview}`} aria-label="Overview">
           <div>
@@ -283,9 +296,6 @@ async function Asset({
                 </a>
               </p>
             )}
-            <p className={styles.muted}>
-              Sharing, previews and engagement arrive in the next releases.
-            </p>
           </div>
         </section>
       ) : versions.length === 0 ? (
