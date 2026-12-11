@@ -21,7 +21,7 @@ permanent IDs (`DEMO-001`) as its Project registry files (`demos.md`, `decks.md`
 | 1     | 2.20.0  | Library foundation: assets, versions, IDs, file storage, Library page, asset page, uploads, settings, DEMO-000, MCP tools | Done (QC ✓)         |
 | 2     | 2.21.0  | Public player and deck viewer (`/d/{token}`, `/k/{token}`), welcome, form, end screen, preview, recording mode            | Done (QC ✓ desktop) |
 | 3     | 2.22.0  | Share links and the Share panel, tracking, viewers and sessions, identity matching, Demo leads                            | Done (QC ✓)         |
-| 4     | 2.23.0  | Shares / Analytics / Responses tabs, "Content shared" cards, timeline entries, bell alerts, My tasks suggestions          | Not started         |
+| 4     | 2.23.0  | Shares / Analytics / Responses tabs, "Content shared" cards, timeline entries, bell alerts, My tasks suggestions          | In progress         |
 | 5     | 2.24.0  | YouTube playlists and videos, update requests, two-way sync with Claude                                                   | Not started         |
 | Later | —       | Move the existing **Sales resources** decks (AI Resources) into the Content Library, so decks live in one place           | After Phase 5       |
 
@@ -434,6 +434,103 @@ and `e2e/v222-share.spec.ts` (the HTML never contains "sales hub" or "prospectin
   Preview → not counted; LinkedInBot → not counted; a second browser → two viewers; an unknown
   email → a Demo lead, a name-only match → marked possible duplicate; Promote makes the person;
   a switched-off link says so.
+
+## Phase 4: insights in the CRM (v2.23.0)
+
+Decision: D-075. Everything here reads visits that count (opened, not internal, PRD §7.3).
+Nothing in Phase 4 changes a plan, a plan step or a person's follow-up date.
+
+### Asset page tabs (PRD §8.2)
+
+- **Shares** (was "Share links"; `?tab=links` still works): per link, who it's for, made
+  by/when, opens, viewers, **identified** (names from the form, or the person), furthest
+  step/page, completed, **rating** (latest), status, last opened; actions Copy, Preview,
+  **Edit expiry** (the link's maker or an Admin; audited) and Switch off.
+- **Analytics**: links, opens, viewers, completion rate (viewers who finished ÷ viewers),
+  average time per visit; the **step funnel** (viewers who reached each step; the biggest
+  drop is marked); for decks the pages-reached funnel and downloads; mode split, device
+  split, rating distribution, Q2 main tool, Q3 feature votes, Q5 next step.
+  A viewer's furthest step is the highest `step_view` index (or the last step on `complete`)
+  across their visits: the same rule as the visit's own furthest step, so the funnel matches
+  the raw events (tested).
+- **Responses**: every end-screen answer, newest first: when, who (the person, else the name
+  given on the form, else "Anonymous"), email, **mobile** (from that visit's form, else the
+  viewer's latest form on that link), company, rating, main tool, features, question 4 text,
+  next step, and the link it came from.
+
+### Content Library page (PRD §8.1)
+
+- List columns: links sent, opens, completion % (links with a finished visit ÷ links opened)
+  and average rating.
+- An **activity row** with a range (7, 30 or 90 days; default 30): links created, opens,
+  unique viewers, completions, average rating.
+
+### Person and company pages (PRD §8.4; owner's decision 5: a card)
+
+- **Content shared** card: asset, link (Copy), shared on/by, opens, viewers, furthest
+  step/total, completed, rating, next-step answer, last opened.
+- The company card adds links made for the company, links made for its people, and links of
+  assets made for that company.
+
+### Timeline entries (PRD §8.4)
+
+Written when the tracking endpoint stores an event, for visits that count and a known person
+(the link's person, or the person a form's email matched). Once per link per person:
+**Content opened** (first open), **Content completed**, **Content form**, **Content
+downloaded**; each end-screen answer is one **Content response** ("Rated 4★ · Next: Book a
+call"). No entry per step. They are "in" entries by the rep who made the link, audited as
+system actions, and are not touches (D-072): they never clear a follow-up or move a plan.
+
+### Bell alerts (PRD §8.5)
+
+To the rep who made the link (and the person's owner when that's someone else), kind
+`content`. Once per link: first open, completed, deck downloaded. Once each: an end-screen
+answer (rating and next step), a new Demo lead. "Once" is kept by `content_milestone`
+(unique per link, rule and subject), so a repeat event, a retry or a second browser never
+sends a second alert.
+
+### My tasks: content follow-ups (PRD §8.5)
+
+A separate section, **Content follow-ups**, on the Follow-ups tab, for links you made.
+Suggestions only: they are read from the visits each time My tasks loads and never written
+onto a person, a plan or a follow-up date; they don't count towards "one task per person".
+
+| Rule | Shown from | Priority |
+|---|---|---|
+| "{Name} chose Book a call on {Asset}" | the answer | high |
+| "{Name} completed {Asset}, rated {n}★: follow up" | the next day (IST) | normal |
+| "{Name} stopped at step {x} of {y} on {Asset}: follow up" | 24 h after the last visit, not finished | normal |
+| "{Name} opened {Asset} {n} times" | 3+ opens from 2+ viewers | normal |
+
+One suggestion per link (the first rule that applies, in that order). It goes away after 7
+days, when anything that counts as a touch is logged for the person after the event, or when
+you click **Done** (stored per rep in `content_suggestion_done`, audited).
+
+### Claude (MCP tools, Phase 4)
+
+- `get_link_stats`: one link's counts, identified viewers and answers.
+- `list_content_activity`: what viewers did since a time (the milestones above), optionally
+  for a person or company.
+- `list_end_responses`: by asset, person or since a time; with the mobile.
+- `get_today` adds `content_follow_ups`; `get_person` adds `content_shared`; `list_changes`
+  adds share links made and content milestones.
+
+### Data (migration 0031, additive)
+
+- `content_milestone`: link_id, rule (first_open, completed, form, response, download, lead),
+  subject (person, viewer, answer or lead id), person_id, session_id, activity_id, at; unique
+  (link_id, rule, subject).
+- `content_suggestion_done`: user_id, suggestion key (rule + link), at; unique per rep.
+
+### Tests (Phase 4)
+
+- `src/server/content/insights.test.ts`: funnel against the raw events, completion and ratings,
+  responses with the mobile, Library activity row, person and company cards.
+- `src/server/content/milestones.test.ts`: timeline entries once per link per person, alerts
+  once per rule, internal visits and bots make neither, plans and follow-ups unchanged.
+- `src/server/content/suggestions.test.ts`: each rule's timing and order, Done, a later touch
+  hides it, plan steps, enrolments and follow-up dates are unchanged.
+- MCP tools in the same files; `e2e/v223-insights.spec.ts` (exit check).
 
 ## Data (migration 0027, new tables only)
 

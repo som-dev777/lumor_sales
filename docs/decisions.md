@@ -1692,3 +1692,24 @@ Owner's changes after the phase 3 QC (v2.22.2):
 - **Phone never matches or merges anyone.** Matching stays email-only (PRD §7.4).
 - Demo leads show the number ("+91 98765 43210"); Claude's `list_demo_leads` returns it. The
   asset's Responses tab comes in phase 4 and will show it.
+
+## D-075: Content Library phase 4: insights in the CRM (2026-12-11)
+
+- **Milestones, not raw events, drive the CRM.** A new table `content_milestone` holds one row
+  per link, rule and subject (first open, completed, form, response, download, lead). Inserting
+  it is the single place that writes a timeline entry and a bell alert, so "once per rule"
+  holds under retries, repeated visits and several browsers (unique index; insert or nothing).
+- **Timeline entries are system entries** by the rep who made the link (the activity table
+  needs a user), direction "in", audited with no user, like Demo leads (D-072). They are not
+  touches. Company and public links make an entry only once a form names a known person.
+- **Content follow-ups are computed, never stored.** My tasks reads them from visits each time;
+  they live in their own section, outside `buildToday`'s plan rules, so a demo can never
+  advance, complete or reschedule a plan or a follow-up (PRD §8.5, the plan-disruption rule).
+  Only Done is stored (`content_suggestion_done`, audited), so a dismissed one stays gone.
+  A suggestion also disappears once a real touch is logged for the person after the event,
+  and after 7 days.
+- **Funnel = furthest step per viewer.** The same rule the tracker uses for a visit's furthest
+  step, taken across a viewer's visits, so the funnel always agrees with the raw events.
+- **Responses show the mobile** from the same visit's form, else the viewer's latest form on
+  that link (owner's request).
+- **Edit expiry** is allowed to the link's maker and Admins (`content.link`), audited.
