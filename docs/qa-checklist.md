@@ -855,6 +855,44 @@ On the live site, with a Ready demo (DEMO-000 from section 29). Use a phone or a
 - [ ] 31.24 (v2.22.2) A link you made before today still opens and asks for the mobile as
       optional.
 
+## 32. Content Library, phase 4: insights in the CRM (v2.23.0)
+
+Use a demo you shared before (or share one now) and open its link in a private window (a
+signed-in visit never counts). Check on the live site.
+
+- [ ] 32.1 Open the asset → tabs read Overview, **Shares**, **Analytics**, **Responses**,
+      Versions. Old "Share links" addresses still open Shares.
+- [ ] 32.2 Shares: after a private-window visit where you filled in the form, **Identified**
+      shows the name; after the end screen, **Rating** shows the stars and the next step.
+- [ ] 32.3 Shares → **Edit expiry** → pick a day next week → Save: "Until {day}". Edit expiry →
+      **No end date**: the date goes. Someone else's link has no Edit expiry for a User.
+- [ ] 32.4 Analytics: open the link in 2–3 private windows and stop at different steps (say 2, 4
+      and the end). The **Step funnel** counts match what you did (each viewer counted once at
+      their furthest step); the biggest drop is marked. Completion rate = viewers who finished ÷
+      viewers.
+- [ ] 32.5 Responses: each answer shows who, email, **mobile** (+91…), company, rating, tool,
+      features, question 4 text and next step. The mobile number opens your phone app.
+- [ ] 32.6 Content Library list: each demo shows "N links · N opens · N% completed · N★". The
+      activity row switches between 7, 30 and 90 days.
+- [ ] 32.7 The person's page: **Content shared** card with the demo, opens, furthest step,
+      completed, rating and next step, and Copy / Preview. The company page shows the same for
+      its people.
+- [ ] 32.8 The person's conversation shows **Opened**, **Completed**, the rating line, once each,
+      not once per step. The top still says it's **your** turn as before (not "they replied").
+- [ ] 32.9 The bell: one alert for the first open, one for completed, one per end-screen answer;
+      opening the link again doesn't send another.
+- [ ] 32.10 Answer **Book a call** on the end screen → **My tasks → Follow-ups → Content
+      follow-ups** shows "{Name} chose Book a call on {Asset}" at the top. Their plan step and
+      next follow-up date on the person page are unchanged. Click **Done** → it goes.
+- [ ] 32.11 A link opened but not finished shows "stopped at step x of y" the next day; one
+      finished shows "completed…" from the next day. Logging a message to them makes it go.
+- [ ] 32.12 Ask Claude: "How is the demo link I sent {name} doing?" → it uses get_link_stats.
+      "Show me end-screen answers this week" → list_end_responses with the mobile. "What's on my
+      list today?" → includes content follow-ups. Claude shows 43 tools (if not: Customize →
+      Connectors → Sales Hub → Disconnect, then Connect).
+- [ ] 32.13 Delete a test person who had a demo link: it works; their link now says it's no
+      longer active.
+
 ---
 
 ## Before the team starts (only you can do these)

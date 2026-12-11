@@ -123,7 +123,7 @@ Claude can do what the plan buttons do, not only log what happened:
 
 ## Tools
 
-33 tools (17 from v2.18.0, 6 more in v2.19.0, 10 for the Content Library in v2.20.0: F32). Names, what they do and their inputs are listed in
+43 tools (17 from v2.18.0, 6 more in v2.19.0, 10 for the Content Library in v2.20.0, 7 for share links and Demo leads in v2.22.0, 3 for insights in v2.23.0: F32). Names, what they do and their inputs are listed in
 **Tool reference** below, word for word as Claude sees them.
 
 ## Tool reference
@@ -151,7 +151,7 @@ Find people (prospects) in Sales Hub. By default only your own; filter by words,
 
 ### `get_person` (read)
 
-One person in full: details, stage, research, brief, plan, touches, the next step and when it's due, and the whole thread (messages, replies, notes, drafts), oldest first.
+One person in full: details, stage, research, brief, plan, touches, the next step and when it's due, the whole thread (messages, replies, notes, drafts), oldest first, and content_shared (their share links with opens, furthest step, rating).
 
 | Input       | Type   | Required | Description      |
 | ----------- | ------ | -------- | ---------------- |
@@ -159,13 +159,13 @@ One person in full: details, stage, research, brief, plan, touches, the next ste
 
 ### `get_today` (read)
 
-Your My tasks list for today, as on the Sales Hub home screen: who is due, replies waiting, meetings, backlog, and today's outreach target.
+Your My tasks list for today, as on the Sales Hub home screen: who is due, replies waiting, meetings, backlog, today's outreach target, and content_follow_ups (suggestions from what people did with your share links; they never change plans).
 
 No inputs.
 
 ### `list_changes` (read)
 
-Everything changed since a time: people, companies, activities, your drafts, and deletions. Call again with next_since while more is true.
+Everything changed since a time: people, companies, activities, your drafts, deletions, share links, and content_activity (what viewers did). Call again with next_since while more is true.
 
 | Input   | Type               | Required | Description                                                                |
 | ------- | ------------------ | -------- | -------------------------------------------------------------------------- |
@@ -559,6 +559,113 @@ Admin: change Settings → Content. Send only the fields to change.
 | `default_form_config` | object {name, email, company} | no       | Each form field off, optional or required. |
 | `default_mode`        | `guided` / `autoplay`         | no       |                                            |
 
+### Share link tools (v2.22.0 and v2.23.0, F32)
+
+Same server functions as the Share panel, the asset page and Demo leads. Details: [F32](F32-content-library.md).
+
+### `create_share_links` (write)
+
+Share Content Library assets: one tracked link per asset per target. Give exactly one of person_ids (each person's company is filled in), company_id, or public: true. Optional mode, form_config, expires_on, pin_version, note. Logs a Content shared entry on each person (company and public links log none). mark_plan_step_done completes each person's current plan step: only when the rep asks. Returns url and preview_url (a preview never counts as a view).
+
+| Input                 | Type                                          | Required | Description                                                        |
+| --------------------- | --------------------------------------------- | -------- | ------------------------------------------------------------------ |
+| `asset_ids`           | list of string (max 20)                       | yes      | The assets to share (Ready ones only).                             |
+| `person_ids`          | list of string (max 50)                       | no       | One link per person per asset; each person's company is filled in. |
+| `company_id`          | string                                        | no       | A link for a company (no person).                                  |
+| `public`              | boolean                                       | no       | A link for anyone.                                                 |
+| `mode`                | `guided` / `autoplay` or null                 | no       | Tutorials and demos; empty = default.                              |
+| `form_config`         | object {name, email, company, mobile} or null | no       | Empty = the asset's default.                                       |
+| `expires_on`          | string or null                                | no       | Last day the links work (India time), YYYY-MM-DD.                  |
+| `pin_version`         | boolean                                       | no       | Keep showing today's version (default: newest).                    |
+| `note`                | string or null                                | no       | Internal note; never shown to the viewer.                          |
+| `mark_plan_step_done` | boolean                                       | no       | Complete each person's current plan step (only when the rep asks). |
+
+### `list_share_links` (read)
+
+Share links by asset_id, person_id, company_id or since a time, newest first, with opens, viewers, furthest step, completed, active time and last opened (visits by reps and previews never count).
+
+| Input        | Type               | Required | Description                                                 |
+| ------------ | ------------------ | -------- | ----------------------------------------------------------- |
+| `asset_id`   | string             | no       | The asset's permanent ID, e.g. DEMO-001, TUT-003, DECK-002. |
+| `person_id`  | string             | no       |                                                             |
+| `company_id` | string             | no       |                                                             |
+| `since`      | string (date-time) | no       | Links made since this time.                                 |
+| `limit`      | integer 1–200      | no       |                                                             |
+
+### `deactivate_share_link` (write)
+
+Switch off a share link (by link_id or token): it then shows “This link is no longer active.” Its maker or an Admin.
+
+| Input  | Type   | Required | Description                              |
+| ------ | ------ | -------- | ---------------------------------------- |
+| `link` | string | yes      | The link's id or its 10-character token. |
+
+### `get_link_stats` (read)
+
+One share link (by link_id or token) in full: opens, viewers, identified (who they turned out to be), furthest step, completed, latest rating and next step, and every end-screen answer with the mobile.
+
+| Input  | Type   | Required | Description                              |
+| ------ | ------ | -------- | ---------------------------------------- |
+| `link` | string | yes      | The link's id or its 10-character token. |
+
+### `list_content_activity` (read)
+
+What viewers did with share links since a time, oldest first: first open, completed, form, end-screen answer, deck download, new Demo lead (once each; no per-step entries). Optionally for a person_id or a company_id.
+
+| Input        | Type               | Required | Description                       |
+| ------------ | ------------------ | -------- | --------------------------------- |
+| `since`      | string (date-time) | yes      | What viewers did since this time. |
+| `person_id`  | string             | no       |                                   |
+| `company_id` | string             | no       | Its links and its people's.       |
+| `limit`      | integer 1–500      | no       |                                   |
+
+### `list_end_responses` (read)
+
+End-screen answers, newest first, by asset_id, person_id or since a time: rating, main tool, features, anything else, next step, with the viewer's email and mobile from the form.
+
+| Input       | Type               | Required | Description                                                 |
+| ----------- | ------------------ | -------- | ----------------------------------------------------------- |
+| `asset_id`  | string             | no       | The asset's permanent ID, e.g. DEMO-001, TUT-003, DECK-002. |
+| `person_id` | string             | no       |                                                             |
+| `since`     | string (date-time) | no       |                                                             |
+| `limit`     | integer 1–500      | no       |                                                             |
+
+### `list_demo_leads` (read)
+
+Demo leads: people who filled in a share link's form with an email that matched no one. Default status new. possible_duplicate = same name as a person, other email (never merged by itself). mobile is E.164 when the form asked for it; never used to match anyone.
+
+| Input    | Type                                                | Required | Description  |
+| -------- | --------------------------------------------------- | -------- | ------------ |
+| `status` | `new` / `promoted` / `linked` / `dismissed` / `all` | no       | Default new. |
+| `limit`  | integer 1–200                                       | no       |              |
+
+### `promote_demo_lead` (write)
+
+Make a Demo lead a person (owned by the rep, source Demo form) at the company named: an existing company by that name is used, otherwise it's created. The form's mobile becomes the person's phone. Ask the rep before using a suggested company.
+
+| Input       | Type   | Required | Description                                  |
+| ----------- | ------ | -------- | -------------------------------------------- |
+| `lead_id`   | string | yes      |                                              |
+| `company`   | string | yes      | The company: an existing name, or a new one. |
+| `full_name` | string | no       |                                              |
+
+### `link_demo_lead` (write)
+
+Link a Demo lead to a person already in Sales Hub (their visits then count for them). The form's mobile fills the person's phone only if it is empty.
+
+| Input       | Type   | Required | Description |
+| ----------- | ------ | -------- | ----------- |
+| `lead_id`   | string | yes      |             |
+| `person_id` | string | yes      |             |
+
+### `dismiss_demo_lead` (write)
+
+Dismiss a Demo lead (spam, a test, not a prospect).
+
+| Input     | Type   | Required | Description |
+| --------- | ------ | -------- | ----------- |
+| `lead_id` | string | yes      |             |
+
 ## Screens
 
 - `/oauth/consent`: "Allow Claude to read and update your Sales Hub data", Allow / Deny.
@@ -597,10 +704,11 @@ Admin: change Settings → Content. Send only the fields to change.
 
 ## Change history
 
-| Date       | Version | Change                                                                                                                                                                                                                                                                                            |
-| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-03 | 2.18.0  | Feature doc written (D-067).                                                                                                                                                                                                                                                                      |
-| 2026-12-03 | 2.18.0  | Built: OAuth, 17 tools, Connected apps, Research panel; tool reference filled in.                                                                                                                                                                                                                 |
-| 2026-12-04 | 2.19.0  | Pipeline tools built and tested (D-068): complete_plan_step, nurture_until, set_plan_step, update_plan, list_drafts, delete_draft, set_outreach_target; log_activity does the plan step.                                                                                                          |
-| 2026-12-08 | 2.20.0  | 10 Content Library tools (F32, D-069): get_library_summary, list_assets, get_asset, upsert_asset, retire_asset, start/upload_chunk/finish asset upload, get/update_content_settings.                                                                                                              |
-| 2026-12-08 | 2.20.1  | The server reports the app's real version (it said 2.18.0 on Netlify, where npm_package_version isn't set), so Claude sees the update. If Claude still shows 23 tools: Customize → Connectors → Sales Hub → Disconnect, then Connect. Browser test checks the version and the content tool names. |
+| Date       | Version | Change                                                                                                                                                                                                                                                                                                                                 |
+| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-03 | 2.18.0  | Feature doc written (D-067).                                                                                                                                                                                                                                                                                                           |
+| 2026-12-03 | 2.18.0  | Built: OAuth, 17 tools, Connected apps, Research panel; tool reference filled in.                                                                                                                                                                                                                                                      |
+| 2026-12-04 | 2.19.0  | Pipeline tools built and tested (D-068): complete_plan_step, nurture_until, set_plan_step, update_plan, list_drafts, delete_draft, set_outreach_target; log_activity does the plan step.                                                                                                                                               |
+| 2026-12-08 | 2.20.0  | 10 Content Library tools (F32, D-069): get_library_summary, list_assets, get_asset, upsert_asset, retire_asset, start/upload_chunk/finish asset upload, get/update_content_settings.                                                                                                                                                   |
+| 2026-12-08 | 2.20.1  | The server reports the app's real version (it said 2.18.0 on Netlify, where npm_package_version isn't set), so Claude sees the update. If Claude still shows 23 tools: Customize → Connectors → Sales Hub → Disconnect, then Connect. Browser test checks the version and the content tool names.                                      |
+| 2026-12-11 | 2.23.0  | 3 insight tools (F32 phase 4, D-075): get_link_stats, list_content_activity, list_end_responses (with the mobile); get_today adds content_follow_ups, get_person adds content_shared, list_changes adds share_links and content_activity. The tool reference now also lists the 7 share link and Demo lead tools of v2.22.0. 43 tools. |

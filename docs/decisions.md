@@ -1700,7 +1700,8 @@ Owner's changes after the phase 3 QC (v2.22.2):
   it is the single place that writes a timeline entry and a bell alert, so "once per rule"
   holds under retries, repeated visits and several browsers (unique index; insert or nothing).
 - **Timeline entries are system entries** by the rep who made the link (the activity table
-  needs a user), direction "in", audited with no user, like Demo leads (D-072). They are not
+  needs a user), with no direction (events, like Content shared: never a reply, so the
+  conversation never says "their turn" and Replies waiting is unchanged), audited with no user, like Demo leads (D-072). They are not
   touches. Company and public links make an entry only once a form names a known person.
 - **Content follow-ups are computed, never stored.** My tasks reads them from visits each time;
   they live in their own section, outside `buildToday`'s plan rules, so a demo can never

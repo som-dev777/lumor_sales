@@ -573,7 +573,7 @@
 
   li {
     display: grid;
-    grid-template-columns: minmax(120px, 14rem) 1fr 5rem;
+    grid-template-columns: minmax(6rem, 12rem) 1fr auto;
     align-items: center;
     gap: var(--space-3);
   }

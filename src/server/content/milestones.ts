@@ -164,7 +164,8 @@ export async function recordMilestones(tx: DbOrTx, c: Context, h: Happened): Pro
           occurredAt: c.now,
           type,
           content,
-          direction: "in",
+          // No direction: an event, never a reply (a reply would say "their turn" and wait for you).
+          direction: null,
         })
         .returning({ id: activity.id });
       await tx

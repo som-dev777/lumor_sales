@@ -43,7 +43,10 @@ export function TodayList({ tasks: all, outreach, aiReady, today, content = [] }
   const count = (key: TaskTab) =>
     all.filter((t) => tabOf(t) === key).length + (key === "followups" ? content.length : 0);
   const [tab, setTab] = useState<TaskTab>(
-    () => TASK_TABS.find((t) => count(t.key) > 0)?.key ?? "new",
+    // Opens where the plan's tasks are, as before; content follow-ups alone open Follow-ups.
+    () =>
+      TASK_TABS.find((t) => all.some((x) => tabOf(x) === t.key))?.key ??
+      (content.length ? "followups" : "new"),
   );
   const tasks = all.filter((t) => tabOf(t) === tab);
   const [ranking, setRanking] = useState<{ order: Task[]; summary: string | null } | null>(null);

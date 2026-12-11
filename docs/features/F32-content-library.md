@@ -21,7 +21,7 @@ permanent IDs (`DEMO-001`) as its Project registry files (`demos.md`, `decks.md`
 | 1     | 2.20.0  | Library foundation: assets, versions, IDs, file storage, Library page, asset page, uploads, settings, DEMO-000, MCP tools | Done (QC ✓)         |
 | 2     | 2.21.0  | Public player and deck viewer (`/d/{token}`, `/k/{token}`), welcome, form, end screen, preview, recording mode            | Done (QC ✓ desktop) |
 | 3     | 2.22.0  | Share links and the Share panel, tracking, viewers and sessions, identity matching, Demo leads                            | Done (QC ✓)         |
-| 4     | 2.23.0  | Shares / Analytics / Responses tabs, "Content shared" cards, timeline entries, bell alerts, My tasks suggestions          | In progress         |
+| 4     | 2.23.0  | Shares / Analytics / Responses tabs, "Content shared" cards, timeline entries, bell alerts, My tasks suggestions          | Done (owner's QC)   |
 | 5     | 2.24.0  | YouTube playlists and videos, update requests, two-way sync with Claude                                                   | Not started         |
 | Later | —       | Move the existing **Sales resources** decks (AI Resources) into the Content Library, so decks live in one place           | After Phase 5       |
 
@@ -478,8 +478,8 @@ Written when the tracking endpoint stores an event, for visits that count and a 
 (the link's person, or the person a form's email matched). Once per link per person:
 **Content opened** (first open), **Content completed**, **Content form**, **Content
 downloaded**; each end-screen answer is one **Content response** ("Rated 4★ · Next: Book a
-call"). No entry per step. They are "in" entries by the rep who made the link, audited as
-system actions, and are not touches (D-072): they never clear a follow-up or move a plan.
+call"). No entry per step. They are events (no direction, so never a reply and never
+"their turn") by the rep who made the link, audited as system actions, and are not touches (D-072): they never clear a follow-up or move a plan.
 
 ### Bell alerts (PRD §8.5)
 
@@ -495,12 +495,12 @@ A separate section, **Content follow-ups**, on the Follow-ups tab, for links you
 Suggestions only: they are read from the visits each time My tasks loads and never written
 onto a person, a plan or a follow-up date; they don't count towards "one task per person".
 
-| Rule | Shown from | Priority |
-|---|---|---|
-| "{Name} chose Book a call on {Asset}" | the answer | high |
-| "{Name} completed {Asset}, rated {n}★: follow up" | the next day (IST) | normal |
-| "{Name} stopped at step {x} of {y} on {Asset}: follow up" | 24 h after the last visit, not finished | normal |
-| "{Name} opened {Asset} {n} times" | 3+ opens from 2+ viewers | normal |
+| Rule                                                      | Shown from                              | Priority |
+| --------------------------------------------------------- | --------------------------------------- | -------- |
+| "{Name} chose Book a call on {Asset}"                     | the answer                              | high     |
+| "{Name} completed {Asset}, rated {n}★: follow up"         | the next day (IST)                      | normal   |
+| "{Name} stopped at step {x} of {y} on {Asset}: follow up" | 24 h after the last visit, not finished | normal   |
+| "{Name} opened {Asset} {n} times"                         | 3+ opens from 2+ viewers                | normal   |
 
 One suggestion per link (the first rule that applies, in that order). It goes away after 7
 days, when anything that counts as a touch is logged for the person after the event, or when
@@ -552,12 +552,13 @@ you click **Done** (stored per rep in `content_suggestion_done`, audited).
 
 ## Change history
 
-| Date       | Version | Change                                                                                                                                                                                                                                                                                            |
-| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-08 | 2.20.0  | Feature doc written; PRD copied to docs/specs/content-library.md; owner's answers (D-069).                                                                                                                                                                                                        |
-| 2026-12-08 | 2.20.0  | Phase 1 built and tested: tables (0027), storage, IDs, uploads, manifest checks, Library and asset pages, Settings → Content, DEMO-000 test files, 10 MCP tools, browser exit check.                                                                                                              |
-| 2026-12-08 | 2.20.0  | Owner's QC of phase 1 passed.                                                                                                                                                                                                                                                                     |
-| 2026-12-08 | 2.21.0  | Phase 2 built and tested (D-070): `/d` and `/k` viewer pages, preview links, welcome/form/end screen/thank-you, Guided and Autoplay, phone layout, recording mode, deck viewer (pdf.js), client logo (0028), `e2e/v221-player.spec.ts`.                                                           |
-| 2026-12-11 | 2.22.0  | Phase 3 built and tested (D-072): share links with their own settings, Share panel (person, company, asset, People list), Content shared activity, Add to draft, plan step, tracking endpoint, Demo leads, 7 MCP tools, migration 0029 (activity/notification rebuilt), `e2e/v222-share.spec.ts`. |
-| 2026-12-11 | 2.22.1  | Owner's QC of phase 3 passed. Viewer pages get their own link-preview card, never the app's (D-073); `create_share_links` note matches the target.                                                                                                                                                |
-| 2026-12-11 | 2.22.2  | Mobile number on the viewer form (searchable country list, E.164, on form entries and Demo leads, copied to an empty phone; migration 0030); question 4 free text; Q4 options hidden in Settings (D-074).                                                                                         |
+| Date       | Version | Change                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-08 | 2.20.0  | Feature doc written; PRD copied to docs/specs/content-library.md; owner's answers (D-069).                                                                                                                                                                                                                                                                                                                                |
+| 2026-12-08 | 2.20.0  | Phase 1 built and tested: tables (0027), storage, IDs, uploads, manifest checks, Library and asset pages, Settings → Content, DEMO-000 test files, 10 MCP tools, browser exit check.                                                                                                                                                                                                                                      |
+| 2026-12-08 | 2.20.0  | Owner's QC of phase 1 passed.                                                                                                                                                                                                                                                                                                                                                                                             |
+| 2026-12-08 | 2.21.0  | Phase 2 built and tested (D-070): `/d` and `/k` viewer pages, preview links, welcome/form/end screen/thank-you, Guided and Autoplay, phone layout, recording mode, deck viewer (pdf.js), client logo (0028), `e2e/v221-player.spec.ts`.                                                                                                                                                                                   |
+| 2026-12-11 | 2.22.0  | Phase 3 built and tested (D-072): share links with their own settings, Share panel (person, company, asset, People list), Content shared activity, Add to draft, plan step, tracking endpoint, Demo leads, 7 MCP tools, migration 0029 (activity/notification rebuilt), `e2e/v222-share.spec.ts`.                                                                                                                         |
+| 2026-12-11 | 2.22.1  | Owner's QC of phase 3 passed. Viewer pages get their own link-preview card, never the app's (D-073); `create_share_links` note matches the target.                                                                                                                                                                                                                                                                        |
+| 2026-12-11 | 2.22.2  | Mobile number on the viewer form (searchable country list, E.164, on form entries and Demo leads, copied to an empty phone; migration 0030); question 4 free text; Q4 options hidden in Settings (D-074).                                                                                                                                                                                                                 |
+| 2026-12-11 | 2.23.0  | Phase 4 built and tested (D-075): Shares (identified, rating, Edit expiry), Analytics (funnel), Responses (mobile), Library numbers and activity row, Content shared cards, timeline entries as events, bell alerts once per rule, My tasks content follow-ups (never change plans), 3 MCP tools and get_today/get_person/list_changes, migration 0031, person delete keeps content history, `e2e/v223-insights.spec.ts`. |

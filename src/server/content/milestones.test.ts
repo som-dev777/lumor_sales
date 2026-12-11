@@ -13,6 +13,8 @@ import {
 } from "@/lib/db/schema";
 import { createTestDb, insertTestUser } from "@/lib/db/test-db";
 import type { Actor } from "@/lib/permissions";
+import { todayIst } from "@/lib/time";
+import { situationOf } from "@/server/conversation";
 import { deletePerson } from "@/server/leads/people";
 import { createShareLinks, type MadeLink } from "./share";
 import { readyAssets, sendTo, somePeople, useFolderStore } from "./share-fixtures";
@@ -70,7 +72,7 @@ describe("timeline entries and alerts", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       type: "Content opened",
-      direction: "in",
+      direction: null,
       userId: rep.id,
       companyId: people.acme.id,
       content: "Opened DEMO-000 Test demo",
@@ -200,6 +202,18 @@ describe("timeline entries and alerts", () => {
     ]);
     const [after] = await t.db.select().from(person).where(eq(person.id, people.priya.id));
     expect(after).toEqual(before);
+  });
+
+  it("entries are events, never replies: the conversation doesn't turn to 'their turn'", async () => {
+    const before = await situationOf(t.db, people.priya.id, todayIst());
+    await sendTo(t.db, link.token)(randomUUID(), [
+      { type: "open" },
+      { type: "complete" },
+      { type: "end_submit", data: { rating: 5, next: "call" } },
+    ]);
+    const after = await situationOf(t.db, people.priya.id, todayIst());
+    expect(after.kind).toBe(before.kind);
+    expect(after.kind).not.toBe("reply");
   });
 });
 

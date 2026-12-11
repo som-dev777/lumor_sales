@@ -117,6 +117,8 @@ Before v2.22.0 (share links, D-072; migration 0029 rebuilds `activity` and `noti
 `turso db create lumor-sales-backup-2026-12-11-pre-share --from-db lumor-sales`.
 Before v2.22.2 (mobile number, D-074; migration 0030 adds two columns) it was
 `turso db create lumor-sales-backup-2026-12-11-pre-mobile --from-db lumor-sales`.
+Before v2.23.0 (insights, D-075; migration 0031 adds two tables) it was
+`turso db create lumor-sales-backup-2026-12-11-pre-insights --from-db lumor-sales`.
 
 ## Content Library files (Netlify Blobs, F32)
 

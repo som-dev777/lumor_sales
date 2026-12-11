@@ -7,9 +7,26 @@ MINOR once per release (R1 = 1.0.0, R2 = 1.1.0…), PATCH for fixes.
 
 - Work in progress goes under `## [Unreleased]
 
-Next: the owner checks v2.22.2 (docs/qa-checklist.md 31.17–31.24) and approves Phase 4 of the Content Library (insights in the CRM).
+Next: the owner checks v2.23.0 (docs/qa-checklist.md section 32) and approves Phase 5 of the Content Library (YouTube, update requests and sync with Claude).
 
 ## [Unreleased]
+
+## [2.23.0] - 2026-12-11
+
+The Content Library, phase 4 of 5: insights in the CRM (F32, D-075).
+
+- **Asset page tabs:** Overview, **Shares**, **Analytics**, **Responses**, Versions.
+- **Shares:** each link with opens, viewers, **Identified** (the person, or the name typed on the form), furthest step, completed, **rating** and next step, time, last opened and status. **Edit expiry** sets or removes a link's last day (its maker or an Admin).
+- **Analytics:** links, opens, viewers, completion rate, average time per visit, the **step funnel** (viewers who reached each step, biggest drop marked; pages for decks, with downloads), mode, device, ratings, main tool, most useful features and next step.
+- **Responses:** every end-screen answer, newest first, with who, email, **mobile**, company, the answers and the link it came from.
+- **Content Library page:** each asset shows its links, opens, completion and average rating; an **activity row** for the last 7, 30 or 90 days (links created, opens, unique viewers, completions, average rating).
+- **Content shared** card on the person page (their links) and the company page (the company's links, its people's and its own assets').
+- **Timeline:** Content opened, Content completed, Content form, Content response ("Rated 4★ · Next: Book a call") and Content downloaded, once per link per person; no entry per step. They're events, not replies: they never clear a follow-up, move a plan or say "their turn".
+- **Bell:** first open, completed and deck download once per link; each end-screen answer; each new Demo lead. To the rep who made the link and the person's owner.
+- **My tasks → Follow-ups → Content follow-ups:** "{Name} chose Book a call on {Asset}" (high priority, at once), "{Name} completed {Asset}, rated 5★: follow up" (next day), "{Name} stopped at step 2 of 5…" (24 hours after the last visit), "{Name} opened {Asset} 4 times" (3+ opens by 2+ viewers). One per link; gone after 7 days, after you log a touch for them, or when you click **Done**. Suggestions only: plans, plan steps and follow-up dates never change.
+- **Claude:** `get_link_stats`, `list_content_activity`, `list_end_responses` (with the mobile); `get_today` adds content follow-ups, `get_person` adds content shared, `list_changes` adds share links and what viewers did (43 tools in all).
+- Deleting a person who had content links now works: their links are switched off and the history is kept without them.
+- Database: migration 0031 adds 2 tables (content milestones, Done on content follow-ups); nothing existing changes.
 
 ## [2.22.2] - 2026-12-11
 
