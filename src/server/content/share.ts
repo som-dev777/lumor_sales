@@ -571,6 +571,8 @@ const NO_STATS: LinkStats = {
 export async function listShareLinks(
   db: DbOrTx,
   filter: {
+    /** One link, by its id or token (get_link_stats). */
+    link?: string;
     assetId?: string;
     personId?: string;
     companyId?: string;
@@ -582,6 +584,9 @@ export async function listShareLinks(
   now = new Date(),
 ): Promise<ShareLinkView[]> {
   const where = [
+    filter.link
+      ? sql`(${contentShareLink.id} = ${filter.link} OR ${contentShareLink.token} = ${filter.link})`
+      : undefined,
     filter.assetId ? eq(contentShareLink.assetId, filter.assetId) : undefined,
     filter.personId ? eq(contentShareLink.personId, filter.personId) : undefined,
     filter.companyId ? eq(contentShareLink.companyId, filter.companyId) : undefined,

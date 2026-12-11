@@ -620,6 +620,24 @@ export const deactivateShareLinkInput = z.object({
   link: z.string().min(1).describe("The link's id or its 10-character token."),
 });
 
+export const getLinkStatsInput = z.object({
+  link: z.string().min(1).describe("The link's id or its 10-character token."),
+});
+
+export const listContentActivityInput = z.object({
+  since: z.iso.datetime({ offset: true }).describe("What viewers did since this time."),
+  person_id: z.string().optional(),
+  company_id: z.string().optional().describe("Its links and its people's."),
+  limit: z.number().int().min(1).max(500).optional(),
+});
+
+export const listEndResponsesInput = z.object({
+  asset_id: assetId.optional(),
+  person_id: z.string().optional(),
+  since: z.iso.datetime({ offset: true }).optional(),
+  limit: z.number().int().min(1).max(500).optional(),
+});
+
 export const listDemoLeadsInput = z.object({
   status: z
     .enum(["new", "promoted", "linked", "dismissed", "all"])

@@ -1,6 +1,7 @@
 // Share links (F32 phase 3, D-072): tokens, settings from the asset's defaults, Ready assets
 // only, one link per asset per target, the "Content shared" activity, Add to draft, the plan
 // step only when asked, switching off, and what a stored link opens.
+import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activity, auditLog, contentShareLink, deskEntry } from "@/lib/db/schema";
@@ -21,7 +22,7 @@ import {
   makeToken,
   shareableAssets,
 } from "./share";
-import { readyAssets, somePeople, useFolderStore } from "./share-fixtures";
+import { readyAssets, sendTo, somePeople, useFolderStore } from "./share-fixtures";
 import { viewerMetadata } from "@/lib/viewer-meta";
 import { readLinkPreview, viewerData, viewerMeta, type ViewerData } from "./viewer";
 
@@ -435,6 +436,68 @@ describe("Claude's tools", () => {
       .from(auditLog)
       .where(and(eq(auditLog.entityType, "Share link"), eq(auditLog.action, "Deactivated")));
     expect(audit.source).toBe("mcp");
+  });
+});
+
+describe("Claude's phase 4 tools (D-075)", () => {
+  it("get_link_stats, list_content_activity, list_end_responses (with mobile), get_person, get_today and list_changes", async () => {
+    const { priya } = await somePeople(env.t.db, rep.id);
+    const started = new Date(Date.now() - 1000).toISOString();
+    const made = await call(callers.rep, "create_share_links", {
+      asset_ids: ["DEMO-000"],
+      person_ids: [priya.id],
+    });
+    const [l] = made.body.links as { token: string; link_id: string }[];
+    await sendTo(env.t.db, l.token)(randomUUID(), [
+      { type: "open" },
+      {
+        type: "form_submit",
+        data: { name: "Priya R", email: "priya@acme.com", mobile: "+919876543210" },
+      },
+      ...Array.from({ length: 5 }, (_, index) => ({ type: "step_view", data: { index } })),
+      { type: "complete" },
+      { type: "end_submit", data: { rating: 5, next: "call" } },
+    ]);
+
+    const stats = await call(callers.rep, "get_link_stats", { link: l.token });
+    expect(stats.body).toMatchObject({
+      opens: 1,
+      viewers: 1,
+      completed: true,
+      rating: 5,
+      next_step: "call",
+      identified: ["Priya Raman"],
+    });
+    expect((stats.body.responses as { mobile: string }[])[0].mobile).toBe("+919876543210");
+    const unknown = await call(callers.rep, "get_link_stats", { link: "Zzzzzzzzzz" });
+    expect(unknown.isError).toBe(true);
+
+    const did = await call(callers.rep, "list_content_activity", { since: started });
+    expect((did.body.activity as { what: string }[]).map((a) => a.what)).toEqual(
+      expect.arrayContaining(["first_open", "form", "completed", "response"]),
+    );
+    const answers = await call(callers.rep, "list_end_responses", { asset_id: "DEMO-000" });
+    expect(answers.body.responses).toEqual([
+      expect.objectContaining({
+        person: "Priya Raman",
+        mobile: "+919876543210",
+        next_step: "Book a call",
+      }),
+    ]);
+
+    const person = await call(callers.rep, "get_person", { person_id: priya.id });
+    expect(person.body.content_shared).toEqual([
+      expect.objectContaining({ asset_id: "DEMO-000", opens: 1, completed: true, rating: 5 }),
+    ]);
+    const today = await call(callers.rep, "get_today");
+    expect(today.body.content_follow_ups).toEqual([
+      expect.objectContaining({ rule: "book_call", priority: "high", person_id: priya.id }),
+    ]);
+    const changes = await call(callers.rep, "list_changes", { since: started });
+    expect(changes.body.share_links).toEqual([
+      expect.objectContaining({ token: l.token, asset_id: "DEMO-000" }),
+    ]);
+    expect((changes.body.content_activity as unknown[]).length).toBeGreaterThanOrEqual(4);
   });
 });
 

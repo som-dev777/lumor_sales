@@ -2,13 +2,14 @@
 // responses, and the Library's numbers. Only visits that count: opened, not internal (PRD §7.3).
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import type { DbOrTx } from "@/lib/db/client";
-import type { ContentType, EndNextStep } from "@/lib/db/enums";
+import type { ContentMilestone, ContentType, EndNextStep } from "@/lib/db/enums";
 import {
   company,
   contentAsset,
   contentAssetVersion,
   contentEndResponse,
   contentFormSubmission,
+  contentMilestone,
   contentShareLink,
   contentViewEvent,
   contentViewSession,
@@ -232,7 +233,7 @@ export type ResponseRow = {
 
 export async function listResponses(
   db: DbOrTx,
-  filter: { assetId?: string; personId?: string; since?: Date; limit?: number },
+  filter: { assetId?: string; linkId?: string; personId?: string; since?: Date; limit?: number },
 ): Promise<ResponseRow[]> {
   const who = sql<
     string | null
@@ -240,6 +241,7 @@ export async function listResponses(
   const where = [
     eq(contentViewSession.isInternal, false),
     filter.assetId ? eq(contentShareLink.assetId, filter.assetId) : undefined,
+    filter.linkId ? eq(contentShareLink.id, filter.linkId) : undefined,
     filter.personId ? sql`${who} = ${filter.personId}` : undefined,
     filter.since ? gte(contentEndResponse.at, filter.since) : undefined,
   ].filter(Boolean);
@@ -418,4 +420,57 @@ export async function libraryActivity(db: DbOrTx, since: Date): Promise<LibraryA
     averageRating:
       r?.avg === null || r?.avg === undefined ? null : Math.round(Number(r.avg) * 10) / 10,
   };
+}
+
+// --- What viewers did (for Claude) ------------------------------------------------------------------
+
+export type ContentActivityRow = {
+  at: Date;
+  rule: ContentMilestone;
+  personId: string | null;
+  personName: string | null;
+  linkId: string;
+  linkToken: string;
+  assetCode: string;
+  assetTitle: string;
+  companyId: string | null;
+  createdById: string | null;
+};
+
+/**
+ * The milestones (D-075) since a time, oldest first: first open, completed, form, response,
+ * download, lead. Optionally for one person, or about one company (its links and its people).
+ */
+export async function listContentActivity(
+  db: DbOrTx,
+  filter: { since: Date; personId?: string; companyId?: string; limit?: number },
+): Promise<ContentActivityRow[]> {
+  const where = [
+    gte(contentMilestone.at, filter.since),
+    filter.personId ? eq(contentMilestone.personId, filter.personId) : undefined,
+    filter.companyId
+      ? sql`(${contentShareLink.companyId} = ${filter.companyId} OR ${person.companyId} = ${filter.companyId})`
+      : undefined,
+  ].filter(Boolean);
+  const rows = await db
+    .select({
+      at: contentMilestone.at,
+      rule: contentMilestone.rule,
+      personId: contentMilestone.personId,
+      personName: person.fullName,
+      linkId: contentShareLink.id,
+      linkToken: contentShareLink.token,
+      assetCode: contentAsset.code,
+      assetTitle: contentAsset.title,
+      companyId: sql<string | null>`coalesce(${person.companyId}, ${contentShareLink.companyId})`,
+      createdById: contentShareLink.createdBy,
+    })
+    .from(contentMilestone)
+    .innerJoin(contentShareLink, eq(contentShareLink.id, contentMilestone.linkId))
+    .innerJoin(contentAsset, eq(contentAsset.id, contentShareLink.assetId))
+    .leftJoin(person, eq(person.id, contentMilestone.personId))
+    .where(and(...where))
+    .orderBy(asc(contentMilestone.at))
+    .limit(Math.min(filter.limit ?? 100, 500));
+  return rows;
 }

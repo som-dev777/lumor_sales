@@ -14,6 +14,8 @@ import { createPersonTx, getPerson, listPeople, updatePerson } from "../../leads
 import { savePersonResearch } from "../../leads/research";
 import { planState, setNurture, touchHistory } from "../../plans/enrolment";
 import { nextFollowUpFor } from "../../today";
+import { NEXT_STEP_LABEL } from "../../content/milestones";
+import { listShareLinks } from "../../content/share";
 import { McpUserError, pageUrl, type McpCaller } from "../context";
 import { findByClientRef, stampClientRef } from "../idempotency";
 import type {
@@ -89,7 +91,7 @@ export async function getPersonTool(
   const p = await getPerson(db, input.person_id);
   if (!p) throw new McpUserError("That person doesn't exist.");
   const today = todayIst(now);
-  const [state, thread, desk, history] = await Promise.all([
+  const [state, thread, desk, history, shared] = await Promise.all([
     planState(db, p.id, today),
     threadOf(db, p.id),
     // Desk instructions and drafts are the rep's own (as on the Outreach Desk).
@@ -99,6 +101,8 @@ export async function getPersonTool(
       .where(and(eq(deskEntry.personId, p.id), eq(deskEntry.userId, caller.actor.id)))
       .orderBy(asc(deskEntry.createdAt)),
     touchHistory(db, p.id),
+    // Content shared (F32 phase 4, D-075).
+    listShareLinks(db, { personId: p.id, limit: 50 }),
   ]);
   const next = await nextFollowUpFor(db, p, state);
   const touches = history.filter((h) => TOUCH_KINDS.has(h.kind));
@@ -169,6 +173,24 @@ export async function getPersonTool(
       ? { what: next.what, due: next.date, source: next.source, overdue: next.date < today }
       : null,
     thread: items,
+    content_shared: shared.map((l) => ({
+      link_id: l.id,
+      token: l.token,
+      url: l.url,
+      asset_id: l.assetCode,
+      title: l.assetTitle,
+      shared_at: l.createdAt.toISOString(),
+      shared_by: l.createdByName,
+      active: l.isActive && !l.expired,
+      opens: l.stats.opens,
+      viewers: l.stats.viewers,
+      furthest_step: l.stats.maxStep,
+      steps: l.stats.stepCount,
+      completed: l.stats.completed,
+      rating: l.stats.rating,
+      next_step: l.stats.nextStep ? NEXT_STEP_LABEL[l.stats.nextStep] : null,
+      last_opened_at: l.stats.lastOpenedAt?.toISOString() ?? null,
+    })),
     link: pageUrl(`/people/${p.id}`),
     updated_at: p.updatedAt.toISOString(),
   };

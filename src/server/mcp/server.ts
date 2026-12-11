@@ -45,6 +45,9 @@ import {
   linkDemoLeadTool,
   listDemoLeadsTool,
   listShareLinksTool,
+  getLinkStatsTool,
+  listContentActivityTool,
+  listEndResponsesTool,
   promoteDemoLeadTool,
 } from "./tools/share";
 import { getTodayTool, listChangesTool } from "./tools/today";
@@ -73,21 +76,21 @@ export const TOOLS = {
   }),
   get_person: tool({
     description:
-      "One person in full: details, stage, research, brief, plan, touches, the next step and when it's due, and the whole thread (messages, replies, notes, drafts), oldest first.",
+      "One person in full: details, stage, research, brief, plan, touches, the next step and when it's due, the whole thread (messages, replies, notes, drafts), oldest first, and content_shared (their share links with opens, furthest step, rating).",
     input: S.getPersonInput,
     readOnly: true,
     run: (db, c, i) => getPersonTool(db, c, i),
   }),
   get_today: tool({
     description:
-      "Your My tasks list for today, as on the Sales Hub home screen: who is due, replies waiting, meetings, backlog, and today's outreach target.",
+      "Your My tasks list for today, as on the Sales Hub home screen: who is due, replies waiting, meetings, backlog, today's outreach target, and content_follow_ups (suggestions from what people did with your share links; they never change plans).",
     input: S.getTodayInput,
     readOnly: true,
     run: (db, c) => getTodayTool(db, c),
   }),
   list_changes: tool({
     description:
-      "Everything changed since a time: people, companies, activities, your drafts, and deletions. Call again with next_since while more is true.",
+      "Everything changed since a time: people, companies, activities, your drafts, deletions, share links, and content_activity (what viewers did). Call again with next_since while more is true.",
     input: S.listChangesInput,
     readOnly: true,
     run: (db, c, i) => listChangesTool(db, c, i),
@@ -304,6 +307,27 @@ export const TOOLS = {
     input: S.deactivateShareLinkInput,
     readOnly: false,
     run: (db, c, i) => deactivateShareLinkTool(db, c, i),
+  }),
+  get_link_stats: tool({
+    description:
+      "One share link (by link_id or token) in full: opens, viewers, identified (who they turned out to be), furthest step, completed, latest rating and next step, and every end-screen answer with the mobile.",
+    input: S.getLinkStatsInput,
+    readOnly: true,
+    run: (db, c, i) => getLinkStatsTool(db, c, i),
+  }),
+  list_content_activity: tool({
+    description:
+      "What viewers did with share links since a time, oldest first: first open, completed, form, end-screen answer, deck download, new Demo lead (once each; no per-step entries). Optionally for a person_id or a company_id.",
+    input: S.listContentActivityInput,
+    readOnly: true,
+    run: (db, c, i) => listContentActivityTool(db, c, i),
+  }),
+  list_end_responses: tool({
+    description:
+      "End-screen answers, newest first, by asset_id, person_id or since a time: rating, main tool, features, anything else, next step, with the viewer's email and mobile from the form.",
+    input: S.listEndResponsesInput,
+    readOnly: true,
+    run: (db, c, i) => listEndResponsesTool(db, c, i),
   }),
   list_demo_leads: tool({
     description:
