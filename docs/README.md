@@ -3,7 +3,7 @@
 Lumor Sales Hub is the internal web app where Lumor's sales team manages LinkedIn
 prospecting, from finding a lead in Sales Navigator to a paying customer.
 
-**Current version:** 2.21.0 (released 8 Dec 2026: Content Library phase 2: the player, deck viewer and preview links, F32, D-070; before that 2.20.1, the connector's version fix, and 2.20.0: Content Library phase 1: tutorials, demos and decks with permanent IDs and uploads, F32, D-069). See [qa-checklist.md](qa-checklist.md) and [deploy.md](deploy.md).
+**Current version:** 2.22.0 (released 11 Dec 2026: Content Library phase 3: tracked share links, who viewed and Demo leads, F32, D-072; before that 2.21.0, Content Library phase 2: the player, deck viewer and preview links, F32, D-070; before that 2.20.1, the connector's version fix, and 2.20.0: Content Library phase 1: tutorials, demos and decks with permanent IDs and uploads, F32, D-069). See [qa-checklist.md](qa-checklist.md) and [deploy.md](deploy.md).
 
 ## Documents
 
@@ -57,7 +57,7 @@ prospecting, from finding a lead in Sales Navigator to a paying customer.
 | F29 | [Voice typing](features/F29-voice-typing.md)                         | P1       | 2.9.0   | Done (2.9.0)     |
 | F30 | [Outreach sprints](features/F30-outreach-sprints.md)                 | P1       | 2.17.0  | Done (2.17.0)    |
 | F31 | [MCP connector](features/F31-mcp-connector.md)                       | P1       | 2.18.0  | Done (2.20.0)    |
-| F32 | [Content Library](features/F32-content-library.md)                   | P1       | 2.20.0  | Phase 2 (2.21.0) |
+| F32 | [Content Library](features/F32-content-library.md)                   | P1       | 2.20.0  | Phase 3 (2.22.0) |
 
 ## Connect Claude
 
@@ -98,6 +98,7 @@ Revoke any time in **Settings → Connected apps**. Details and every tool:
 | MCP pipeline tools     | 2.19.0  | F31, F17, F08                               | Released 2026-12-04 |
 | Content Library 1      | 2.20.0  | F32, F31                                    | Released 2026-12-08 |
 | Content Library 2      | 2.21.0  | F32                                         | Released 2026-12-08 |
+| Content Library 3      | 2.22.0  | F32                                         | Released 2026-12-11 |
 
 ## Running the app locally
 

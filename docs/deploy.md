@@ -113,6 +113,8 @@ Before v2.20.0 (Content Library, D-069) it was
 `turso db create lumor-sales-backup-2026-12-08-pre-content --from-db lumor-sales`.
 Before v2.21.0 (player, D-070; migration 0028 adds `company.logo_path`) it was
 `turso db create lumor-sales-backup-2026-12-08-pre-player --from-db lumor-sales`.
+Before v2.22.0 (share links, D-072; migration 0029 rebuilds `activity` and `notification`) it was
+`turso db create lumor-sales-backup-2026-12-11-pre-share --from-db lumor-sales`.
 
 ## Content Library files (Netlify Blobs, F32)
 

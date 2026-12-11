@@ -134,7 +134,7 @@ test("exit check: Claude connects, reads and writes as the user, and Revoke cuts
   });
   expect(init.json.result.serverInfo.version).toBe(packageJson.version);
   const list = await rpc(request, access_token, "tools/list");
-  expect(list.json.result.tools).toHaveLength(33);
+  expect(list.json.result.tools).toHaveLength(40);
   const names = (list.json.result.tools as { name: string }[]).map((t) => t.name);
   for (const name of [
     "get_library_summary",
@@ -147,6 +147,13 @@ test("exit check: Claude connects, reads and writes as the user, and Revoke cuts
     "finish_asset_upload",
     "get_content_settings",
     "update_content_settings",
+    "create_share_links",
+    "list_share_links",
+    "deactivate_share_link",
+    "list_demo_leads",
+    "promote_demo_lead",
+    "link_demo_lead",
+    "dismiss_demo_lead",
   ]) {
     expect(names).toContain(name);
   }

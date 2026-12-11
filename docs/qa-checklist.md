@@ -793,6 +793,44 @@ On the live site. Use DEMO-000 and the sample deck from section 29 (or upload th
 - [ ] 30.15 Change one letter of a preview link → "This link is no longer active…".
 - [ ] 30.16 As a User (not Admin): Preview works; no Client logo buttons.
 
+## 31. Content Library, phase 3: share links and tracking (v2.22.0)
+
+On the live site, with a Ready demo (DEMO-000 from section 29). Use a phone or a private window for
+"the viewer": being signed in to Sales Hub makes a visit internal (not counted).
+
+- [ ] 31.1 Open a person → **Share**. The panel lists Ready items under Tutorials / Demos / Decks
+      (retired ones are missing). Tick the demo, leave the settings → **Create links**. You see the
+      link with **Copy**, **Preview** and **Add to draft**, and "1 link made.".
+- [ ] 31.2 Close the panel: the person's conversation shows "Content shared: DEMO-000 …" with the
+      link. My tasks for that person is unchanged (sharing isn't outreach).
+- [ ] 31.3 **Add to draft** → AI assistant drafts have a new draft with the link.
+- [ ] 31.4 Open the link in a **private window** (or on your phone). Wait a few seconds, click
+      through a few steps. On the asset page → **Share links** tab: Opens 1, Viewers 1, the
+      furthest step.
+- [ ] 31.5 Open the same link in your normal (signed-in) browser, and click **Preview**: the
+      numbers don't change.
+- [ ] 31.6 Paste the link in a LinkedIn message to yourself (don't send to a prospect) so LinkedIn
+      shows its preview: the numbers don't change.
+- [ ] 31.7 Share again with **Link settings**: Mode Autoplay, Set the form → Email required, a last
+      day of tomorrow, a note. Open it privately: it plays in Autoplay and asks for the email.
+- [ ] 31.8 Fill the form with that person's own email → the session is matched to them (no Demo
+      lead). Fill it on another link with a new email → **Content Library → Demo leads** shows it.
+      Use the name of someone who exists with a different email → "Possible duplicate".
+- [ ] 31.9 On a Demo lead: **Promote** → a new person appears in People. On another: **Link** →
+      choose a person. **Dismiss** → it moves to the Dismissed tab.
+- [ ] 31.10 Company page → **Share** → for the company: the link's welcome says "Welcome, {Company}
+      team.".
+- [ ] 31.11 People list → tick 2–3 people → **Share content** → one link each.
+- [ ] 31.12 Person on a plan: Share with **Mark current plan step as done** → the plan moves one step.
+- [ ] 31.13 Share links tab → **Switch off** a link → opening it says "This link is no longer
+      active…".
+- [ ] 31.14 Retire an asset that has a link: the old link still plays; the asset isn't in the Share
+      panel any more.
+- [ ] 31.15 Ask Claude: "Make a share link for DEMO-000 for {person}" and "Who opened my links this
+      week?" → it uses the new tools.
+- [ ] 31.16 Everything from before still works: My tasks, People, Companies, the conversation, the
+      bell, reports (the activity and notification tables were rebuilt).
+
 ---
 
 ## Before the team starts (only you can do these)

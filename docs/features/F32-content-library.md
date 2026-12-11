@@ -20,7 +20,7 @@ permanent IDs (`DEMO-001`) as its Project registry files (`demos.md`, `decks.md`
 | ----- | ------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | 1     | 2.20.0  | Library foundation: assets, versions, IDs, file storage, Library page, asset page, uploads, settings, DEMO-000, MCP tools | Done (QC ✓)         |
 | 2     | 2.21.0  | Public player and deck viewer (`/d/{token}`, `/k/{token}`), welcome, form, end screen, preview, recording mode            | Done (QC ✓ desktop) |
-| 3     | 2.22.0  | Share links and the Share panel, tracking, viewers and sessions, identity matching, Demo leads                            | In progress         |
+| 3     | 2.22.0  | Share links and the Share panel, tracking, viewers and sessions, identity matching, Demo leads                            | Done (awaiting QC)  |
 | 4     | 2.23.0  | Shares / Analytics / Responses tabs, "Content shared" cards, timeline entries, bell alerts, My tasks suggestions          | Not started         |
 | 5     | 2.24.0  | YouTube playlists and videos, update requests, two-way sync with Claude                                                   | Not started         |
 | Later | —       | Move the existing **Sales resources** decks (AI Resources) into the Content Library, so decks live in one place           | After Phase 5       |
@@ -407,12 +407,12 @@ everything they need.
   30 minutes, heartbeats, furthest step and completed, internal visits stored but not counted,
   switched-off and expired links refused, size and rate limits, identity matching (email →
   person, unknown → lead, name only → possible duplicate, never merged), lead actions.
-- `src/server/mcp/content-share.test.ts`: each new MCP tool.
-- `e2e/v222-share.spec.ts` (exit check): a rep shares DEMO-000 with a person from the person page
+- The 7 new MCP tools are tested in `share.test.ts` too (works, refused, bad input).
+- `e2e/v222-share.spec.ts` (exit check): a rep shares a demo with a person from the person page
   and copies the link; a signed-out browser opens it → counted; the rep's own signed-in visit and
-  Preview → not counted; a second browser → two viewers; a bot user agent → not counted; the form
-  with a person's email → attached; an unknown email → a Demo lead; a name-only match → marked
-  possible duplicate; Promote makes the person.
+  Preview → not counted; LinkedInBot → not counted; a second browser → two viewers; an unknown
+  email → a Demo lead, a name-only match → marked possible duplicate; Promote makes the person;
+  a switched-off link says so.
 
 ## Data (migration 0027, new tables only)
 
@@ -434,9 +434,10 @@ everything they need.
 
 ## Change history
 
-| Date       | Version | Change                                                                                                                                                                                                                                  |
-| ---------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-08 | 2.20.0  | Feature doc written; PRD copied to docs/specs/content-library.md; owner's answers (D-069).                                                                                                                                              |
-| 2026-12-08 | 2.20.0  | Phase 1 built and tested: tables (0027), storage, IDs, uploads, manifest checks, Library and asset pages, Settings → Content, DEMO-000 test files, 10 MCP tools, browser exit check.                                                    |
-| 2026-12-08 | 2.20.0  | Owner's QC of phase 1 passed.                                                                                                                                                                                                           |
-| 2026-12-08 | 2.21.0  | Phase 2 built and tested (D-070): `/d` and `/k` viewer pages, preview links, welcome/form/end screen/thank-you, Guided and Autoplay, phone layout, recording mode, deck viewer (pdf.js), client logo (0028), `e2e/v221-player.spec.ts`. |
+| Date       | Version | Change                                                                                                                                                                                                                                                                                            |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-08 | 2.20.0  | Feature doc written; PRD copied to docs/specs/content-library.md; owner's answers (D-069).                                                                                                                                                                                                        |
+| 2026-12-08 | 2.20.0  | Phase 1 built and tested: tables (0027), storage, IDs, uploads, manifest checks, Library and asset pages, Settings → Content, DEMO-000 test files, 10 MCP tools, browser exit check.                                                                                                              |
+| 2026-12-08 | 2.20.0  | Owner's QC of phase 1 passed.                                                                                                                                                                                                                                                                     |
+| 2026-12-08 | 2.21.0  | Phase 2 built and tested (D-070): `/d` and `/k` viewer pages, preview links, welcome/form/end screen/thank-you, Guided and Autoplay, phone layout, recording mode, deck viewer (pdf.js), client logo (0028), `e2e/v221-player.spec.ts`.                                                           |
+| 2026-12-11 | 2.22.0  | Phase 3 built and tested (D-072): share links with their own settings, Share panel (person, company, asset, People list), Content shared activity, Add to draft, plan step, tracking endpoint, Demo leads, 7 MCP tools, migration 0029 (activity/notification rebuilt), `e2e/v222-share.spec.ts`. |

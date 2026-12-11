@@ -7,18 +7,26 @@ MINOR once per release (R1 = 1.0.0, R2 = 1.1.0…), PATCH for fixes.
 
 - Work in progress goes under `## [Unreleased]
 
-Next: the owner checks v2.21.0 (docs/qa-checklist.md section 30) and approves Phase 3 of the Content Library (share links and tracking).
+Next: the owner checks v2.22.0 (docs/qa-checklist.md section 31) and approves Phase 4 of the Content Library (insights in the CRM).
 
 ## [Unreleased]
 
-### Fixed
+## [2.22.0] - 2026-12-11
 
-- Browser tests (D-071): every page opened in a test now waits until it is ready to be clicked, so a
-  click is never lost on a busy laptop (the intermittent "add lead" and "calendar booking"
-  timeouts). Each test file closes its windows when it ends (about 50 used to stay open, all
-  checking for tasks and notifications every minute). The calendar month check looks only at
-  what is on screen. Waits allow 20 seconds and a test 90 seconds, for a laptop that stalls
-  while it swaps memory; a healthy run is no slower (about 4 minutes).
+The Content Library, phase 3 of 5: tracked share links, who viewed, and Demo leads (F32, D-072).
+
+- **Share** on a person, a company and an asset page, and **Share content** for up to 50 people picked on the People list. Pick one or more Ready tutorials, demos or decks; each person gets their own link like `/d/fdJrVAkONr`.
+- **Each link has its own settings:** Guided or Autoplay, the form (Name, Email, Company each off, optional or required), the last day it works, keep showing today's version, and an internal note.
+- After sharing: **Copy**, **Preview** (never counted) and **Add to draft** (a new draft in the AI assistant with the link in it). Optionally **Mark current plan step as done**.
+- Each share shows as **Content shared** in the person's conversation. It doesn't count as outreach and doesn't clear a follow-up.
+- **Tracking:** an open counts after 2 seconds on screen; a new session after 30 minutes away; time on screen, furthest step, completed, device and mode. Link previewers (LinkedIn, Slack, WhatsApp…), your team's own visits and previews are never counted.
+- **Share links** tab on an asset: every link with opens, viewers, furthest step, completed; **Switch off** a link ("This link is no longer active…").
+- **Who filled in the form:** a known email is matched to that person; an unknown one becomes a **Demo lead** (Content Library → Demo leads), marked "possible duplicate" when the name matches someone. **Promote** (makes the person), **Link** (to someone who exists) or **Dismiss**. Never merged on its own.
+- Retired assets keep their links working but can't be shared again.
+- **Claude:** `create_share_links`, `list_share_links`, `deactivate_share_link`, `list_demo_leads`, `promote_demo_lead`, `link_demo_lead`, `dismiss_demo_lead` (40 tools in all).
+- Database: migration 0029 adds 8 tables and rebuilds the activity and notification tables for the new kinds (every row copied; counts checked before and after).
+
+- Browser tests are reliable again (D-071): each page waits until it can be clicked, each test file closes its windows, longer waits for a busy laptop; the full run takes 2–4 minutes.
 
 ## [2.21.0] - 2026-12-08
 
