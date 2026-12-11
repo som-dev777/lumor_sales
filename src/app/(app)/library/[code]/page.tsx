@@ -16,6 +16,8 @@ import {
   TYPE_LABEL,
 } from "@/components/content/labels";
 import { PreviewButton } from "@/components/content/PreviewButton";
+import { ShareButton } from "@/components/content/ShareButton";
+import { ShareLinksTable } from "@/components/content/ShareLinksTable";
 import { RetireButton } from "@/components/content/RetireButton";
 import { UploadVersionButton } from "@/components/content/UploadVersionButton";
 import { formatBytes } from "@/components/ai-resources/labels";
@@ -28,6 +30,7 @@ import { requireUser } from "@/lib/session";
 import { formatIst } from "@/lib/time";
 import { baseCandidates, companyChoices, getAsset } from "@/server/content/assets";
 import { getContentSettings } from "@/server/content/settings";
+import { listShareLinks } from "@/server/content/share";
 
 export const metadata: Metadata = { title: "Asset" };
 
@@ -41,6 +44,7 @@ export default function AssetPage({ params, searchParams }: PageProps<"/library/
 
 const TABS = [
   { key: "overview", label: "Overview" },
+  { key: "links", label: "Share links" },
   { key: "versions", label: "Versions" },
 ] as const;
 
@@ -51,7 +55,7 @@ async function Asset({
   const viewer = await requireUser();
   const { code } = await params;
   const sp = await searchParams;
-  const tab = sp.tab === "versions" ? "versions" : "overview";
+  const tab = sp.tab === "versions" ? "versions" : sp.tab === "links" ? "links" : "overview";
   if (!/^[A-Za-z]{3,4}-\d{3,6}$/.test(code)) notFound();
   const db = getDb();
   const got = await getAsset(db, viewer, decodeURIComponent(code));
@@ -59,8 +63,9 @@ async function Asset({
   const { asset: a, versions, current, outline } = got;
   const canManage = can(viewer, "content.manage");
   const canShare = can(viewer, "content.share");
-  const [settings, companies, ...bases] = await Promise.all([
+  const [settings, links, companies, ...bases] = await Promise.all([
     getContentSettings(db, viewer),
+    listShareLinks(db, { assetId: a.id, limit: 500 }),
     canManage ? companyChoices(db) : Promise.resolve([]),
     ...CONTENT_TYPES.map((t) => (canManage ? baseCandidates(db, t) : Promise.resolve([]))),
   ]);
@@ -99,6 +104,12 @@ async function Asset({
           </div>
           {(canManage || (canShare && current)) && (
             <div className={styles.actions}>
+              {canShare && current && a.status === "ready" && (
+                <ShareButton
+                  variant="primary"
+                  share={{ kind: "asset", assetId: a.id, code: a.code, type: a.type }}
+                />
+              )}
               {canShare && current && (
                 <PreviewButton
                   code={a.code}
@@ -151,11 +162,14 @@ async function Asset({
           >
             {t.label}
             {t.key === "versions" ? ` (${versions.length})` : ""}
+            {t.key === "links" ? ` (${links.length})` : ""}
           </Link>
         ))}
       </nav>
 
-      {tab === "overview" ? (
+      {tab === "links" ? (
+        <ShareLinksTable links={links} viewer={viewer} isDeck={isDeck} />
+      ) : tab === "overview" ? (
         <section className={`${styles.card} ${styles.overview}`} aria-label="Overview">
           <div>
             <dl className={styles.details}>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PlayCircle } from "lucide-react";
+import { PlayCircle, UserPlus } from "lucide-react";
 import { Suspense } from "react";
 import { AssetDialogButton } from "@/components/content/AssetDialogButton";
 import styles from "@/components/content/content.module.scss";
@@ -30,6 +30,7 @@ import {
   type AssetFilters,
   type AssetView,
 } from "@/server/content/assets";
+import { countNewDemoLeads } from "@/server/content/leads";
 
 export const metadata: Metadata = { title: "Content Library" };
 
@@ -81,8 +82,9 @@ async function Library({ searchParams }: Pick<PageProps<"/library">, "searchPara
   const sort = SORTS.some((s) => s.value === one(p.sort)) ? one(p.sort)! : "code";
   const canManage = can(viewer, "content.manage");
 
-  const [summary, assets, companies, tags, ...bases] = await Promise.all([
+  const [summary, newLeads, assets, companies, tags, ...bases] = await Promise.all([
     librarySummary(db, viewer),
+    countNewDemoLeads(db),
     type ? listAssets(db, viewer, filters) : Promise.resolve([] as AssetView[]),
     companyChoices(db),
     allTags(db),
@@ -138,6 +140,9 @@ async function Library({ searchParams }: Pick<PageProps<"/library">, "searchPara
             </Link>
           ))}
         </nav>
+        <Link href="/library/leads" className={styles.textLink}>
+          <UserPlus size={16} aria-hidden /> Demo leads{newLeads ? ` (${newLeads} new)` : ""}
+        </Link>
         {canManage && type && (
           <AssetDialogButton
             mode="create"

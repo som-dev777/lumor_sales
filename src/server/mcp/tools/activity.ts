@@ -4,6 +4,7 @@
 import { and, desc, eq, notInArray } from "drizzle-orm";
 import type { z } from "zod";
 import type { Db, DbOrTx } from "@/lib/db/client";
+import { NOT_A_TOUCH } from "@/lib/db/enums";
 import { activity, deskEntry } from "@/lib/db/schema";
 import type { Actor } from "@/lib/permissions";
 import { todayIst, toIstDate } from "@/lib/time";
@@ -79,12 +80,7 @@ async function latestTouch(tx: DbOrTx, personId: string) {
   const [row] = await tx
     .select()
     .from(activity)
-    .where(
-      and(
-        eq(activity.personId, personId),
-        notInArray(activity.type, ["Plan change", "Stage change"]),
-      ),
-    )
+    .where(and(eq(activity.personId, personId), notInArray(activity.type, [...NOT_A_TOUCH])))
     .orderBy(desc(activity.createdAt))
     .limit(1);
   return row ?? null;

@@ -316,8 +316,7 @@ export async function updatePersonTool(
     await updatePerson(db, caller.actor, p.id, data);
     changed.push(
       ...Object.keys(input).filter(
-        (k) =>
-          k !== "person_id" && k !== "current_tool" && k !== "brief" && k !== "nurture_until",
+        (k) => k !== "person_id" && k !== "current_tool" && k !== "brief" && k !== "nurture_until",
       ),
     );
   }

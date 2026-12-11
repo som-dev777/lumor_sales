@@ -8,6 +8,7 @@ import { ChangeHistory } from "@/components/audit/ChangeHistory";
 import { AiPanel } from "@/components/ai/AiPanel";
 import { PlanPanel } from "@/components/plans/PlanPanel";
 import { Conversation, type ThreadView } from "@/components/conversation/Conversation";
+import { ShareButton } from "@/components/content/ShareButton";
 import { DeletePersonButton } from "@/components/leads/DeletePersonButton";
 import { DoneCheckingButton } from "@/components/leads/DoneCheckingButton";
 import { MarkCustomerButton } from "@/components/leads/MarkCustomerButton";
@@ -253,6 +254,15 @@ async function Person({ params }: Pick<PageProps<"/people/[id]">, "params">) {
               }}
             />
           ) : null}
+          {can(viewer, "content.share") && (
+            <ShareButton
+              share={{
+                kind: "people",
+                people: [{ id: p.id, name: p.fullName }],
+                companyId: p.companyId,
+              }}
+            />
+          )}
           {can(viewer, "lead.delete") && <DeletePersonButton personId={p.id} name={p.fullName} />}
           {!mayEdit && (
             <p className={styles.claimed}>

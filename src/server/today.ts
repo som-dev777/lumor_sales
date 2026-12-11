@@ -15,7 +15,7 @@ import {
   planStep,
   user,
 } from "@/lib/db/schema";
-import type { Channel } from "@/lib/db/enums";
+import { NOT_A_TOUCH, type Channel } from "@/lib/db/enums";
 import { assertCan, type Actor } from "@/lib/permissions";
 import { addDaysIst, formatIst, formatIstDate, istDayRange, toIstDate, todayIst } from "@/lib/time";
 import { ORIGIN_LABEL, SECTIONS, type SectionKey } from "@/lib/today-sections";
@@ -487,7 +487,7 @@ async function latestActivity(db: DbOrTx, ids: string[]) {
       .where(
         and(
           inArray(activity.personId, ids.slice(i, i + 400)),
-          notInArray(activity.type, ["Plan change", "Stage change"]),
+          notInArray(activity.type, [...NOT_A_TOUCH]),
         ),
       )
       .orderBy(desc(activity.occurredAt));
@@ -713,7 +713,11 @@ export async function loggedOn(db: DbOrTx, viewer: Actor, day: string): Promise<
     .where(
       and(
         eq(activity.userId, viewer.id),
-        notInArray(activity.type, ["Plan change", "Stage change"]),
+        // What the rep did: their shares show, what viewers did doesn't (D-072).
+        notInArray(
+          activity.type,
+          NOT_A_TOUCH.filter((t) => t !== "Content shared"),
+        ),
         gte(activity.occurredAt, start),
         lt(activity.occurredAt, end),
       ),

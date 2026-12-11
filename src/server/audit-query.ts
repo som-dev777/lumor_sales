@@ -153,7 +153,11 @@ export async function auditFilterOptions(db: DbOrTx) {
 }
 
 /** Who made a change, e.g. "Asha" or "Asha via Claude" for changes through the MCP connector (F31). */
-export function auditWho(e: { userName: string | null; source: string; clientName: string | null }) {
+export function auditWho(e: {
+  userName: string | null;
+  source: string;
+  clientName: string | null;
+}) {
   const name = e.userName ?? "System";
   return e.source === "mcp" ? `${name} via ${e.clientName ?? "Claude"}` : name;
 }

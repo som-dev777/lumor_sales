@@ -38,6 +38,15 @@ import {
   updatePersonTool,
 } from "./tools/people";
 import { applyPlanTool, createPlanTool, listPlansTool } from "./tools/plans";
+import {
+  createShareLinksTool,
+  deactivateShareLinkTool,
+  dismissDemoLeadTool,
+  linkDemoLeadTool,
+  listDemoLeadsTool,
+  listShareLinksTool,
+  promoteDemoLeadTool,
+} from "./tools/share";
 import { getTodayTool, listChangesTool } from "./tools/today";
 
 export const MCP_SERVER_NAME = "lumor-sales-hub";
@@ -274,6 +283,54 @@ export const TOOLS = {
     input: S.updateContentSettingsInput,
     readOnly: false,
     run: (db, c, i) => updateContentSettingsTool(db, c, i),
+  }),
+  create_share_links: tool({
+    description:
+      "Share Content Library assets: one tracked link per asset per target. Give exactly one of person_ids (each person's company is filled in), company_id, or public: true. Optional mode, form_config, expires_on, pin_version, note. Logs a Content shared entry on each person. mark_plan_step_done completes each person's current plan step: only when the rep asks. Returns url and preview_url (a preview never counts as a view).",
+    input: S.createShareLinksInput,
+    readOnly: false,
+    run: (db, c, i) => createShareLinksTool(db, c, i),
+  }),
+  list_share_links: tool({
+    description:
+      "Share links by asset_id, person_id, company_id or since a time, newest first, with opens, viewers, furthest step, completed, active time and last opened (visits by reps and previews never count).",
+    input: S.listShareLinksInput,
+    readOnly: true,
+    run: (db, c, i) => listShareLinksTool(db, c, i),
+  }),
+  deactivate_share_link: tool({
+    description:
+      "Switch off a share link (by link_id or token): it then shows “This link is no longer active.” Its maker or an Admin.",
+    input: S.deactivateShareLinkInput,
+    readOnly: false,
+    run: (db, c, i) => deactivateShareLinkTool(db, c, i),
+  }),
+  list_demo_leads: tool({
+    description:
+      "Demo leads: people who filled in a share link's form with an email that matched no one. Default status new. possible_duplicate = same name as a person, other email (never merged by itself).",
+    input: S.listDemoLeadsInput,
+    readOnly: true,
+    run: (db, c, i) => listDemoLeadsTool(db, c, i),
+  }),
+  promote_demo_lead: tool({
+    description:
+      "Make a Demo lead a person (owned by the rep, source Demo form) at the company named: an existing company by that name is used, otherwise it's created. Ask the rep before using a suggested company.",
+    input: S.promoteDemoLeadInput,
+    readOnly: false,
+    run: (db, c, i) => promoteDemoLeadTool(db, c, i),
+  }),
+  link_demo_lead: tool({
+    description:
+      "Link a Demo lead to a person already in Sales Hub (their visits then count for them).",
+    input: S.linkDemoLeadInput,
+    readOnly: false,
+    run: (db, c, i) => linkDemoLeadTool(db, c, i),
+  }),
+  dismiss_demo_lead: tool({
+    description: "Dismiss a Demo lead (spam, a test, not a prospect).",
+    input: S.dismissDemoLeadInput,
+    readOnly: false,
+    run: (db, c, i) => dismissDemoLeadTool(db, c, i),
   }),
   import_outreach_desk: tool({
     description:

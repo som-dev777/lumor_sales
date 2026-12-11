@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Download, Maximize, Minimize } from "lucide-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { COPY } from "@/lib/content-copy";
 import { toggleFullscreen, useFullscreen } from "./browser";
+import { useTrack } from "./tracker";
 import styles from "./viewer.module.scss";
 
 type Props = {
@@ -30,6 +31,15 @@ export function DeckViewer({ title, pdfUrl, downloadUrl, downloadName }: Props) 
   const { active: fullscreen, supported: fsSupported } = useFullscreen();
   const swipe = useRef<number | null>(null);
   const total = doc?.numPages ?? 0;
+
+  // Pages reached and downloads, for a share link's counts (phase 3; a no-op for previews).
+  const track = useTrack();
+  useEffect(() => {
+    if (!total) return;
+    track("page_view", { page, pages: total });
+    if (page === total) track("complete");
+  }, [page, total, track]);
+  const download = () => track("download", { format: downloadName.split(".").pop() });
 
   // Load the PDF.
   useEffect(() => {
@@ -124,7 +134,12 @@ export function DeckViewer({ title, pdfUrl, downloadUrl, downloadName }: Props) 
       {!fullscreen && (
         <div className={styles.deckHead}>
           <h1 className={styles.playerTitle}>{title}</h1>
-          <a className={styles.downloadLink} href={downloadUrl} download={downloadName}>
+          <a
+            className={styles.downloadLink}
+            href={downloadUrl}
+            download={downloadName}
+            onClick={download}
+          >
             <Download aria-hidden /> {COPY.deck.download}
           </a>
         </div>
@@ -199,7 +214,12 @@ export function DeckViewer({ title, pdfUrl, downloadUrl, downloadName }: Props) 
           </button>
         )}
         {fullscreen && (
-          <a className={styles.downloadLink} href={downloadUrl} download={downloadName}>
+          <a
+            className={styles.downloadLink}
+            href={downloadUrl}
+            download={downloadName}
+            onClick={download}
+          >
             <Download aria-hidden /> {COPY.deck.download}
           </a>
         )}

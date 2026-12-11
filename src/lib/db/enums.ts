@@ -92,7 +92,27 @@ export const ACTIVITY_TYPES = [
   "Call",
   "Task done",
   "Plan change",
+  // Content Library (F32 phase 3, D-072): a rep shared links; what viewers did (phase 4).
+  "Content shared",
+  "Content opened",
+  "Content completed",
+  "Content form",
+  "Content response",
+  "Content downloaded",
 ] as const;
+
+/** Content activities: none of them is a touch, a follow-up or a plan step (D-072). */
+export const CONTENT_ACTIVITY_TYPES = [
+  "Content shared",
+  "Content opened",
+  "Content completed",
+  "Content form",
+  "Content response",
+  "Content downloaded",
+] as const;
+
+/** Logged on a person but never a rep's touch: they don't clear follow-ups or backlogs. */
+export const NOT_A_TOUCH = ["Plan change", "Stage change", ...CONTENT_ACTIVITY_TYPES] as const;
 
 /** "In person" is kept for logging meetings only, never a plan step (D-033). */
 export const CHANNELS = ["LinkedIn", "InMail", "Email", "Call", "WhatsApp", "In person"] as const;
@@ -258,6 +278,8 @@ export const NOTIFICATION_KINDS = [
   // v2.7.0 (D-043): a report sent to you; a booking or cancellation from Calendly (F27).
   "report",
   "calendly",
+  // F32 phase 4 (added with phase 3's rebuild, D-072): someone opened or finished your content.
+  "content",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -329,3 +351,32 @@ export type DeckDownload = (typeof DECK_DOWNLOADS)[number];
 export const CONTENT_UPLOAD_KINDS = ["package", "pdf", "pptx"] as const;
 export type ContentUploadKind = (typeof CONTENT_UPLOAD_KINDS)[number];
 export const CONTENT_UPLOAD_STATUSES = ["open", "finished", "failed"] as const;
+/** Phase 3 (D-072): the device a visit came from. */
+export const CONTENT_DEVICES = ["desktop", "mobile", "tablet"] as const;
+export type ContentDevice = (typeof CONTENT_DEVICES)[number];
+/** What a viewer page reports (PRD §7.2). */
+export const CONTENT_EVENT_TYPES = [
+  "open",
+  "start",
+  "step_view",
+  "chapter_jump",
+  "mode_switch",
+  "pause",
+  "resume",
+  "restart",
+  "rotate",
+  "fullscreen",
+  "complete",
+  "form_submit",
+  "end_submit",
+  "cta_click",
+  "heartbeat",
+  "page_view",
+  "download",
+] as const;
+export type ContentEventType = (typeof CONTENT_EVENT_TYPES)[number];
+/** A Demo lead (PRD §7.4): new, made a person, linked to a person, or dismissed. */
+export const DEMO_LEAD_STATUSES = ["new", "promoted", "linked", "dismissed"] as const;
+export type DemoLeadStatus = (typeof DEMO_LEAD_STATUSES)[number];
+/** End screen question 5. */
+export const END_NEXT_STEPS = ["call", "trial", "exploring"] as const;

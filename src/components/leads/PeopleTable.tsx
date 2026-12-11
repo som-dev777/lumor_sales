@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/Toast";
 import type { Stage } from "@/lib/db/enums";
 import { reassign } from "@/server/actions/leads";
 import { enrol } from "@/server/actions/plans";
+import { ShareButton } from "@/components/content/ShareButton";
 import { FollowUpButton } from "./FollowUpButton";
 import { StageBadge } from "./StageBadge";
 import styles from "./leads.module.scss";
@@ -49,16 +50,18 @@ type Props = {
   plans: { id: string; label: string }[];
   /** Today in IST (the app's clock), for the follow-up dialog. */
   today: string;
+  /** Share content with the selected people (F32 phase 3). */
+  canShare?: boolean;
 };
 
-export function PeopleTable({ rows, canReassign, owners, plans, today }: Props) {
+export function PeopleTable({ rows, canReassign, owners, plans, today, canShare = false }: Props) {
   const notify = useToast();
   const [newOwner, setNewOwner] = useState("");
   const [planId, setPlanId] = useState("");
   const [busy, startTransition] = useTransition();
 
   const columns = column.columns([
-    ...(canReassign || plans.length > 0
+    ...(canReassign || plans.length > 0 || canShare
       ? [
           column.display({
             id: "select",
@@ -237,6 +240,17 @@ export function PeopleTable({ rows, canReassign, owners, plans, today }: Props) 
                 Reassign owner
               </Button>
             </>
+          )}
+          {canShare && selected.length <= 50 && (
+            <ShareButton
+              label="Share content"
+              share={{
+                kind: "people",
+                people: table
+                  .getSelectedRowModel()
+                  .rows.map((r) => ({ id: r.original.id, name: r.original.fullName })),
+              }}
+            />
           )}
           <Button variant="ghost" onClick={() => table.resetRowSelection()}>
             Clear

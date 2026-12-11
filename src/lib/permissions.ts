@@ -44,7 +44,9 @@ type OwnedAction =
   // Calendar (F22): a rep's own hours, meeting types and bookings; Admins can manage anyone's.
   | "calendar.manage"
   // A day's new-outreach target (D-068): your own; Admins anyone's (record = { ownerId: rep }).
-  | "outreach.target";
+  | "outreach.target"
+  // A share link (F32 phase 3, D-072): its maker switches it off; Admins any (ownerId = maker).
+  | "content.link";
 
 /** Actions on a library item: its type (Official/Personal) and owner matter. */
 type LibraryAction =
@@ -109,6 +111,7 @@ export function can(actor: Actor, action: Action, record?: Partial<LibraryItem>)
     case "lead.edit":
     case "calendar.manage":
     case "outreach.target":
+    case "content.link":
       return isOwner || isAdmin;
 
     // No approvals (D-043): anyone creates Official or Personal items. An Official item is

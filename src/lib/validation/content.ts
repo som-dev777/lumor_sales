@@ -152,3 +152,44 @@ export type ContentSettingsData = z.output<typeof contentSettingsSchema>;
 
 /** The file name's ending for each kind of upload. */
 export const UPLOAD_EXTENSION = { package: ".zip", pdf: ".pdf", pptx: ".pptx" } as const;
+
+// --- Phase 3 (D-072): share links ---------------------------------------------------------------
+
+export const MAX_SHARE_ASSETS = 20;
+export const MAX_SHARE_PEOPLE = 50;
+
+/** Who the links are for: people (one link each per asset), a company, or anyone. */
+export const shareTargetSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("people"),
+    personIds: z
+      .array(z.string().min(1))
+      .min(1, "Pick at least one person.")
+      .max(MAX_SHARE_PEOPLE, `At most ${MAX_SHARE_PEOPLE} people at a time.`),
+  }),
+  z.object({ kind: z.literal("company"), companyId: z.string().min(1, "Pick a company.") }),
+  z.object({ kind: z.literal("public") }),
+]);
+export type ShareTarget = z.infer<typeof shareTargetSchema>;
+
+export const shareSchema = z.object({
+  assetIds: z
+    .array(z.string().min(1))
+    .min(1, "Pick at least one item to share.")
+    .max(MAX_SHARE_ASSETS, `At most ${MAX_SHARE_ASSETS} items at a time.`),
+  target: shareTargetSchema,
+  /** null = each asset's default. */
+  mode: z.enum(CONTENT_MODES).nullable().default(null),
+  /** null = each asset's default (then Settings → Content). */
+  form: formConfigSchema.nullable().default(null),
+  /** The last day the links work (India time), or null for no end. */
+  expiresOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-31.")
+    .nullable()
+    .default(null),
+  pinVersion: z.boolean().default(false),
+  note: z.string().trim().max(500, "Keep the note under 500 characters.").nullable().default(null),
+  markStepDone: z.boolean().default(false),
+});
+export type ShareInput = z.input<typeof shareSchema>;

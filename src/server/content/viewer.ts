@@ -1,6 +1,6 @@
 // The public viewer pages' data (F32 phase 2, D-070): what a link shows and which files it may
-// serve. In phase 2 the only links are signed preview links; phase 3 adds stored share links
-// (10 characters) that resolve to the same ViewerData.
+// serve. Two kinds of link resolve to the same ViewerData: signed preview links ("p.…", phase 2,
+// never tracked) and stored share links (10 characters, phase 3, D-072).
 //
 // Public pages get only what the viewer needs: the asset's title and files, the link's choices,
 // the person's FIRST name and the company's name (PRD §12). Never an email, note or other link.
@@ -13,6 +13,7 @@ import {
   contentAsset,
   contentAssetVersion,
   contentSettings,
+  contentShareLink,
   person,
   type FormConfig,
 } from "@/lib/db/schema";
@@ -63,6 +64,23 @@ export function signPreview(payload: Omit<PreviewPayload, "e">, now = Date.now()
   return `p.${body}.${sign(body)}`;
 }
 
+/** "?pv=" for a stored link: opens it as an internal preview for 3 days (D-072). */
+export function signLinkPreview(token: string, now = Date.now()): string {
+  const until = (now + PREVIEW_TTL_MS).toString(36);
+  return `${until}.${sign(`link:${token}:${until}`)}`;
+}
+
+/** Whether "?pv=" is a valid, unexpired preview of this stored link. */
+export function readLinkPreview(token: string, pv: string | null | undefined, now = Date.now()) {
+  if (!pv || pv.length > 60) return false;
+  const [until, sig] = pv.split(".");
+  if (!until || !sig) return false;
+  const want = Buffer.from(sign(`link:${token}:${until}`));
+  const got = Buffer.from(sig);
+  if (want.length !== got.length || !timingSafeEqual(want, got)) return false;
+  return parseInt(until, 36) > now;
+}
+
 /** The payload, or null when the token was changed, isn't a preview or has expired. */
 export function readPreview(token: string, now = Date.now()): PreviewPayload | null {
   const parts = token.split(".");
@@ -85,8 +103,12 @@ export type ViewerError = { error: "inactive" | "not-ready" };
 /** Everything a viewer page shows. Safe to send to a stranger's browser. */
 export type ViewerData = {
   token: string;
-  /** A preview (or later: a visit by someone signed in): shown, never tracked. */
+  /** A preview, or a visit by someone signed in: shown, never counted. */
   internal: boolean;
+  /** A stored share link: the page reports what happens (phase 3). Previews ("p.…") don't. */
+  tracked: boolean;
+  /** "?pv=" when opened as a link's preview, sent back with the events. */
+  preview: string | null;
   type: ContentType;
   title: string;
   version: number;
@@ -110,25 +132,81 @@ export type ViewerData = {
   otherToolOptions: string[];
 };
 
+/** A link's choices, from a preview payload or a stored link. */
+type LinkChoices = {
+  version?: number;
+  mode?: Mode | null;
+  form?: FormConfig;
+  personId?: string | null;
+  companyId?: string | null;
+  /** Who made it: their booking link is "Book a call". */
+  userId: string | null;
+  /** The stored link's id (null for previews). */
+  linkId: string | null;
+};
+
 type Resolved = {
-  payload: PreviewPayload;
+  payload: LinkChoices;
   asset: typeof contentAsset.$inferSelect;
   version: typeof contentAssetVersion.$inferSelect;
   logoPath: string | null;
   companyName: string | null;
 };
 
+/** A stored link's choices, or null when it doesn't exist, is switched off or has expired. */
+async function storedLink(
+  db: DbOrTx,
+  token: string,
+  now: number,
+): Promise<(LinkChoices & { assetId: string }) | null> {
+  if (!/^[A-Za-z0-9]{10}$/.test(token)) return null;
+  const [link] = await db.select().from(contentShareLink).where(eq(contentShareLink.token, token));
+  if (!link || !link.isActive) return null;
+  if (link.expiresAt && link.expiresAt.getTime() <= now) return null;
+  return {
+    assetId: link.assetId,
+    version: link.pinnedVersion ?? undefined,
+    mode: link.mode,
+    form: link.formConfig,
+    personId: link.personId,
+    companyId: link.personId ? null : link.companyId,
+    userId: link.createdBy,
+    linkId: link.id,
+  };
+}
+
 /** The link's asset and version. Retired assets keep working on their last version. */
-async function resolve(db: DbOrTx, token: string): Promise<Resolved | ViewerError> {
-  const payload = readPreview(token);
+async function resolve(
+  db: DbOrTx,
+  token: string,
+  now = Date.now(),
+): Promise<Resolved | ViewerError> {
+  let payload: (LinkChoices & { assetId: string }) | null = null;
+  if (token.startsWith("p.")) {
+    const p = readPreview(token, now);
+    payload = p
+      ? {
+          assetId: p.a,
+          version: p.v,
+          mode: p.m,
+          form: p.f,
+          personId: p.p,
+          companyId: p.c,
+          userId: p.u,
+          linkId: null,
+        }
+      : null;
+  } else {
+    payload = await storedLink(db, token, now);
+  }
   if (!payload) return { error: "inactive" };
   const [row] = await db
     .select({ asset: contentAsset, logoPath: company.logoPath, companyName: company.name })
     .from(contentAsset)
     .leftJoin(company, eq(company.id, contentAsset.companyId))
-    .where(eq(contentAsset.id, payload.a));
+    .where(eq(contentAsset.id, payload.assetId));
   if (!row) return { error: "inactive" };
-  const wanted = payload.v ?? row.asset.currentVersion;
+  const wanted = payload.version ?? row.asset.currentVersion;
   if (!wanted) return { error: "not-ready" };
   const [version] = await db
     .select()
@@ -156,6 +234,21 @@ export async function repBookingUrl(db: DbOrTx, userId: string): Promise<string 
 
 const firstNameOf = (full: string) => full.trim().split(/\s+/)[0] || null;
 
+/** A stored link's id and the version it shows, for the event endpoint. */
+export async function trackedLink(db: DbOrTx, token: string, now = Date.now()) {
+  if (token.startsWith("p.")) return null;
+  const r = await resolve(db, token, now);
+  if ("error" in r || !r.payload.linkId) return null;
+  return {
+    linkId: r.payload.linkId,
+    version: r.version.version,
+    stepCount: r.asset.type === "deck" ? r.version.pageCount : r.version.stepCount,
+    personId: r.payload.personId ?? null,
+    userId: r.payload.userId,
+    assetType: r.asset.type,
+  };
+}
+
 export async function viewerData(db: DbOrTx, token: string): Promise<ViewerData | ViewerError> {
   const r = await resolve(db, token);
   if ("error" in r) return r;
@@ -164,14 +257,17 @@ export async function viewerData(db: DbOrTx, token: string): Promise<ViewerData 
   const [settings] = await db.select().from(contentSettings).where(eq(contentSettings.id, 1));
   let firstName: string | null = null;
   let companyName: string | null = null;
-  if (p.p) {
+  if (p.personId) {
     const [who] = await db
       .select({ fullName: person.fullName })
       .from(person)
-      .where(eq(person.id, p.p));
+      .where(eq(person.id, p.personId));
     firstName = who ? firstNameOf(who.fullName) : null;
-  } else if (p.c) {
-    const [co] = await db.select({ name: company.name }).from(company).where(eq(company.id, p.c));
+  } else if (p.companyId) {
+    const [co] = await db
+      .select({ name: company.name })
+      .from(company)
+      .where(eq(company.id, p.companyId));
     companyName = co?.name ?? null;
   }
 
@@ -189,12 +285,14 @@ export async function viewerData(db: DbOrTx, token: string): Promise<ViewerData 
 
   return {
     token,
-    internal: true,
+    internal: !p.linkId,
+    tracked: Boolean(p.linkId),
+    preview: null,
     type: asset.type,
     title: asset.title,
     version: version.version,
-    mode: p.m ?? asset.defaultMode ?? settings?.defaultMode ?? "guided",
-    form: p.f ?? asset.defaultFormConfig ?? settings?.defaultFormConfig ?? DEFAULT_FORM,
+    mode: p.mode ?? asset.defaultMode ?? settings?.defaultMode ?? "guided",
+    form: p.form ?? asset.defaultFormConfig ?? settings?.defaultFormConfig ?? DEFAULT_FORM,
     firstName,
     companyName,
     minutes: estimateMinutes(
@@ -213,7 +311,8 @@ export async function viewerData(db: DbOrTx, token: string): Promise<ViewerData 
         }
       : null,
     privacyPolicyUrl: settings?.privacyPolicyUrl ?? null,
-    bookingUrl: (await repBookingUrl(db, p.u)) ?? settings?.bookingUrl ?? null,
+    bookingUrl:
+      (p.userId ? await repBookingUrl(db, p.userId) : null) ?? settings?.bookingUrl ?? null,
     toolOptions: settings?.toolOptions ?? [],
     featureOptions: settings?.featureOptions ?? [],
     otherToolOptions: settings?.otherToolOptions ?? [],

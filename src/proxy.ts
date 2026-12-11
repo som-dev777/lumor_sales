@@ -32,6 +32,8 @@ const PUBLIC_PREFIXES = [
   "/.well-known/",
   "/d/",
   "/k/",
+  // Viewer pages report what happens (F32 phase 3); the link is the key.
+  "/api/content/events",
 ];
 
 function isPublic(pathname: string) {

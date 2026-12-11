@@ -230,6 +230,7 @@ async function People({ searchParams }: Pick<PageProps<"/people">, "searchParams
           </p>
           <PeopleTable
             canReassign={isAdmin}
+            canShare={can(viewer, "content.share")}
             owners={options.owners}
             plans={plans}
             today={todayIst(await appNow())}

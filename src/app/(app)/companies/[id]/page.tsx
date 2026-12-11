@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ExternalLink } from "lucide-react";
 import { ChangeHistory } from "@/components/audit/ChangeHistory";
+import { ShareButton } from "@/components/content/ShareButton";
 import { CompanyAdminActions } from "@/components/leads/CompanyAdminActions";
 import { CompanyDialogButton } from "@/components/leads/CompanyDialogButton";
 import { CompanyNotes } from "@/components/leads/CompanyNotes";
@@ -151,6 +152,9 @@ async function Company({ params }: Pick<PageProps<"/companies/[id]">, "params">)
                 }
               />
             </>
+          )}
+          {can(viewer, "content.share") && (
+            <ShareButton share={{ kind: "company", companyId: c.id, companyName: c.name }} />
           )}
           {mayDelete && (
             <CompanyAdminActions

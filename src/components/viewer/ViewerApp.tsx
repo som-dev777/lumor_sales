@@ -1,8 +1,8 @@
 "use client";
 
 // A viewer page from welcome to thank-you (F32 phase 2, PRD §6): welcome (+ mode and form) →
-// player → end screen → thank-you; decks: welcome (+ form) → deck viewer. Phase 2 saves nothing;
-// tracking arrives in phase 3.
+// player → end screen → thank-you; decks: welcome (+ form) → deck viewer. A share link reports
+// what happens (phase 3, D-072); previews report nothing.
 import Image from "next/image";
 import { useCallback, useId, useState } from "react";
 import { COPY, LUMOR_SITE } from "@/lib/content-copy";
@@ -11,6 +11,7 @@ import type { ViewerData } from "@/server/content/viewer";
 import { DeckViewer } from "./DeckViewer";
 import { EndScreen } from "./EndScreen";
 import { Player } from "./Player";
+import { TrackerProvider, useTrack } from "./tracker";
 import styles from "./viewer.module.scss";
 
 type Stage = "welcome" | "player" | "end" | "thanks" | "deck";
@@ -18,6 +19,15 @@ type Field = "name" | "email" | "company";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function ViewerApp({ data, record }: { data: ViewerData; record: boolean }) {
+  return (
+    <TrackerProvider token={data.token} preview={data.preview} enabled={data.tracked && !record}>
+      <Stages data={data} record={record} />
+    </TrackerProvider>
+  );
+}
+
+function Stages({ data, record }: { data: ViewerData; record: boolean }) {
+  const track = useTrack();
   const isDeck = data.type === "deck";
   const [stage, setStage] = useState<Stage>(record && !isDeck ? "player" : "welcome");
   const [guest, setGuest] = useState(false);
@@ -71,6 +81,7 @@ export function ViewerApp({ data, record }: { data: ViewerData; record: boolean 
           featureOptions={data.featureOptions}
           otherToolOptions={data.otherToolOptions}
           onSubmit={(a) => {
+            track("end_submit", { ...a });
             setAnswers(a);
             setStage("thanks");
           }}
@@ -91,7 +102,13 @@ export function ViewerApp({ data, record }: { data: ViewerData; record: boolean 
           </h1>
           {next === "call" &&
             (data.bookingUrl ? (
-              <a className={styles.primary} href={data.bookingUrl} target="_blank" rel="noopener">
+              <a
+                className={styles.primary}
+                href={data.bookingUrl}
+                target="_blank"
+                rel="noopener"
+                onClick={() => track("cta_click", { which: "book_call" })}
+              >
                 {COPY.thanks.bookCall}
               </a>
             ) : (
@@ -99,7 +116,12 @@ export function ViewerApp({ data, record }: { data: ViewerData; record: boolean 
             ))}
           {next === "trial" && <p className={styles.body}>{COPY.thanks.trial}</p>}
           {next === "exploring" && (
-            <a className={styles.primary} href={LUMOR_SITE} rel="noopener">
+            <a
+              className={styles.primary}
+              href={LUMOR_SITE}
+              rel="noopener"
+              onClick={() => track("cta_click", { which: "visit_site" })}
+            >
               {COPY.thanks.visit}
             </a>
           )}
@@ -107,6 +129,7 @@ export function ViewerApp({ data, record }: { data: ViewerData; record: boolean 
             type="button"
             className={styles.linkButton}
             onClick={() => {
+              track("restart", { from: "thanks" });
               setRun((n) => n + 1);
               setStage("player");
             }}
@@ -132,7 +155,17 @@ export function ViewerApp({ data, record }: { data: ViewerData; record: boolean 
           setGuest(true);
           setValues((v) => ({ ...v, name: "" }));
         }}
-        onStart={() => setStage(isDeck ? "deck" : "player")}
+        onStart={() => {
+          // Only what the viewer actually filled in (a field left empty or switched off isn't sent).
+          const shown = (["name", "email", "company"] as const).filter(
+            (f) => data.form[f] !== "off" && values[f].trim(),
+          );
+          if (shown.length) {
+            track("form_submit", Object.fromEntries(shown.map((f) => [f, values[f].trim()])));
+          }
+          if (!isDeck) track("start", { mode });
+          setStage(isDeck ? "deck" : "player");
+        }}
       />
     </main>
   );

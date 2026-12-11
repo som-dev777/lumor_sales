@@ -3,6 +3,7 @@ import {
   check,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
   unique,
@@ -10,6 +11,8 @@ import {
 } from "drizzle-orm/sqlite-core";
 import {
   AUDIT_SOURCES,
+  CONTENT_DEVICES,
+  CONTENT_EVENT_TYPES,
   CONTENT_MODES,
   CONTENT_SCOPES,
   CONTENT_STATUSES,
@@ -17,11 +20,23 @@ import {
   CONTENT_UPLOAD_KINDS,
   CONTENT_UPLOAD_STATUSES,
   DECK_DOWNLOADS,
+  DEMO_LEAD_STATUSES,
+  END_NEXT_STEPS,
   type FormFieldState,
 } from "../enums";
-import { baseColumns, jsonList, oneOf, oneOfOrNull, timestamp } from "./_shared";
+import {
+  baseColumns,
+  flag,
+  jsonList,
+  newId,
+  nowMs,
+  oneOf,
+  oneOfOrNull,
+  timestamp,
+} from "./_shared";
 import { user } from "./auth";
 import { company } from "./company";
+import { person } from "./person";
 
 // Content Library (F32, D-069): tutorials, demos and decks, their uploaded versions, the ID
 // counters, uploads in progress and the settings. Files themselves live in Netlify Blobs.
@@ -161,4 +176,217 @@ export const contentSettings = sqliteTable(
     check("content_settings_single_row", sql`${t.id} = 1`),
     check("content_settings_mode_check", oneOf("default_mode", CONTENT_MODES)),
   ],
+);
+
+// --- Phase 3 (D-072): share links, viewers, visits, events, form entries, Demo leads ------------
+
+/** A moment column that defaults to now. */
+const at = (name: string) =>
+  timestamp(name)
+    .notNull()
+    .default(nowMs)
+    .$defaultFn(() => new Date());
+
+// One tracked link to one asset for a person, a company, or anyone (public).
+export const contentShareLink = sqliteTable(
+  "content_share_link",
+  {
+    ...baseColumns(() => user.id),
+    // 10 characters from A–Z a–z 0–9. The link itself.
+    token: text("token").notNull().unique(),
+    assetId: text("asset_id")
+      .notNull()
+      .references(() => contentAsset.id, { onDelete: "restrict" }),
+    personId: text("person_id").references(() => person.id, { onDelete: "restrict" }),
+    companyId: text("company_id").references(() => company.id, { onDelete: "restrict" }),
+    isPublic: flag("is_public").notNull().default(false),
+    // null = always the newest version.
+    pinnedVersion: integer("pinned_version"),
+    // Tutorials and demos only.
+    mode: text("mode", { enum: CONTENT_MODES }),
+    formConfig: text("form_config", { mode: "json" }).$type<FormConfig>().notNull(),
+    expiresAt: timestamp("expires_at"),
+    isActive: flag("is_active").notNull().default(true),
+    deactivatedAt: timestamp("deactivated_at"),
+    // Internal; never shown on the public page.
+    note: text("note"),
+    createdVia: text("created_via", { enum: AUDIT_SOURCES }).notNull().default("app"),
+  },
+  (t) => [
+    check("content_share_link_mode_check", oneOfOrNull("mode", CONTENT_MODES)),
+    check("content_share_link_via_check", oneOf("created_via", AUDIT_SOURCES)),
+    check(
+      "content_share_link_target_check",
+      sql`${t.isPublic} = 1 OR ${t.personId} IS NOT NULL OR ${t.companyId} IS NOT NULL`,
+    ),
+    index("content_share_link_asset_idx").on(t.assetId),
+    index("content_share_link_person_idx").on(t.personId),
+    index("content_share_link_company_idx").on(t.companyId),
+  ],
+);
+
+// One browser (cookie + local storage); named once it fills in the form.
+export const contentViewer = sqliteTable(
+  "content_viewer",
+  {
+    id: text("id").primaryKey().$defaultFn(newId),
+    firstSeen: at("first_seen"),
+    lastSeen: at("last_seen"),
+    name: text("name"),
+    email: text("email"),
+    company: text("company"),
+    personId: text("person_id").references(() => person.id, { onDelete: "restrict" }),
+  },
+  (t) => [index("content_viewer_person_idx").on(t.personId)],
+);
+
+// One visit of a viewer to a link (a new one after 30 minutes of nothing).
+export const contentViewSession = sqliteTable(
+  "content_view_session",
+  {
+    id: text("id").primaryKey().$defaultFn(newId),
+    linkId: text("link_id")
+      .notNull()
+      .references(() => contentShareLink.id, { onDelete: "restrict" }),
+    viewerId: text("viewer_id")
+      .notNull()
+      .references(() => contentViewer.id, { onDelete: "restrict" }),
+    version: integer("version").notNull(),
+    startedAt: at("started_at"),
+    lastEventAt: at("last_event_at"),
+    // The welcome screen was on screen for 2 seconds (PRD §7.1).
+    opened: flag("opened").notNull().default(false),
+    activeSeconds: integer("active_seconds").notNull().default(0),
+    // Furthest step (demo) or page (deck) reached, from 1; and how many there are.
+    maxStep: integer("max_step").notNull().default(0),
+    stepCount: integer("step_count"),
+    completed: flag("completed").notNull().default(false),
+    mode: text("mode", { enum: CONTENT_MODES }),
+    device: text("device", { enum: CONTENT_DEVICES }).notNull().default("desktop"),
+    userAgent: text("user_agent"),
+    referrer: text("referrer"),
+    // Signed in to Sales Hub, or a preview: stored, never counted.
+    isInternal: flag("is_internal").notNull().default(false),
+    personId: text("person_id").references(() => person.id, { onDelete: "restrict" }),
+  },
+  (t) => [
+    check("content_view_session_mode_check", oneOfOrNull("mode", CONTENT_MODES)),
+    check("content_view_session_device_check", oneOf("device", CONTENT_DEVICES)),
+    index("content_view_session_link_idx").on(t.linkId, t.lastEventAt),
+    index("content_view_session_viewer_idx").on(t.viewerId, t.linkId),
+  ],
+);
+
+// What happened in a visit (heartbeats only add to active time; they aren't stored).
+export const contentViewEvent = sqliteTable(
+  "content_view_event",
+  {
+    id: text("id").primaryKey().$defaultFn(newId),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => contentViewSession.id, { onDelete: "restrict" }),
+    type: text("type", { enum: CONTENT_EVENT_TYPES }).notNull(),
+    payload: text("payload", { mode: "json" }).$type<Record<string, unknown>>(),
+    at: at("at"),
+  },
+  (t) => [
+    check("content_view_event_type_check", oneOf("type", CONTENT_EVENT_TYPES)),
+    index("content_view_event_session_idx").on(t.sessionId, t.at),
+  ],
+);
+
+// The welcome form as a viewer filled it in.
+export const contentFormSubmission = sqliteTable(
+  "content_form_submission",
+  {
+    id: text("id").primaryKey().$defaultFn(newId),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => contentViewSession.id, { onDelete: "restrict" }),
+    linkId: text("link_id")
+      .notNull()
+      .references(() => contentShareLink.id, { onDelete: "restrict" }),
+    viewerId: text("viewer_id")
+      .notNull()
+      .references(() => contentViewer.id, { onDelete: "restrict" }),
+    name: text("name"),
+    email: text("email"),
+    company: text("company"),
+    // The person whose email matched, if any.
+    personId: text("person_id").references(() => person.id, { onDelete: "restrict" }),
+    at: at("at"),
+  },
+  (t) => [index("content_form_submission_link_idx").on(t.linkId)],
+);
+
+// End-screen answers (PRD §6.5); shown from phase 4.
+export const contentEndResponse = sqliteTable(
+  "content_end_response",
+  {
+    id: text("id").primaryKey().$defaultFn(newId),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => contentViewSession.id, { onDelete: "restrict" }),
+    linkId: text("link_id")
+      .notNull()
+      .references(() => contentShareLink.id, { onDelete: "restrict" }),
+    rating: integer("rating"),
+    mainTool: text("main_tool"),
+    mainToolOther: text("main_tool_other"),
+    features: jsonList("features"),
+    otherTools: jsonList("other_tools"),
+    otherToolsText: text("other_tools_text"),
+    nextStep: text("next_step", { enum: END_NEXT_STEPS }),
+    at: at("at"),
+  },
+  (t) => [
+    check(
+      "content_end_response_rating_check",
+      sql`${t.rating} IS NULL OR ${t.rating} BETWEEN 1 AND 5`,
+    ),
+    check("content_end_response_next_check", oneOfOrNull("next_step", END_NEXT_STEPS)),
+    index("content_end_response_link_idx").on(t.linkId),
+  ],
+);
+
+// A form entry whose email matched nobody (PRD §7.4). Never merged on a name.
+export const contentDemoLead = sqliteTable(
+  "content_demo_lead",
+  {
+    ...baseColumns(() => user.id),
+    name: text("name"),
+    email: text("email").notNull(),
+    company: text("company"),
+    linkId: text("link_id")
+      .notNull()
+      .references(() => contentShareLink.id, { onDelete: "restrict" }),
+    submissionId: text("submission_id").references(() => contentFormSubmission.id, {
+      onDelete: "restrict",
+    }),
+    status: text("status", { enum: DEMO_LEAD_STATUSES }).notNull().default("new"),
+    // The person it became (promoted) or was linked to.
+    personId: text("person_id").references(() => person.id, { onDelete: "restrict" }),
+    // Same name as this person, different email: shown, never merged.
+    possibleDuplicateId: text("possible_duplicate_id").references(() => person.id, {
+      onDelete: "restrict",
+    }),
+    resolvedBy: text("resolved_by").references(() => user.id, { onDelete: "restrict" }),
+    resolvedAt: timestamp("resolved_at"),
+  },
+  (t) => [
+    check("content_demo_lead_status_check", oneOf("status", DEMO_LEAD_STATUSES)),
+    index("content_demo_lead_status_idx").on(t.status, t.createdAt),
+    index("content_demo_lead_email_idx").on(t.email, t.linkId),
+  ],
+);
+
+// Batches per key (hash of address + link, or address alone) per 10-minute window.
+export const contentEventRate = sqliteTable(
+  "content_event_rate",
+  {
+    key: text("key").notNull(),
+    windowStart: integer("window_start").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
 );

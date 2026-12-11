@@ -567,3 +567,77 @@ export const updateContentSettingsInput = z.object({
   default_form_config: formConfig.optional(),
   default_mode: z.enum(CONTENT_MODES).optional(),
 });
+
+// --- Content Library phase 3 (D-072): share links and Demo leads ---
+export const createShareLinksInput = z
+  .object({
+    asset_ids: z.array(assetId).min(1).max(20).describe("The assets to share (Ready ones only)."),
+    person_ids: z
+      .array(z.string().min(1))
+      .max(50)
+      .optional()
+      .describe("One link per person per asset; each person's company is filled in."),
+    company_id: z.string().min(1).optional().describe("A link for a company (no person)."),
+    public: z.boolean().optional().describe("A link for anyone."),
+    mode: z
+      .enum(["guided", "autoplay"])
+      .nullish()
+      .describe("Tutorials and demos; empty = default."),
+    form_config: formConfig.nullish().describe("Empty = the asset's default."),
+    expires_on: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .nullish()
+      .describe("Last day the links work (India time), YYYY-MM-DD."),
+    pin_version: z.boolean().optional().describe("Keep showing today's version (default: newest)."),
+    note: z.string().max(500).nullish().describe("Internal note; never shown to the viewer."),
+    mark_plan_step_done: z
+      .boolean()
+      .optional()
+      .describe("Complete each person's current plan step (only when the rep asks)."),
+  })
+  .refine(
+    (v) =>
+      [v.person_ids?.length ? 1 : 0, v.company_id ? 1 : 0, v.public ? 1 : 0].reduce(
+        (a, b) => a + b,
+      ) === 1,
+    { message: "Give exactly one of person_ids, company_id or public: true." },
+  );
+
+export const listShareLinksInput = z.object({
+  asset_id: assetId.optional(),
+  person_id: z.string().optional(),
+  company_id: z.string().optional(),
+  since: z.iso.datetime({ offset: true }).optional().describe("Links made since this time."),
+  limit: z.number().int().min(1).max(200).optional(),
+});
+
+export const deactivateShareLinkInput = z.object({
+  link: z.string().min(1).describe("The link's id or its 10-character token."),
+});
+
+export const listDemoLeadsInput = z.object({
+  status: z
+    .enum(["new", "promoted", "linked", "dismissed", "all"])
+    .optional()
+    .describe("Default new."),
+  limit: z.number().int().min(1).max(200).optional(),
+});
+
+export const promoteDemoLeadInput = z.object({
+  lead_id: z.string().min(1),
+  company: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .describe("The company: an existing name, or a new one."),
+  full_name: z.string().trim().min(2).max(120).optional(),
+});
+
+export const linkDemoLeadInput = z.object({
+  lead_id: z.string().min(1),
+  person_id: z.string().min(1),
+});
+
+export const dismissDemoLeadInput = z.object({ lead_id: z.string().min(1) });

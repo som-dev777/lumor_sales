@@ -30,6 +30,7 @@ import {
   type PlayerData,
 } from "@/lib/content-player";
 import { enterFullscreen, toggleFullscreen, useFullscreen, useMedia } from "./browser";
+import { useTrack } from "./tracker";
 import styles from "./viewer.module.scss";
 
 type Props = {
@@ -97,6 +98,24 @@ export function Player({ data, title, initialMode, record, internal, onDone }: P
   useEffect(() => {
     if (state.done && !record) onDone();
   }, [state.done, record, onDone]);
+
+  // What the viewer does, for a share link's counts (phase 3; a no-op for previews).
+  const track = useTrack();
+  const seen = useRef({ mode: state.mode, playing: state.playing, fullscreen });
+  useEffect(() => {
+    if (state.done) track("complete");
+    else track("step_view", { index: state.index, id: steps[state.index]?.id });
+  }, [state.index, state.done, steps, track]);
+  useEffect(() => {
+    const before = seen.current;
+    if (state.mode !== before.mode) {
+      track("mode_switch", { from: before.mode, to: state.mode, index: state.index });
+    } else if (state.playing !== before.playing && !state.done) {
+      track(state.playing ? "resume" : "pause", { index: state.index });
+    }
+    if (fullscreen !== before.fullscreen) track("fullscreen", { on: fullscreen });
+    seen.current = { mode: state.mode, playing: state.playing, fullscreen };
+  }, [state.mode, state.playing, state.done, state.index, fullscreen, track]);
 
   // The frame's size → the screens' scale.
   useLayoutEffect(() => {
@@ -187,6 +206,7 @@ export function Player({ data, title, initialMode, record, internal, onDone }: P
   }, [state.index, state.mode, state.playing, state.done, step.autoplayMs]);
 
   const rotate = useCallback(async () => {
+    track("rotate");
     let turned = false;
     if (await enterFullscreen(rootRef.current)) {
       try {
@@ -197,7 +217,7 @@ export function Player({ data, title, initialMode, record, internal, onDone }: P
       }
     }
     if (!turned) setAskSideways(true);
-  }, []);
+  }, [track]);
 
   // In overlay mode the bars hide after 3 s without a touch, click or mouse move.
   useEffect(() => {
@@ -300,7 +320,10 @@ export function Player({ data, title, initialMode, record, internal, onDone }: P
               className={styles.chapters}
               aria-label={COPY.player.chapters}
               value={step.chapter}
-              onChange={(e) => dispatch({ type: "chapter", chapter: e.target.value })}
+              onChange={(e) => {
+                track("chapter_jump", { chapter: e.target.value });
+                dispatch({ type: "chapter", chapter: e.target.value });
+              }}
             >
               {chapters.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -444,7 +467,10 @@ export function Player({ data, title, initialMode, record, internal, onDone }: P
           <button
             type="button"
             className={styles.control}
-            onClick={() => dispatch({ type: "restart" })}
+            onClick={() => {
+              track("restart");
+              dispatch({ type: "restart" });
+            }}
             aria-label={COPY.player.restart}
           >
             <RotateCcw />
