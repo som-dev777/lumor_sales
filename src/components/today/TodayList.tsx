@@ -20,7 +20,9 @@ import {
   suggestNextMessage,
 } from "@/server/actions/ai";
 import { doStep, planCommand, type StepResult } from "@/server/actions/plans";
+import type { ContentFollowUp } from "@/server/content/suggestions";
 import type { Task, TodayPlan } from "@/server/today";
+import { ContentFollowUps } from "./ContentFollowUps";
 import styles from "./today.module.scss";
 
 type Props = {
@@ -29,16 +31,19 @@ type Props = {
   aiReady: boolean;
   /** Today in IST, from the server (it follows the app's clock). */
   today: string;
+  /** Content follow-ups (F32 phase 4, D-075): on the Follow-ups tab; never plan tasks. */
+  content?: ContentFollowUp[];
 };
 
 /**
  * Today's list (F08): in three tabs (D-062), New outreach, Follow-ups and Calls, each grouped by
  * section, or in the AI's order after Rank with AI. Only the open tab is drawn.
  */
-export function TodayList({ tasks: all, outreach, aiReady, today }: Props) {
-  const count = (key: TaskTab) => all.filter((t) => tabOf(t) === key).length;
+export function TodayList({ tasks: all, outreach, aiReady, today, content = [] }: Props) {
+  const count = (key: TaskTab) =>
+    all.filter((t) => tabOf(t) === key).length + (key === "followups" ? content.length : 0);
   const [tab, setTab] = useState<TaskTab>(
-    () => TASK_TABS.find((t) => all.some((x) => tabOf(x) === t.key))?.key ?? "new",
+    () => TASK_TABS.find((t) => count(t.key) > 0)?.key ?? "new",
   );
   const tasks = all.filter((t) => tabOf(t) === tab);
   const [ranking, setRanking] = useState<{ order: Task[]; summary: string | null } | null>(null);
@@ -113,9 +118,11 @@ export function TodayList({ tasks: all, outreach, aiReady, today }: Props) {
       <div className={styles.toolbar}>
         <p className={styles.muted}>
           {tasks.length === 0
-            ? all.length === 0
-              ? "Nothing due. Time for new outreach."
-              : "Nothing here today. See the other tabs."
+            ? tab === "followups" && content.length > 0
+              ? "No follow-ups due from your plans or dates."
+              : all.length === 0
+                ? "Nothing due. Time for new outreach."
+                : "Nothing here today. See the other tabs."
             : `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"} for today${
                 tasks.some((t) => t.section === "backlog")
                   ? `, ${tasks.filter((t) => t.section === "backlog").length} of them from earlier days`
@@ -149,6 +156,7 @@ export function TodayList({ tasks: all, outreach, aiReady, today }: Props) {
         </section>
       )}
 
+      {tab === "followups" && <ContentFollowUps items={content} />}
       {ranked ? (
         <ol className={styles.list} aria-label="Ranked tasks">
           {ranked.map((t) => (

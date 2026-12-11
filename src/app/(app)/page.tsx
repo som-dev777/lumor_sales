@@ -28,6 +28,7 @@ import { DayNav } from "@/components/today/DayNav";
 import { DayView } from "@/components/today/DayView";
 import { LoggedList } from "@/components/today/LoggedList";
 import { meetingsToday } from "@/server/calendar";
+import { contentFollowUps } from "@/server/content/suggestions";
 import { TodayMeetings } from "@/components/calendar/TodayMeetings";
 import { AutoRefresh } from "@/components/shell/AutoRefresh";
 import sprintStyles from "@/components/sprint/sprint.module.scss";
@@ -72,12 +73,14 @@ async function Today({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   };
   // Previous day / Next day (D-057): ?day=YYYY-MM-DD, up to 7 days either way.
   const day = teamView ? null : pickDay(one(params.day), todayIst(now));
-  const [plan, meetings, dayView, loggedToday] = await Promise.all([
+  const [plan, meetings, dayView, loggedToday, content] = await Promise.all([
     buildToday(getDb(), viewer, now),
     meetingsToday(getDb(), viewer.id, day ? new Date(`${day}T06:30:00Z`) : now),
     day ? buildDay(getDb(), viewer, day, now) : null,
     // What you logged today, with each follow-up date to change (D-059).
     day || teamView ? [] : loggedOn(getDb(), viewer, todayIst(now)),
+    // Content follow-ups (D-075): suggestions only, never written onto plans.
+    day || teamView ? [] : contentFollowUps(getDb(), viewer, now),
   ]);
   return (
     <>
@@ -144,6 +147,7 @@ async function Today({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
             outreach={plan.outreach}
             aiReady={aiMode() !== "off"}
             today={plan.today}
+            content={content}
           />
           <LoggedList title="What you logged today" done={loggedToday} today={plan.today} />
         </>

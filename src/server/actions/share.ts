@@ -13,10 +13,12 @@ import {
   addLinkToDraft,
   createShareLinks,
   deactivateShareLink,
+  setLinkExpiry,
   shareableAssets,
   type ShareableAsset,
   type ShareResult,
 } from "../content/share";
+import { dismissContentFollowUp } from "../content/suggestions";
 import { LeadError } from "../leads/companies";
 import { PlanError } from "../plans/plans";
 
@@ -107,4 +109,24 @@ export async function dismissLead(id: string): Promise<Result> {
     refresh();
     return { ok: true, message: "Dismissed." };
   }, "The lead couldn't be dismissed. Please try again.");
+}
+
+/** Done on a content follow-up in My tasks (D-075): hides it for you; plans are never touched. */
+export async function doneContentFollowUp(key: string): Promise<Result> {
+  const viewer = await requireUser();
+  return run(async () => {
+    await dismissContentFollowUp(getDb(), viewer, key);
+    refresh();
+    return { ok: true, message: "Done." };
+  }, "That couldn't be saved. Please try again.");
+}
+
+/** Edit expiry on a share link (D-075): its maker or an Admin. null = no end. */
+export async function changeLinkExpiry(id: string, expiresOn: string | null): Promise<Result> {
+  const viewer = await requireUser();
+  return run(async () => {
+    await setLinkExpiry(getDb(), viewer, id, expiresOn);
+    refresh();
+    return { ok: true, message: expiresOn ? "Expiry changed." : "The link no longer expires." };
+  }, "The expiry couldn't be changed. Please try again.");
 }
