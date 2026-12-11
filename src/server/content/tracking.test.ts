@@ -44,7 +44,11 @@ beforeEach(async () => {
   vi.stubEnv("BETTER_AUTH_SECRET", "test-secret-for-content-previews-0123456789");
   t = await createTestDb();
   cleanupStore = useFolderStore();
-  admin = { id: (await insertTestUser(t.db, { name: "Somnath", role: "Admin" })).id, role: "Admin", active: true };
+  admin = {
+    id: (await insertTestUser(t.db, { name: "Somnath", role: "Admin" })).id,
+    role: "Admin",
+    active: true,
+  };
   rep = { id: (await insertTestUser(t.db, { name: "Asha" })).id, role: "User", active: true };
   const assets = await readyAssets(t.db, admin);
   people = await somePeople(t.db, rep.id);
@@ -70,8 +74,13 @@ const ctx = (over: Partial<BatchContext> = {}): BatchContext => ({
   ...over,
 });
 type Ev = { type: string; data?: Record<string, unknown> };
-const send = (viewer: string, events: Ev[], c: Partial<BatchContext> = {}, token = link.token, pv?: string) =>
-  recordBatch(t.db, { token, viewer, pv, events }, ctx(c));
+const send = (
+  viewer: string,
+  events: Ev[],
+  c: Partial<BatchContext> = {},
+  token = link.token,
+  pv?: string,
+) => recordBatch(t.db, { token, viewer, pv, events }, ctx(c));
 const stats = async () => (await statsFor(t.db, [link.id])).get(link.id);
 const sessions = () => t.db.select().from(contentViewSession);
 
@@ -100,7 +109,11 @@ describe("what counts", () => {
     expect(await stats()).toMatchObject({ opens: 2, viewers: 1 });
     await send(randomUUID(), [{ type: "open" }], { userAgent: IPHONE });
     expect(await stats()).toMatchObject({ opens: 3, viewers: 2 });
-    expect((await sessions()).map((s) => s.device).sort()).toEqual(["desktop", "desktop", "mobile"]);
+    expect((await sessions()).map((s) => s.device).sort()).toEqual([
+      "desktop",
+      "desktop",
+      "mobile",
+    ]);
   });
 
   it("heartbeats add 15 seconds each, never more than the time since the visit began", async () => {
@@ -111,7 +124,11 @@ describe("what counts", () => {
     await send(v, [{ type: "heartbeat" }], { now: new Date(start + 30_000) });
     expect((await stats())!.activeSeconds).toBe(30);
     // A burst of heartbeats can't invent time.
-    await send(v, Array.from({ length: 20 }, () => ({ type: "heartbeat" })), { now: new Date(start + 31_000) });
+    await send(
+      v,
+      Array.from({ length: 20 }, () => ({ type: "heartbeat" })),
+      { now: new Date(start + 31_000) },
+    );
     expect((await stats())!.activeSeconds).toBeLessThanOrEqual(46);
   });
 
@@ -119,10 +136,18 @@ describe("what counts", () => {
     const v = randomUUID();
     await send(v, [
       { type: "open" },
-      { type: "end_submit", data: { rating: 4, tool: "Qualtrics", features: ["Panels"], next: "call" } },
+      {
+        type: "end_submit",
+        data: { rating: 4, tool: "Qualtrics", features: ["Panels"], next: "call" },
+      },
     ]);
     const [a] = await t.db.select().from(contentEndResponse);
-    expect(a).toMatchObject({ rating: 4, mainTool: "Qualtrics", nextStep: "call", linkId: link.id });
+    expect(a).toMatchObject({
+      rating: 4,
+      mainTool: "Qualtrics",
+      nextStep: "call",
+      linkId: link.id,
+    });
     expect(a.features).toEqual(["Panels"]);
   });
 });
@@ -166,7 +191,9 @@ describe("what never counts", () => {
     expect(deviceOf(IPHONE)).toBe("mobile");
     expect(deviceOf("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)")).toBe("tablet");
     expect(deviceOf("Mozilla/5.0 (Linux; Android 14; SM-X200) Safari/537.36")).toBe("tablet");
-    expect(deviceOf("Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari/537.36")).toBe("mobile");
+    expect(deviceOf("Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari/537.36")).toBe(
+      "mobile",
+    );
     expect(deviceOf(CHROME)).toBe("desktop");
   });
 });
@@ -204,7 +231,9 @@ describe("refused batches", () => {
     const v = randomUUID();
     const now = new Date();
     for (let i = 0; i < RATE_PER_LINK; i++) {
-      expect((await send(v, [{ type: "heartbeat" }], { address: "10.9.9.9", now })).status).toBe(204);
+      expect((await send(v, [{ type: "heartbeat" }], { address: "10.9.9.9", now })).status).toBe(
+        204,
+      );
     }
     expect((await send(v, [{ type: "heartbeat" }], { address: "10.9.9.9", now })).status).toBe(429);
     // Another network address is unaffected.
@@ -230,7 +259,12 @@ describe("who viewed: the form", () => {
     await send(v, form({ name: "Meera S", email: "meera@newco.in", company: "NewCo Pvt" }));
     const leads = await t.db.select().from(contentDemoLead);
     expect(leads).toHaveLength(1);
-    expect(leads[0]).toMatchObject({ name: "Meera S", company: "NewCo Pvt", status: "new", possibleDuplicateId: null });
+    expect(leads[0]).toMatchObject({
+      name: "Meera S",
+      company: "NewCo Pvt",
+      status: "new",
+      possibleDuplicateId: null,
+    });
     const [audit] = await t.db.select().from(auditLog).where(eq(auditLog.entityType, "Demo lead"));
     expect(audit.userId).toBeNull();
   });
@@ -262,7 +296,11 @@ describe("Demo leads", () => {
 
   it("lists new leads with the asset and a suggested company (never applied by itself)", async () => {
     const { lead: l } = await lead();
-    expect(l).toMatchObject({ assetCode: "DEMO-000", status: "new", suggestedCompany: { name: "Acme" } });
+    expect(l).toMatchObject({
+      assetCode: "DEMO-000",
+      status: "new",
+      suggestedCompany: { name: "Acme" },
+    });
   });
 
   it("Promote makes the person (their email, the company chosen) and attaches the visits", async () => {
@@ -282,7 +320,10 @@ describe("Demo leads", () => {
     await linkDemoLead(t.db, rep, one.lead.id, people.ravi.id);
     await dismissDemoLead(t.db, rep, two.lead.id);
     const all = await listDemoLeads(t.db, { status: "all" });
-    expect(all.find((x) => x.id === one.lead.id)).toMatchObject({ status: "linked", person: { name: "Ravi Kumar" } });
+    expect(all.find((x) => x.id === one.lead.id)).toMatchObject({
+      status: "linked",
+      person: { name: "Ravi Kumar" },
+    });
     expect(all.find((x) => x.id === two.lead.id)!.status).toBe("dismissed");
     const audits = await t.db.select().from(auditLog).where(eq(auditLog.entityType, "Demo lead"));
     expect(audits.filter((a) => a.action === "Updated")).toHaveLength(2);

@@ -62,7 +62,10 @@ afterEach(() => {
 
 async function call(caller: McpCaller, name: ToolName, args: Record<string, unknown> = {}) {
   const r = await runTool(env.t.db, caller, name, args);
-  return { isError: Boolean(r.isError), body: JSON.parse(r.content[0].text) as Record<string, unknown> };
+  return {
+    isError: Boolean(r.isError),
+    body: JSON.parse(r.content[0].text) as Record<string, unknown>,
+  };
 }
 
 const ok = (d: Awaited<ReturnType<typeof viewerData>>): ViewerData => {
@@ -102,18 +105,28 @@ describe("making links", () => {
     const rows = await env.t.db.select().from(contentShareLink);
     const demoRow = rows.find((x) => x.id === demoLink.id)!;
     expect(demoRow.mode).toBe("guided");
-    expect(demoRow.formConfig).toEqual({ name: "required", email: "required", company: "optional" });
+    expect(demoRow.formConfig).toEqual({
+      name: "required",
+      email: "required",
+      company: "optional",
+    });
     expect(demoRow.pinnedVersion).toBeNull();
     expect(demoRow.createdBy).toBe(rep.id);
     expect(rows.find((x) => x.id === deckLink.id)!.mode).toBeNull();
 
-    const shared = await env.t.db.select().from(activity).where(eq(activity.type, "Content shared"));
+    const shared = await env.t.db
+      .select()
+      .from(activity)
+      .where(eq(activity.type, "Content shared"));
     expect(shared).toHaveLength(2);
     const forPriya = shared.find((a) => a.personId === priya.id)!;
     expect(forPriya.companyId).toBe(acme.id);
     expect(forPriya.content).toContain("DEMO-000 Test demo");
     expect(forPriya.content).toContain(demoLink.url);
-    const audits = await env.t.db.select().from(auditLog).where(eq(auditLog.entityType, "Share link"));
+    const audits = await env.t.db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.entityType, "Share link"));
     expect(audits).toHaveLength(4);
   });
 
@@ -149,7 +162,9 @@ describe("making links", () => {
       target: { kind: "public" },
     });
     expect(pub.links[0].isPublic).toBe(true);
-    expect(await env.t.db.select().from(activity).where(eq(activity.type, "Content shared"))).toHaveLength(0);
+    expect(
+      await env.t.db.select().from(activity).where(eq(activity.type, "Content shared")),
+    ).toHaveLength(0);
   });
 
   it("only Ready assets with a version; retired ones are left out of the picker", async () => {
@@ -188,10 +203,14 @@ describe("making links", () => {
 
   it("a deactivated user can't share", async () => {
     await expect(
-      createShareLinks(env.t.db, { ...rep, active: false }, {
-        assetIds: [assets.demo.id],
-        target: { kind: "public" },
-      }),
+      createShareLinks(
+        env.t.db,
+        { ...rep, active: false },
+        {
+          assetIds: [assets.demo.id],
+          target: { kind: "public" },
+        },
+      ),
     ).rejects.toThrow(PermissionError);
   });
 });
@@ -206,7 +225,12 @@ describe("what a stored link opens", () => {
       })
     ).links;
     const d = ok(await viewerData(env.t.db, l.token));
-    expect(d).toMatchObject({ tracked: true, internal: false, firstName: "Priya", title: "Test demo" });
+    expect(d).toMatchObject({
+      tracked: true,
+      internal: false,
+      firstName: "Priya",
+      title: "Test demo",
+    });
     const pv = new URL(l.previewUrl).searchParams.get("pv");
     expect(readLinkPreview(l.token, pv)).toBe(true);
     expect(readLinkPreview("Zz9Zz9Zz9Z", pv)).toBe(false);
@@ -241,7 +265,10 @@ describe("what a stored link opens", () => {
 
   it("only its maker or an Admin switches a link off", async () => {
     const [l] = (
-      await createShareLinks(env.t.db, rep, { assetIds: [assets.demo.id], target: { kind: "public" } })
+      await createShareLinks(env.t.db, rep, {
+        assetIds: [assets.demo.id],
+        target: { kind: "public" },
+      })
     ).links;
     await expect(deactivateShareLink(env.t.db, other, l.id)).rejects.toThrow(PermissionError);
     const row = await deactivateShareLink(env.t.db, admin, l.id);
@@ -281,7 +308,10 @@ describe("Add to draft", () => {
     expect(JSON.stringify(draft.options)).toContain("Hi Priya");
 
     const [pub] = (
-      await createShareLinks(env.t.db, rep, { assetIds: [assets.demo.id], target: { kind: "public" } })
+      await createShareLinks(env.t.db, rep, {
+        assetIds: [assets.demo.id],
+        target: { kind: "public" },
+      })
     ).links;
     await expect(addLinkToDraft(env.t.db, rep, pub.id)).rejects.toThrow(/made for a person/);
   });
@@ -307,8 +337,12 @@ describe("plans (only the tick moves a step)", () => {
     return personId;
   }
   const stepOf = async (personId: string) =>
-    ((await call(callers.rep, "get_person", { person_id: personId })).body.plan as Record<string, unknown>)
-      .step;
+    (
+      (await call(callers.rep, "get_person", { person_id: personId })).body.plan as Record<
+        string,
+        unknown
+      >
+    ).step;
 
   it("sharing leaves the plan and My tasks alone; Mark current plan step as done completes it", async () => {
     const personId = await personOnPlan();
@@ -323,7 +357,9 @@ describe("plans (only the tick moves a step)", () => {
     });
     expect(plain.isError, JSON.stringify(plain.body)).toBe(false);
     expect(await stepOf(personId)).toEqual(before);
-    expect((await buildToday(env.t.db, rep)).tasks.find((t) => t.personId === personId)).toBeDefined();
+    expect(
+      (await buildToday(env.t.db, rep)).tasks.find((t) => t.personId === personId),
+    ).toBeDefined();
 
     const ticked = await call(callers.rep, "create_share_links", {
       asset_ids: ["DECK-001"],

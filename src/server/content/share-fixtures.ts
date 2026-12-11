@@ -22,7 +22,12 @@ export function useFolderStore() {
 
 /** DEMO-000 (5 steps, Ready) and DECK-001 (a PDF), made by an Admin. */
 export async function readyAssets(db: Db, admin: Actor) {
-  await createAsset(db, admin, { type: "demo", code: "DEMO-000", title: "Test demo", scope: "standard" });
+  await createAsset(db, admin, {
+    type: "demo",
+    code: "DEMO-000",
+    title: "Test demo",
+    scope: "standard",
+  });
   await uploadWhole(db, admin, {
     asset: "DEMO-000",
     kind: "package",
@@ -30,7 +35,12 @@ export async function readyAssets(db: Db, admin: Actor) {
     changeNote: "First version",
     bytes: zipSync(demo000Files()),
   });
-  await createAsset(db, admin, { type: "deck", code: "DECK-001", title: "Lumor deck", scope: "standard" });
+  await createAsset(db, admin, {
+    type: "deck",
+    code: "DECK-001",
+    title: "Lumor deck",
+    scope: "standard",
+  });
   await uploadWhole(db, admin, {
     asset: "DECK-001",
     kind: "pdf",
