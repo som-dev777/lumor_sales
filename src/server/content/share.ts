@@ -7,11 +7,13 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { currentAuditOrigin, writeAudit } from "@/lib/audit";
 import type { Db, DbOrTx } from "@/lib/db/client";
-import type { ContentType } from "@/lib/db/enums";
+import type { ContentType, EndNextStep } from "@/lib/db/enums";
 import {
   activity,
   company,
   contentAsset,
+  contentEndResponse,
+  contentFormSubmission,
   contentSettings,
   contentShareLink,
   contentViewSession,
@@ -398,6 +400,47 @@ export async function deactivateShareLink(db: Db, actor: Actor, ref: string, now
   });
 }
 
+// --- Changing a link's last day (phase 4) ---------------------------------------------------------
+
+/** Sets or clears a link's last day (YYYY-MM-DD, India time; null = no end). Maker or Admin. */
+export async function setLinkExpiry(
+  db: Db,
+  actor: Actor,
+  ref: string,
+  expiresOn: string | null,
+  now = new Date(),
+) {
+  if (expiresOn !== null && !/^\d{4}-\d{2}-\d{2}$/.test(expiresOn)) {
+    throw new ContentError("Pick a date.");
+  }
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ link: contentShareLink, code: contentAsset.code })
+      .from(contentShareLink)
+      .innerJoin(contentAsset, eq(contentAsset.id, contentShareLink.assetId))
+      .where(sql`${contentShareLink.id} = ${ref} OR ${contentShareLink.token} = ${ref}`);
+    if (!row) throw new ContentError("That link wasn't found.");
+    if (!row.link.createdBy) throw new PermissionError("Only an Admin can change this link.");
+    assertCan(actor, "content.link", { ownerId: row.link.createdBy });
+    const expiresAt = expiryOf(expiresOn, now);
+    const [after] = await tx
+      .update(contentShareLink)
+      .set({ expiresAt })
+      .where(eq(contentShareLink.id, row.link.id))
+      .returning();
+    await writeAudit(tx, {
+      userId: actor.id,
+      entityType: "Share link",
+      recordId: row.link.id,
+      recordName: `${row.code} link ${row.link.token}`,
+      action: "Updated",
+      before: { expiresAt: row.link.expiresAt?.toISOString() ?? null },
+      after: { expiresAt: expiresAt?.toISOString() ?? null },
+    });
+    return after;
+  });
+}
+
 // --- Listing links with their counts --------------------------------------------------------------
 
 const maker = alias(user, "maker");
@@ -410,6 +453,11 @@ export type LinkStats = {
   completed: boolean;
   activeSeconds: number;
   lastOpenedAt: Date | null;
+  /** Who viewers turned out to be (phase 4): the person, else the name on the form. */
+  identified: string[];
+  /** The latest end-screen answer's rating and next step (phase 4). */
+  rating: number | null;
+  nextStep: EndNextStep | null;
 };
 
 export type ShareLinkView = MadeLink & {
@@ -459,7 +507,49 @@ export async function statsFor(db: DbOrTx, linkIds: string[]): Promise<Map<strin
         completed: r.completed === 1,
         activeSeconds: r.active ?? 0,
         lastOpenedAt: r.last === null ? null : new Date(Number(r.last)),
+        identified: [],
+        rating: null,
+        nextStep: null,
       });
+    }
+    const ids = [...out.keys()].filter((id) => linkIds.slice(i, i + 400).includes(id));
+    if (!ids.length) continue;
+    // Identified viewers: the visit's person, else the name typed on the form.
+    const named = await db
+      .selectDistinct({
+        linkId: contentViewSession.linkId,
+        name: sql<string | null>`coalesce(${person.fullName}, ${contentFormSubmission.name})`,
+      })
+      .from(contentViewSession)
+      .leftJoin(person, eq(person.id, contentViewSession.personId))
+      .leftJoin(contentFormSubmission, eq(contentFormSubmission.sessionId, contentViewSession.id))
+      .where(
+        and(
+          inArray(contentViewSession.linkId, ids),
+          eq(contentViewSession.opened, true),
+          eq(contentViewSession.isInternal, false),
+        ),
+      );
+    for (const n of named) {
+      const s = out.get(n.linkId);
+      if (s && n.name && !s.identified.includes(n.name)) s.identified.push(n.name);
+    }
+    // The latest answer on each link (from visits that count).
+    const answers = await db
+      .select({
+        linkId: contentEndResponse.linkId,
+        rating: contentEndResponse.rating,
+        next: contentEndResponse.nextStep,
+      })
+      .from(contentEndResponse)
+      .innerJoin(contentViewSession, eq(contentViewSession.id, contentEndResponse.sessionId))
+      .where(and(inArray(contentEndResponse.linkId, ids), eq(contentViewSession.isInternal, false)))
+      .orderBy(asc(contentEndResponse.at));
+    for (const a of answers) {
+      const s = out.get(a.linkId);
+      if (!s) continue;
+      if (a.rating) s.rating = a.rating;
+      if (a.next) s.nextStep = a.next;
     }
   }
   return out;
@@ -473,11 +563,22 @@ const NO_STATS: LinkStats = {
   completed: false,
   activeSeconds: 0,
   lastOpenedAt: null,
+  identified: [],
+  rating: null,
+  nextStep: null,
 };
 
 export async function listShareLinks(
   db: DbOrTx,
-  filter: { assetId?: string; personId?: string; companyId?: string; since?: Date; limit?: number },
+  filter: {
+    assetId?: string;
+    personId?: string;
+    companyId?: string;
+    /** The company card (phase 4): its own links, its people's, and its client assets'. */
+    aboutCompanyId?: string;
+    since?: Date;
+    limit?: number;
+  },
   now = new Date(),
 ): Promise<ShareLinkView[]> {
   const where = [
@@ -485,6 +586,11 @@ export async function listShareLinks(
     filter.personId ? eq(contentShareLink.personId, filter.personId) : undefined,
     filter.companyId ? eq(contentShareLink.companyId, filter.companyId) : undefined,
     filter.since ? gte(contentShareLink.createdAt, filter.since) : undefined,
+    filter.aboutCompanyId
+      ? sql`(${contentShareLink.companyId} = ${filter.aboutCompanyId}
+          OR ${contentShareLink.personId} IN (SELECT ${person.id} FROM ${person} WHERE ${person.companyId} = ${filter.aboutCompanyId})
+          OR ${contentShareLink.assetId} IN (SELECT ${contentAsset.id} FROM ${contentAsset} WHERE ${contentAsset.companyId} = ${filter.aboutCompanyId}))`
+      : undefined,
   ].filter(Boolean);
   const rows = await db
     .select({
