@@ -1,6 +1,7 @@
 // Content Library → Demo leads (F32 phase 3, PRD §7.4 and §8.6, D-072): form entries on share
 // links whose email matched no one. Promote, Link or Dismiss; a possible duplicate (same name,
 // another email) is shown, never merged.
+import { showMobile } from "@/lib/content-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -89,6 +90,7 @@ async function Leads({ searchParams }: Pick<PageProps<"/library/leads">, "search
               <tr>
                 <th>Name</th>
                 <th>Email</th>
+                <th>Mobile</th>
                 <th>Company</th>
                 <th>From</th>
                 <th>When</th>
@@ -111,6 +113,7 @@ async function Leads({ searchParams }: Pick<PageProps<"/library/leads">, "search
                     )}
                   </td>
                   <td>{l.email}</td>
+                  <td>{showMobile(l.mobile) ?? "–"}</td>
                   <td>{l.company ?? "–"}</td>
                   <td>
                     <Link href={`/library/${l.assetCode}?tab=links`}>{l.assetCode}</Link>{" "}

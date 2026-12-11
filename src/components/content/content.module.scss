@@ -304,6 +304,17 @@
   }
 }
 
+// The viewer form's four fields (name, email, company, mobile): two by two on a phone.
+.grid4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-3);
+
+  @include mobile {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .fieldset {
   display: flex;
   flex-direction: column;

@@ -1664,3 +1664,31 @@ sent to a prospect. Decision (owner's QC of phase 3):
 - A test checks the viewer HTML never contains "sales hub" or "prospecting".
 - Also: `create_share_links` says "Each person got a Content shared entry" only for people's
   links; company and public links say no entry is logged.
+
+## D-074: Mobile number on the viewer form; question 4 as free text (2026-12-11)
+
+Owner's changes after the phase 3 QC (v2.22.2):
+
+- **Question 4** ("Do you use any other tools or processes alongside it?") is an optional text
+  box, no checkboxes. The answer goes in `content_end_response.other_tools_text`;
+  `other_tools` stays for answers from pages loaded before (a page open during the update still
+  sends its checkboxes, and they are stored). Settings → Content no longer shows the Q4 option
+  list; `content_settings.other_tool_options` is kept, not deleted.
+- **Mobile number** is a fourth form field (off / optional / required) on links, assets,
+  Settings → Content and Preview. The country list is searchable (name, code or dialling
+  code), with flags; it starts from the browser's language region (en-GB → United Kingdom),
+  else India. The page checks the number for that country (libphonenumber-js, already used by
+  the booking page) and sends it in E.164 (+919876543210); the server checks it again and drops
+  an invalid one. It is stored on `content_form_submission.mobile` and
+  `content_demo_lead.mobile` (migration 0030, additive), never in the event log.
+- **Stored settings without mobile** (every form setting saved before v2.22.2) read as mobile
+  optional, the default, so existing links and assets ask for it without rewriting any row
+  (`formConfigOf`). Exception: a setting with name, email and company all off ("no form") stays
+  without a form. The Settings default the owner asked for (name, email, company required;
+  mobile optional) was sent through Claude before the field existed, so only the first three
+  were saved; mobile now reads as optional, which is what was asked.
+- **Promote** puts the mobile in the new person's phone. **Link** fills the person's phone only
+  when it is empty (audited on the person); a phone already there is never replaced.
+- **Phone never matches or merges anyone.** Matching stays email-only (PRD §7.4).
+- Demo leads show the number ("+91 98765 43210"); Claude's `list_demo_leads` returns it. The
+  asset's Responses tab comes in phase 4 and will show it.

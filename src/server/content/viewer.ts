@@ -9,6 +9,7 @@ import { and, asc, eq } from "drizzle-orm";
 import type { DbOrTx } from "@/lib/db/client";
 import type { ContentType } from "@/lib/db/enums";
 import type { ViewerMeta } from "@/lib/viewer-meta";
+import { DEFAULT_FORM, formConfigOf } from "@/lib/content-form";
 import {
   company,
   contentAsset,
@@ -28,7 +29,6 @@ import {
 import { bookingLinksFor } from "@/server/calendar";
 
 export const PREVIEW_TTL_MS = 3 * 24 * 60 * 60 * 1000;
-const DEFAULT_FORM: FormConfig = { name: "required", email: "required", company: "optional" };
 
 /** What a preview link holds: IDs and choices only. */
 export type PreviewPayload = {
@@ -37,7 +37,7 @@ export type PreviewPayload = {
   /** A version to show instead of the current one. */
   v?: number;
   m?: Mode;
-  f?: FormConfig;
+  f?: Partial<FormConfig>; // signed before v2.22.2: no mobile
   /** Preview as this person… */
   p?: string;
   /** …or this company. */
@@ -130,14 +130,13 @@ export type ViewerData = {
   bookingUrl: string | null;
   toolOptions: string[];
   featureOptions: string[];
-  otherToolOptions: string[];
 };
 
 /** A link's choices, from a preview payload or a stored link. */
 type LinkChoices = {
   version?: number;
   mode?: Mode | null;
-  form?: FormConfig;
+  form?: Partial<FormConfig>;
   personId?: string | null;
   companyId?: string | null;
   /** Who made it: their booking link is "Book a call". */
@@ -304,7 +303,11 @@ export async function viewerData(db: DbOrTx, token: string): Promise<ViewerData 
     title: asset.title,
     version: version.version,
     mode: p.mode ?? asset.defaultMode ?? settings?.defaultMode ?? "guided",
-    form: p.form ?? asset.defaultFormConfig ?? settings?.defaultFormConfig ?? DEFAULT_FORM,
+    form:
+      formConfigOf(p.form) ??
+      formConfigOf(asset.defaultFormConfig) ??
+      formConfigOf(settings?.defaultFormConfig) ??
+      DEFAULT_FORM,
     firstName,
     companyName,
     minutes: estimateMinutes(
@@ -327,7 +330,6 @@ export async function viewerData(db: DbOrTx, token: string): Promise<ViewerData 
       (p.userId ? await repBookingUrl(db, p.userId) : null) ?? settings?.bookingUrl ?? null,
     toolOptions: settings?.toolOptions ?? [],
     featureOptions: settings?.featureOptions ?? [],
-    otherToolOptions: settings?.otherToolOptions ?? [],
   };
 }
 

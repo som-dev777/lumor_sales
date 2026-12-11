@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import { currentAuditOrigin, writeAudit } from "@/lib/audit";
 import type { Db, DbOrTx } from "@/lib/db/client";
+import { DEFAULT_FORM, formConfigOf } from "@/lib/content-form";
 import { contentSettings, user } from "@/lib/db/schema";
 import { assertCan, type Actor } from "@/lib/permissions";
 import { contentSettingsSchema, type ContentSettingsInput } from "@/lib/validation/content";
@@ -29,6 +30,8 @@ export async function getContentSettings(db: DbOrTx, actor: Actor) {
   const { s, editor } = row;
   return {
     ...s,
+    // Saved before v2.22.2 without the mobile field: it reads as optional (D-074).
+    defaultFormConfig: formConfigOf(s.defaultFormConfig) ?? DEFAULT_FORM,
     updatedByLabel: editor ? (s.updatedVia === "mcp" ? `${editor} via Claude` : editor) : null,
   };
 }

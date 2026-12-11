@@ -1,33 +1,15 @@
 "use client";
 
-import { getCountries, getCountryCallingCode, type CountryCode } from "libphonenumber-js";
 import { useId, useMemo } from "react";
+import { countryList, flagOf } from "@/lib/countries";
 import fieldStyles from "@/components/ui/TextField.module.scss";
 import styles from "./calendar.module.scss";
 
-/** 🇮🇳 from "IN". */
-export const flagOf = (code: string) =>
-  String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+export { flagOf } from "@/lib/countries";
 
 /** Every country with its flag and dialling code, India first, then by name. */
 export function useCountries() {
-  return useMemo(() => {
-    let names: Intl.DisplayNames | null = null;
-    try {
-      names = new Intl.DisplayNames(["en"], { type: "region" });
-    } catch {
-      names = null;
-    }
-    const rows = getCountries().map((code) => ({
-      code,
-      name: names?.of(code) ?? code,
-      dial: getCountryCallingCode(code as CountryCode),
-    }));
-    rows.sort((a, b) =>
-      a.code === "IN" ? -1 : b.code === "IN" ? 1 : a.name.localeCompare(b.name),
-    );
-    return rows;
-  }, []);
+  return useMemo(() => countryList("IN"), []);
 }
 
 /**

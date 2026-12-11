@@ -1,5 +1,12 @@
 // Words and small helpers for the Content Library screens (F32).
-import type { ContentMode, ContentStatus, ContentType, FormFieldState } from "@/lib/db/enums";
+import { DEFAULT_FORM, FORM_FIELD_LABELS, formConfigOf, type FormConfig } from "@/lib/content-form";
+import {
+  FORM_FIELDS,
+  type ContentMode,
+  type ContentStatus,
+  type ContentType,
+  type FormFieldState,
+} from "@/lib/db/enums";
 
 export const TYPE_LABEL: Record<ContentType, string> = {
   tutorial: "Tutorial",
@@ -55,10 +62,9 @@ export function fileUrl(path: string, download = false): string {
 }
 
 /** "Name: required · Email: required · Company: optional". */
-export function describeForm(c: {
-  name: FormFieldState;
-  email: FormFieldState;
-  company: FormFieldState;
-}) {
-  return `Name: ${FORM_STATE_LABEL[c.name].toLowerCase()} · Email: ${FORM_STATE_LABEL[c.email].toLowerCase()} · Company: ${FORM_STATE_LABEL[c.company].toLowerCase()}`;
+export function describeForm(c: Partial<FormConfig> | null | undefined) {
+  const full = formConfigOf(c) ?? DEFAULT_FORM;
+  return FORM_FIELDS.map(
+    (f) => `${FORM_FIELD_LABELS[f]}: ${FORM_STATE_LABEL[full[f]].toLowerCase()}`,
+  ).join(" · ");
 }

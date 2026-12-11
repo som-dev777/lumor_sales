@@ -55,7 +55,7 @@ async function upload(page: Page, name: string, buffer: Buffer, mimeType: string
 /** Preview dialog → a link. */
 async function previewLink(
   page: Page,
-  opts: { as?: string; target?: string; form?: [string, string, string] } = {},
+  opts: { as?: string; target?: string; form?: [string, string, string, string] } = {},
 ) {
   await shown(page.getByRole("button", { name: "Preview" })).click();
   const dialog = page.getByRole("dialog");
@@ -72,6 +72,7 @@ async function previewLink(
     await fs.getByLabel("Name").selectOption({ label: opts.form[0] });
     await fs.getByLabel("Email").selectOption({ label: opts.form[1] });
     await fs.getByLabel("Company").selectOption({ label: opts.form[2] });
+    await fs.getByLabel("Mobile number").selectOption({ label: opts.form[3] });
   }
   await dialog.getByRole("button", { name: "Make preview link" }).click();
   const url = await dialog.getByLabel("Preview link (open it on your phone too)").inputValue();
@@ -150,7 +151,10 @@ test("an Admin makes preview links: as a person, as anyone without a form, and a
   await upload(admin, `${CODE}_v1.zip`, packageFor(CODE), "application/zip");
 
   personUrl = await previewLink(admin, { as: "A person", target: "Priya Preview · Preview Co" });
-  anyoneUrl = await previewLink(admin, { as: "Anyone (no name)", form: ["Off", "Off", "Off"] });
+  anyoneUrl = await previewLink(admin, {
+    as: "Anyone (no name)",
+    form: ["Off", "Off", "Off", "Off"],
+  });
 
   await admin.goto("/library?tab=decks");
   await admin.getByRole("button", { name: "New asset" }).click();
@@ -237,13 +241,15 @@ test("exit check: a person's demo from welcome to thank-you on a computer", asyn
   await expect(p.getByText("Please choose at least one.")).toBeVisible();
   await p.getByRole("radio", { name: "4 stars" }).check();
   const q2 = p.getByRole("group", { name: /main survey tool/ });
-  const q4 = p.getByRole("group", { name: /other tools or processes/ });
+  // Question 4 is free text, optional (v2.22.2): no checkboxes.
+  const q4 = p.getByRole("textbox", { name: /other tools or processes/ });
+  await expect(q4).toBeVisible();
+  await expect(p.getByRole("checkbox", { name: "Excel / Google Sheets" })).toHaveCount(0);
   await q2.getByRole("radio", { name: "Typeform" }).check();
-  await expect(q4.getByRole("checkbox", { name: "Typeform" })).toHaveCount(0);
-  await expect(q4.getByRole("checkbox", { name: "Excel / Google Sheets" })).toBeVisible();
   await expect(p.getByLabel("Which tool?")).toHaveCount(0);
   await q2.getByRole("radio", { name: "Other" }).check();
-  await expect(q4.getByRole("checkbox", { name: "Typeform" })).toBeVisible();
+  await q4.fill("Excel for analysis");
+  await p.screenshot({ path: "test-results/v2222-q4.png", fullPage: true });
   await p
     .getByRole("group", { name: /help your team most/ })
     .getByRole("checkbox", { name: "Quotas" })

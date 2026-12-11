@@ -6,16 +6,20 @@
 import Image from "next/image";
 import { useCallback, useId, useState } from "react";
 import { COPY, LUMOR_SITE } from "@/lib/content-copy";
+import { mobileE164 } from "@/lib/content-form";
 import { viewerFileUrl, type EndAnswers, type Mode } from "@/lib/content-player";
+import { countryList } from "@/lib/countries";
+import { FORM_FIELDS, type FormField } from "@/lib/db/enums";
 import type { ViewerData } from "@/server/content/viewer";
 import { DeckViewer } from "./DeckViewer";
 import { EndScreen } from "./EndScreen";
+import { MobileField, useDetectedCountry } from "./MobileField";
 import { Player } from "./Player";
 import { TrackerProvider, useTrack } from "./tracker";
 import styles from "./viewer.module.scss";
 
 type Stage = "welcome" | "player" | "end" | "thanks" | "deck";
-type Field = "name" | "email" | "company";
+type Field = FormField;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function ViewerApp({ data, record }: { data: ViewerData; record: boolean }) {
@@ -37,7 +41,12 @@ function Stages({ data, record }: { data: ViewerData; record: boolean }) {
     name: data.firstName ?? "",
     email: "",
     company: data.companyName ?? "",
+    mobile: "",
   });
+  // The mobile number's country: the viewer's pick, else the browser's region, else India.
+  const detected = useDetectedCountry();
+  const [pickedCountry, setPickedCountry] = useState<string | null>(null);
+  const country = pickedCountry ?? detected;
   const [answers, setAnswers] = useState<EndAnswers | null>(null);
   const onDone = useCallback(() => setStage("end"), []);
 
@@ -79,7 +88,6 @@ function Stages({ data, record }: { data: ViewerData; record: boolean }) {
         <EndScreen
           toolOptions={data.toolOptions}
           featureOptions={data.featureOptions}
-          otherToolOptions={data.otherToolOptions}
           onSubmit={(a) => {
             track("end_submit", { ...a });
             setAnswers(a);
@@ -149,6 +157,8 @@ function Stages({ data, record }: { data: ViewerData; record: boolean }) {
         guest={guest}
         mode={mode}
         values={values}
+        country={country}
+        onCountry={setPickedCountry}
         onMode={setMode}
         onValues={setValues}
         onGuest={() => {
@@ -157,11 +167,18 @@ function Stages({ data, record }: { data: ViewerData; record: boolean }) {
         }}
         onStart={() => {
           // Only what the viewer actually filled in (a field left empty or switched off isn't sent).
-          const shown = (["name", "email", "company"] as const).filter(
-            (f) => data.form[f] !== "off" && values[f].trim(),
-          );
+          const shown = FORM_FIELDS.filter((f) => data.form[f] !== "off" && values[f].trim());
           if (shown.length) {
-            track("form_submit", Object.fromEntries(shown.map((f) => [f, values[f].trim()])));
+            track(
+              "form_submit",
+              Object.fromEntries(
+                shown.map((f) => [
+                  f,
+                  // Checked on the form: +919876543210.
+                  f === "mobile" ? mobileE164(country, values.mobile) : values[f].trim(),
+                ]),
+              ),
+            );
           }
           if (!isDeck) track("start", { mode });
           setStage(isDeck ? "deck" : "player");
@@ -176,6 +193,8 @@ function Welcome({
   guest,
   mode,
   values,
+  country,
+  onCountry,
   onMode,
   onValues,
   onGuest,
@@ -185,6 +204,8 @@ function Welcome({
   guest: boolean;
   mode: Mode;
   values: Record<Field, string>;
+  country: string;
+  onCountry: (code: string) => void;
   onMode: (m: Mode) => void;
   onValues: (v: Record<Field, string>) => void;
   onGuest: () => void;
@@ -195,7 +216,7 @@ function Welcome({
   const isDeck = data.type === "deck";
   const first = guest ? null : data.firstName;
   const company = guest ? null : data.companyName;
-  const fields = (["name", "email", "company"] as const).filter((f) => data.form[f] !== "off");
+  const fields = FORM_FIELDS.filter((f) => data.form[f] !== "off");
 
   const title = first
     ? COPY.welcome.personTitle(first)
@@ -217,6 +238,11 @@ function Welcome({
       const v = values[f].trim();
       if (!v && data.form[f] === "required") found[f] = COPY.form.required(COPY.form[f]);
       else if (f === "email" && v && !EMAIL.test(v)) found[f] = COPY.form.badEmail;
+      else if (f === "mobile" && v && !mobileE164(country, v)) {
+        found[f] = COPY.form.badMobile(
+          countryList().find((c) => c.code === country)?.name ?? country,
+        );
+      }
     }
     setProblems(found);
     const firstBad = fields.find((f) => found[f]);
@@ -280,32 +306,46 @@ function Welcome({
 
       {fields.length > 0 && (
         <div className={styles.form}>
-          {fields.map((f) => (
-            <label key={f} className={styles.field}>
-              <span>
-                {COPY.form[f]}{" "}
-                {data.form[f] === "optional" && (
-                  <span className={styles.optional}>{COPY.form.optional}</span>
-                )}
-              </span>
-              <input
+          {fields.map((f) =>
+            f === "mobile" ? (
+              <MobileField
+                key={f}
                 id={`${id}-${f}`}
-                type={f === "email" ? "email" : "text"}
-                autoComplete={f === "name" ? "name" : f === "email" ? "email" : "organization"}
-                value={values[f]}
-                maxLength={200}
-                required={data.form[f] === "required"}
-                aria-invalid={Boolean(problems[f])}
-                aria-describedby={problems[f] ? `${id}-${f}-err` : undefined}
-                onChange={(e) => onValues({ ...values, [f]: e.target.value })}
+                label={COPY.form.mobile}
+                optional={data.form.mobile === "optional" ? COPY.form.optional : null}
+                country={country}
+                number={values.mobile}
+                error={problems.mobile}
+                onCountry={onCountry}
+                onNumber={(v) => onValues({ ...values, mobile: v })}
               />
-              {problems[f] && (
-                <span className={styles.error} id={`${id}-${f}-err`}>
-                  {problems[f]}
+            ) : (
+              <label key={f} className={styles.field}>
+                <span>
+                  {COPY.form[f]}{" "}
+                  {data.form[f] === "optional" && (
+                    <span className={styles.optional}>{COPY.form.optional}</span>
+                  )}
                 </span>
-              )}
-            </label>
-          ))}
+                <input
+                  id={`${id}-${f}`}
+                  type={f === "email" ? "email" : "text"}
+                  autoComplete={f === "name" ? "name" : f === "email" ? "email" : "organization"}
+                  value={values[f]}
+                  maxLength={200}
+                  required={data.form[f] === "required"}
+                  aria-invalid={Boolean(problems[f])}
+                  aria-describedby={problems[f] ? `${id}-${f}-err` : undefined}
+                  onChange={(e) => onValues({ ...values, [f]: e.target.value })}
+                />
+                {problems[f] && (
+                  <span className={styles.error} id={`${id}-${f}-err`}>
+                    {problems[f]}
+                  </span>
+                )}
+              </label>
+            ),
+          )}
           <p className={styles.privacy}>
             {COPY.form.privacy}
             {data.privacyPolicyUrl && (

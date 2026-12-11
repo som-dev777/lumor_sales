@@ -1,7 +1,8 @@
 "use client";
 
 // The end screen's five questions (F32 phase 2, PRD §6.5). Questions 1–3 are required; "Which
-// tool?" appears (and is required) when question 2 is Other. Phase 2 doesn't save the answers.
+// tool?" appears (and is required) when question 2 is Other. Question 4 is free text, optional
+// (v2.22.2, D-074).
 import { Star } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { COPY } from "@/lib/content-copy";
@@ -9,7 +10,6 @@ import {
   checkEndAnswers,
   emptyAnswers,
   OTHER_TOOL,
-  otherToolChoices,
   type EndAnswers,
   type EndProblems,
   type NextChoice,
@@ -19,20 +19,18 @@ import styles from "./viewer.module.scss";
 type Props = {
   toolOptions: string[];
   featureOptions: string[];
-  otherToolOptions: string[];
   onSubmit: (answers: EndAnswers) => void;
 };
 
 const toggle = (list: string[], item: string) =>
   list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 
-export function EndScreen({ toolOptions, featureOptions, otherToolOptions, onSubmit }: Props) {
+export function EndScreen({ toolOptions, featureOptions, onSubmit }: Props) {
   const id = useId();
   const [a, setA] = useState<EndAnswers>(emptyAnswers);
   const [problems, setProblems] = useState<EndProblems>({});
   const formRef = useRef<HTMLFormElement>(null);
   const set = (patch: Partial<EndAnswers>) => setA((cur) => ({ ...cur, ...patch }));
-  const others = otherToolChoices(toolOptions, otherToolOptions, a.tool);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,7 +101,7 @@ export function EndScreen({ toolOptions, featureOptions, otherToolOptions, onSub
                 name={`${id}-tool`}
                 value={t}
                 checked={a.tool === t}
-                onChange={() => set({ tool: t, otherTools: a.otherTools.filter((x) => x !== t) })}
+                onChange={() => set({ tool: t })}
               />
               {t === OTHER_TOOL ? COPY.end.q2Other : t}
             </label>
@@ -150,29 +148,18 @@ export function EndScreen({ toolOptions, featureOptions, otherToolOptions, onSub
         {err("q3")}
       </fieldset>
 
-      <fieldset className={styles.question}>
-        <legend>{COPY.end.q4}</legend>
-        <div className={styles.choices}>
-          {others.map((t) => (
-            <label key={t} className={styles.choice}>
-              <input
-                type="checkbox"
-                checked={a.otherTools.includes(t)}
-                onChange={() => set({ otherTools: toggle(a.otherTools, t) })}
-              />
-              {t}
-            </label>
-          ))}
-        </div>
-        <label className={styles.field}>
-          <span className={styles.optional}>{COPY.end.q4Text}</span>
-          <input
-            value={a.otherText}
-            onChange={(e) => set({ otherText: e.target.value })}
-            maxLength={500}
-          />
-        </label>
-      </fieldset>
+      <label className={`${styles.field} ${styles.question}`}>
+        <span>
+          {COPY.end.q4} <span className={styles.optional}>{COPY.form.optional}</span>
+        </span>
+        <textarea
+          rows={3}
+          value={a.otherText}
+          onChange={(e) => set({ otherText: e.target.value })}
+          maxLength={500}
+          placeholder={COPY.end.q4Placeholder}
+        />
+      </label>
 
       <fieldset className={styles.question}>
         <legend>{COPY.end.q5}</legend>

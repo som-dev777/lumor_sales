@@ -165,7 +165,8 @@ export async function finishContentUpload(uploadId: string): Promise<UploadFinis
 
 export async function saveContentSettings(input: unknown): Promise<ActionResult> {
   const viewer = await requireUser();
-  const parsed = contentSettingsSchema.safeParse(input);
+  // The Q4 option list is no longer on the form (v2.22.2): the saved one is kept as it is.
+  const parsed = contentSettingsSchema.partial({ otherToolOptions: true }).safeParse(input);
   if (!parsed.success) return invalid(parsed.error.issues);
   return run(async () => {
     await updateContentSettings(getDb(), viewer, parsed.data);

@@ -232,6 +232,49 @@ test("exit check: a second browser is a second viewer; an unknown email becomes 
   await admin.screenshot({ path: "test-results/v222-leads.png", fullPage: true });
 });
 
+test("v2.22.2: the mobile number: country from the browser, searchable list, checked, shown on the lead", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    userAgent: CHROME,
+    locale: "en-GB",
+  });
+  const p = await context.newPage();
+  await open(p, link);
+  await p.getByRole("button", { name: /Not Sana\? Continue as a guest/ }).click();
+  // The browser says en-GB → United Kingdom first.
+  const country = p.getByRole("button", { name: /^Country:/ });
+  await expect(country).toHaveAccessibleName("Country: United Kingdom +44");
+  await country.click();
+  await p.getByRole("combobox", { name: "Search countries" }).fill("indi");
+  await p.screenshot({ path: "test-results/v2222-country.png" });
+  await p.getByRole("option", { name: /^India/ }).click();
+  await expect(country).toHaveAccessibleName("Country: India +91");
+
+  await p.getByLabel("Name").fill("Mona Mobile");
+  await p.getByLabel("Email").fill("mona@newco.in");
+  const company = p.getByLabel("Company");
+  if (await company.count()) await company.fill("NewCo");
+  const mobile = p.getByRole("textbox", { name: /Mobile number/ });
+  await mobile.fill("12345");
+  await p.getByRole("button", { name: /Start/ }).click();
+  await expect(p.getByText("Please enter a valid mobile number for India.")).toBeVisible();
+  await p.screenshot({ path: "test-results/v2222-mobile.png" });
+  await mobile.fill("98765 43210");
+  await p.getByRole("button", { name: /Start/ }).click();
+  await expect(p.getByTestId("player")).toBeVisible();
+  await p.waitForTimeout(1000);
+  await context.close();
+
+  await expect(async () => {
+    await admin.goto("/library/leads");
+    await expect(
+      admin.getByRole("row").filter({ hasText: "mona@newco.in" }).getByText("+91 98765 43210"),
+    ).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+});
+
 test("exit check: Promote makes the Demo lead a person", async () => {
   await admin.goto("/library/leads");
   const row = shown(admin.getByRole("table", { name: "Demo leads" }))

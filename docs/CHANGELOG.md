@@ -7,9 +7,18 @@ MINOR once per release (R1 = 1.0.0, R2 = 1.1.0…), PATCH for fixes.
 
 - Work in progress goes under `## [Unreleased]
 
-Next: the owner checks v2.22.1 (docs/qa-checklist.md 31.17–31.18) and approves Phase 4 of the Content Library (insights in the CRM).
+Next: the owner checks v2.22.2 (docs/qa-checklist.md 31.17–31.24) and approves Phase 4 of the Content Library (insights in the CRM).
 
 ## [Unreleased]
+
+## [2.22.2] - 2026-12-11
+
+Fix: a mobile number on the viewer form, and question 4 as free text (D-074).
+
+- **Mobile number** on the welcome form, with a searchable country list (flag and dialling code). It starts from the viewer's browser country, else India (+91). The number is checked for that country and saved as +919876543210. Set it off, optional or required like the other fields: in the Share panel, on an asset, in Settings → Content and in Preview. Default optional.
+- **Demo leads** show the mobile. Promote makes it the new person's phone; Link fills the person's phone only if it's empty. A phone number never matches or merges anyone: only email does.
+- **End screen question 4** ("Do you use any other tools or processes alongside it?") is now an optional text box. Settings → Content no longer shows its option list.
+- Links and assets set up before keep working: they ask for the mobile as optional (a link with no form stays without one).
 
 ## [2.22.1] - 2026-12-11
 

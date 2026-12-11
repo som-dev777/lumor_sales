@@ -25,6 +25,8 @@ export const COPY = {
     name: "Name",
     email: "Email",
     company: "Company",
+    mobile: "Mobile number",
+    badMobile: (country: string) => `Please enter a valid mobile number for ${country}.`,
     optional: "(optional)",
     required: (field: string) => `Please enter your ${field.toLowerCase()}.`,
     badEmail: "Please enter a valid email address.",
@@ -59,7 +61,7 @@ export const COPY = {
     q2OtherLabel: "Which tool?",
     q3: "Which of these would help your team most?",
     q4: "Do you use any other tools or processes alongside it?",
-    q4Text: "Anything else? (optional)",
+    q4Placeholder: "For example: Excel for analysis, an agency for fieldwork…",
     q5: "What would you like to do next?",
     q5Options: {
       call: "Book a call",

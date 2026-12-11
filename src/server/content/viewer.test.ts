@@ -120,7 +120,7 @@ describe("what a link shows", () => {
       version: 1,
       internal: true,
       mode: "guided",
-      form: { name: "required", email: "required", company: "optional" },
+      form: { name: "required", email: "required", company: "optional", mobile: "optional" },
       firstName: null,
       companyName: null,
       hasLogo: false,
@@ -144,7 +144,12 @@ describe("what a link shows", () => {
       ),
     );
     expect(own.mode).toBe("autoplay");
-    expect(own.form).toEqual({ name: "off", email: "optional", company: "off" });
+    expect(own.form).toEqual({
+      name: "off",
+      email: "optional",
+      company: "off",
+      mobile: "optional",
+    });
   });
 
   it("a person: only their first name; never their email", async () => {

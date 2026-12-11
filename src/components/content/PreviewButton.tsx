@@ -2,6 +2,7 @@
 
 // Preview (F32 phase 2, D-070): a signed link to the public page as a viewer would see it, as
 // anyone, a person or a company, in a mode and with a form. Lasts 3 days; never tracked.
+import { FORM_FIELD_LABELS, type FormConfig } from "@/lib/content-form";
 import { Eye, ExternalLink, Video } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
@@ -9,8 +10,12 @@ import { CopyField } from "@/components/ui/CopyField";
 import { Dialog } from "@/components/ui/Dialog";
 import { SelectField } from "@/components/ui/SelectField";
 import { useToast } from "@/components/ui/Toast";
-import { FORM_FIELD_STATES, type ContentType, type FormFieldState } from "@/lib/db/enums";
-import type { FormConfig } from "@/lib/db/schema";
+import {
+  FORM_FIELDS,
+  FORM_FIELD_STATES,
+  type ContentType,
+  type FormFieldState,
+} from "@/lib/db/enums";
 import { loadPreviewTargets, makePreviewLink } from "@/server/actions/content";
 import styles from "./content.module.scss";
 import { FORM_STATE_LABEL } from "./labels";
@@ -135,11 +140,11 @@ export function PreviewButton({
           )}
           <fieldset className={styles.fieldset}>
             <legend>Form</legend>
-            <div className={styles.grid3}>
-              {(["name", "email", "company"] as const).map((f) => (
+            <div className={styles.grid4}>
+              {FORM_FIELDS.map((f) => (
                 <SelectField
                   key={f}
-                  label={f === "name" ? "Name" : f === "email" ? "Email" : "Company"}
+                  label={FORM_FIELD_LABELS[f]}
                   value={form[f]}
                   onChange={(e) =>
                     change(setForm)({ ...form, [f]: e.target.value as FormFieldState })

@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_FORM, FORM_FIELD_LABELS, type FormConfig } from "@/lib/content-form";
 import { Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -13,6 +14,7 @@ import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import {
   CONTENT_TYPES,
+  FORM_FIELDS,
   FORM_FIELD_STATES,
   type ContentMode,
   type ContentScope,
@@ -25,8 +27,6 @@ import { CODE_PREFIX } from "@/lib/validation/content";
 import { createContentAsset, updateContentAsset } from "@/server/actions/content";
 import { FORM_STATE_LABEL, TYPE_LABEL } from "./labels";
 import styles from "./content.module.scss";
-
-type FormConfig = { name: FormFieldState; email: FormFieldState; company: FormFieldState };
 
 export type AssetFormValues = {
   code: string;
@@ -53,7 +53,7 @@ type Props = {
   bases: Record<ContentType, { code: string; title: string }[]>;
 } & ({ mode: "create"; defaultType: ContentType } | { mode: "edit"; asset: AssetFormValues });
 
-const FORM_DEFAULT: FormConfig = { name: "required", email: "required", company: "optional" };
+const FORM_DEFAULT: FormConfig = DEFAULT_FORM;
 
 /** Admin only: New asset, or Edit details of one (F32). */
 export function AssetDialogButton(props: Props) {
@@ -283,11 +283,11 @@ export function AssetDialogButton(props: Props) {
               Use its own form instead of the Settings default
             </label>
             {ownForm && (
-              <div className={styles.grid3}>
-                {(["name", "email", "company"] as const).map((f) => (
+              <div className={styles.grid4}>
+                {FORM_FIELDS.map((f) => (
                   <SelectField
                     key={f}
-                    label={f === "name" ? "Name" : f === "email" ? "Email" : "Company"}
+                    label={FORM_FIELD_LABELS[f]}
                     value={form[f]}
                     onChange={(e) => setForm({ ...form, [f]: e.target.value as FormFieldState })}
                     options={FORM_FIELD_STATES.map((s) => ({

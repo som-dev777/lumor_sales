@@ -464,6 +464,10 @@ const formConfig = z
     name: z.enum(FORM_FIELD_STATES),
     email: z.enum(FORM_FIELD_STATES),
     company: z.enum(FORM_FIELD_STATES),
+    mobile: z
+      .enum(FORM_FIELD_STATES)
+      .optional()
+      .describe("Mobile number with a country picker, stored as +919876543210. Default optional."),
   })
   .describe("Each form field off, optional or required.");
 
@@ -563,7 +567,7 @@ export const updateContentSettingsInput = z.object({
     .array(z.string().max(80))
     .max(30)
     .optional()
-    .describe("End screen Q4 extra options."),
+    .describe("No longer shown: end screen Q4 is free text since v2.22.2. Kept for old data."),
   default_form_config: formConfig.optional(),
   default_mode: z.enum(CONTENT_MODES).optional(),
 });

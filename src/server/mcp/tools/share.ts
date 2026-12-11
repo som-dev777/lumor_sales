@@ -142,6 +142,7 @@ export async function listDemoLeadsTool(
       lead_id: l.id,
       name: l.name,
       email: l.email,
+      mobile: l.mobile,
       company: l.company,
       status: l.status,
       created_at: l.createdAt.toISOString(),

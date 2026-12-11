@@ -838,6 +838,22 @@ On the live site, with a Ready demo (DEMO-000 from section 29). Use a phone or a
       Inspector.
 - [ ] 31.18 (v2.22.1) Ask Claude to make a company link: its reply says no Content shared entry
       was logged.
+- [ ] 31.19 (v2.22.2) Settings → Content → Edit: "Default for new links" has four fields; Mobile
+      number shows **Optional**, Name, Email and Company **Required**. The Q4 option list is gone.
+- [ ] 31.20 (v2.22.2) Share a demo with someone, open the link in a private window: **Mobile
+      number (optional)** with a flag and +91 (or your browser's country). Click it, type "uni" →
+      United Kingdom / United States… pick one → the code changes. Type a short number → "Please
+      enter a valid mobile number for {country}." Fix it → Start.
+- [ ] 31.21 (v2.22.2) Use a new email: **Content Library → Demo leads** shows the number as
+      "+91 98765 43210". **Promote** → the new person's phone is that number. On another lead,
+      **Link** to someone with no phone → their phone is filled; to someone with a phone → it's
+      unchanged.
+- [ ] 31.22 (v2.22.2) Share panel → Set the form → Mobile number **Required**: the link won't
+      start without a valid number. **Off**: no mobile field.
+- [ ] 31.23 (v2.22.2) Finish the demo: question 4 is a text box marked (optional); Submit works
+      with it empty.
+- [ ] 31.24 (v2.22.2) A link you made before today still opens and asks for the mobile as
+      optional.
 
 ---
 

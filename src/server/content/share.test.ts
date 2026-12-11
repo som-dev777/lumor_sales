@@ -110,6 +110,8 @@ describe("making links", () => {
       name: "required",
       email: "required",
       company: "optional",
+      // A setting saved before v2.22.2 has no mobile: optional (D-074).
+      mobile: "optional",
     });
     expect(demoRow.pinnedVersion).toBeNull();
     expect(demoRow.createdBy).toBe(rep.id);
@@ -148,7 +150,12 @@ describe("making links", () => {
       .from(contentShareLink)
       .where(eq(contentShareLink.id, r.links[0].id));
     expect(row).toMatchObject({ mode: "autoplay", pinnedVersion: 1, note: "After the call" });
-    expect(row.formConfig).toEqual({ name: "optional", email: "off", company: "off" });
+    expect(row.formConfig).toEqual({
+      name: "optional",
+      email: "off",
+      company: "off",
+      mobile: "optional",
+    });
     expect(row.expiresAt!.getTime()).toBeGreaterThan(Date.now());
   });
 

@@ -3,7 +3,7 @@
 Lumor Sales Hub is the internal web app where Lumor's sales team manages LinkedIn
 prospecting, from finding a lead in Sales Navigator to a paying customer.
 
-**Current version:** 2.22.1 (released 11 Dec 2026: Lumor's own link-preview card on share links, D-073; before that 2.22.0, Content Library phase 3: tracked share links, who viewed and Demo leads, F32, D-072; before that 2.21.0, Content Library phase 2: the player, deck viewer and preview links, F32, D-070; before that 2.20.1, the connector's version fix, and 2.20.0: Content Library phase 1: tutorials, demos and decks with permanent IDs and uploads, F32, D-069). See [qa-checklist.md](qa-checklist.md) and [deploy.md](deploy.md).
+**Current version:** 2.22.2 (released 11 Dec 2026: mobile number on the viewer form and question 4 as free text, D-074; before that 2.22.1, Lumor's own link-preview card on share links, D-073; before that 2.22.0, Content Library phase 3: tracked share links, who viewed and Demo leads, F32, D-072; before that 2.21.0, Content Library phase 2: the player, deck viewer and preview links, F32, D-070; before that 2.20.1, the connector's version fix, and 2.20.0: Content Library phase 1: tutorials, demos and decks with permanent IDs and uploads, F32, D-069). See [qa-checklist.md](qa-checklist.md) and [deploy.md](deploy.md).
 
 ## Documents
 

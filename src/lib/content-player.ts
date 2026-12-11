@@ -238,7 +238,7 @@ export type EndAnswers = {
   tool: string | null;
   toolOther: string;
   features: string[];
-  otherTools: string[];
+  /** Question 4, free text (v2.22.2; it had checkboxes before, stored as other_tools). */
   otherText: string;
   next: NextChoice | null;
 };
@@ -248,7 +248,6 @@ export const emptyAnswers = (): EndAnswers => ({
   tool: null,
   toolOther: "",
   features: [],
-  otherTools: [],
   otherText: "",
   next: null,
 });
@@ -263,17 +262,4 @@ export function checkEndAnswers(a: EndAnswers): EndProblems {
   else if (a.tool === OTHER_TOOL && !a.toolOther.trim()) p.q2Other = COPY.end.needed.q2Other;
   if (a.features.length === 0) p.q3 = COPY.end.needed.q3;
   return p;
-}
-
-/** Question 4's choices: the survey tools minus the one picked in question 2, then the others. */
-export function otherToolChoices(
-  tools: string[],
-  others: string[],
-  picked: string | null,
-): string[] {
-  const out: string[] = [];
-  for (const t of [...tools, ...others]) {
-    if (t !== picked && t !== OTHER_TOOL && !out.includes(t)) out.push(t);
-  }
-  return out;
 }

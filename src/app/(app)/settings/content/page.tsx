@@ -58,7 +58,6 @@ async function Settings() {
               bookingUrl: s.bookingUrl,
               toolOptions: s.toolOptions,
               featureOptions: s.featureOptions,
-              otherToolOptions: s.otherToolOptions,
               defaultFormConfig: s.defaultFormConfig,
               defaultMode: s.defaultMode,
             }}
@@ -73,8 +72,6 @@ async function Settings() {
             <dd>{s.toolOptions.join(", ")}</dd>
             <dt>Q3 features</dt>
             <dd>{s.featureOptions.join(", ")}</dd>
-            <dt>Q4 extra options</dt>
-            <dd>{s.otherToolOptions.join(", ") || "—"}</dd>
             <dt>Default form</dt>
             <dd>{describeForm(s.defaultFormConfig)}</dd>
             <dt>Default mode</dt>

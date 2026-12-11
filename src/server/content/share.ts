@@ -1,6 +1,7 @@
 // Share links (F32 phase 3, D-072): one tracked link per asset per target (a person, a company,
 // or anyone). The Share panel, the asset page and Claude's tools all call these. Making links is
 // checked (content.share) and audited with the "Content shared" activity in one transaction.
+import { DEFAULT_FORM, formConfigOf } from "@/lib/content-form";
 import { randomInt } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
@@ -16,7 +17,6 @@ import {
   contentViewSession,
   person,
   user,
-  type FormConfig,
 } from "@/lib/db/schema";
 import { assertCan, PermissionError, type Actor } from "@/lib/permissions";
 import { istDayRange, todayIst, type IstDate } from "@/lib/time";
@@ -29,7 +29,6 @@ import { signLinkPreview } from "./viewer";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 export const TOKEN_LENGTH = 10;
-const DEFAULT_FORM: FormConfig = { name: "required", email: "required", company: "optional" };
 
 /** 10 characters from A–Z a–z 0–9, from the server's secure random source. */
 export function makeToken(): string {
@@ -225,7 +224,10 @@ export async function createShareLinks(
           pinnedVersion: input.pinVersion ? a.currentVersion : null,
           mode: isDemo ? (input.mode ?? a.defaultMode ?? settings?.defaultMode ?? "guided") : null,
           formConfig:
-            input.form ?? a.defaultFormConfig ?? settings?.defaultFormConfig ?? DEFAULT_FORM,
+            formConfigOf(input.form) ??
+            formConfigOf(a.defaultFormConfig) ??
+            formConfigOf(settings?.defaultFormConfig) ??
+            DEFAULT_FORM,
           expiresAt,
           note: input.note || null,
           createdBy: actor.id,

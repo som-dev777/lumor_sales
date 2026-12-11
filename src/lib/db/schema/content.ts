@@ -22,8 +22,8 @@ import {
   DECK_DOWNLOADS,
   DEMO_LEAD_STATUSES,
   END_NEXT_STEPS,
-  type FormFieldState,
 } from "../enums";
+import type { FormConfig } from "@/lib/content-form";
 import {
   baseColumns,
   flag,
@@ -41,8 +41,9 @@ import { person } from "./person";
 // Content Library (F32, D-069): tutorials, demos and decks, their uploaded versions, the ID
 // counters, uploads in progress and the settings. Files themselves live in Netlify Blobs.
 
-/** Name, email and company on a link's form: each off, optional or required. */
-export type FormConfig = { name: FormFieldState; email: FormFieldState; company: FormFieldState };
+/** Name, email, company and mobile on a link's form: each off, optional or required. Stored
+ * settings from before v2.22.2 have no mobile; read them through formConfigOf (D-074). */
+export type { FormConfig };
 
 /** Who last changed a record and from where ("Name via Claude" when mcp). */
 function changedBy() {
@@ -312,6 +313,8 @@ export const contentFormSubmission = sqliteTable(
     name: text("name"),
     email: text("email"),
     company: text("company"),
+    // E.164, e.g. +919876543210 (v2.22.2, D-074). Never used to match anyone.
+    mobile: text("mobile"),
     // The person whose email matched, if any.
     personId: text("person_id").references(() => person.id, { onDelete: "restrict" }),
     at: at("at"),
@@ -357,6 +360,8 @@ export const contentDemoLead = sqliteTable(
     name: text("name"),
     email: text("email").notNull(),
     company: text("company"),
+    // E.164 (v2.22.2, D-074); copied to the person's phone on Promote / Link when it's empty.
+    mobile: text("mobile"),
     linkId: text("link_id")
       .notNull()
       .references(() => contentShareLink.id, { onDelete: "restrict" }),

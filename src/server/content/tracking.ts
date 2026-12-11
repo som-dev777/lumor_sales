@@ -2,6 +2,7 @@
 // batches to POST /api/content/events; this file checks them (link, size, rate, robots), keeps
 // the viewer, the visit and its counts, and matches a filled-in form to a person or makes a Demo
 // lead. Visits by signed-in reps and previews are stored as internal and never counted.
+import { cleanE164 } from "@/lib/content-form";
 import { createHash } from "node:crypto";
 import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -63,12 +64,15 @@ const formSchema = z.object({
   name: text(200).optional(),
   email: text(200).optional(),
   company: text(200).optional(),
+  // E.164 from the page (v2.22.2, D-074); checked again here, dropped when it isn't valid.
+  mobile: text(20).nullish(),
 });
 const endSchema = z.object({
   rating: z.number().int().min(1).max(5).nullish(),
   tool: text(200).nullish(),
   toolOther: text(500).nullish(),
   features: z.array(text(200)).max(30).optional(),
+  // Sent by pages loaded before v2.22.2 (question 4 had checkboxes); stored as given.
   otherTools: z.array(text(200)).max(30).optional(),
   otherText: text(500).nullish(),
   next: z.enum(END_NEXT_STEPS).nullish(),
@@ -294,6 +298,8 @@ async function formSubmitted(
   const name = f.form.name || null;
   const email = f.form.email ? normaliseEmail(f.form.email) : null;
   const companyName = f.form.company || null;
+  // Never used to match or merge anyone: only email does (PRD §7.4, D-074).
+  const mobile = cleanE164(f.form.mobile);
   const validEmail = email && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? email : null;
 
   const [match] = validEmail
@@ -314,6 +320,7 @@ async function formSubmitted(
       name,
       email: validEmail ?? email,
       company: companyName,
+      mobile,
       personId,
       at: f.now,
     })
@@ -351,6 +358,7 @@ async function formSubmitted(
   const values = {
     name,
     company: companyName,
+    mobile,
     submissionId: submission.id,
     possibleDuplicateId: sameName?.id ?? null,
   };
@@ -372,6 +380,7 @@ async function formSubmitted(
       name,
       email: validEmail,
       company: companyName,
+      mobile,
       link: f.linkId,
       possibleDuplicate: sameName?.id ?? null,
     },

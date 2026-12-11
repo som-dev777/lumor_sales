@@ -6,7 +6,6 @@ import {
   emptyAnswers,
   estimateMinutes,
   OTHER_TOOL,
-  otherToolChoices,
   placeCallout,
   playerDataOf,
   playerReducer,
@@ -186,16 +185,10 @@ describe("end screen", () => {
     expect(checkEndAnswers({ ...a, toolOther: "Alchemer" })).toEqual({});
   });
 
-  it("question 4 = the tools minus question 2's answer, then the other tools", () => {
-    const tools = ["SurveyMonkey", "Typeform", "Google Forms", "Qualtrics"];
-    const others = ["Excel / Google Sheets", "In-house tools", "Research agency"];
-    expect(otherToolChoices(tools, others, "Typeform")).toEqual([
-      "SurveyMonkey",
-      "Google Forms",
-      "Qualtrics",
-      ...others,
-    ]);
-    expect(otherToolChoices(tools, others, OTHER_TOOL)).toEqual([...tools, ...others]);
-    expect(otherToolChoices(tools, [...others, "Typeform"], null)).toHaveLength(7);
+  it("question 4 is optional free text (v2.22.2)", () => {
+    const a = { ...emptyAnswers(), rating: 4, tool: "Typeform", features: ["Quotas"] };
+    expect(checkEndAnswers(a)).toEqual({});
+    expect(checkEndAnswers({ ...a, otherText: "Excel for analysis" })).toEqual({});
+    expect(emptyAnswers()).not.toHaveProperty("otherTools");
   });
 });

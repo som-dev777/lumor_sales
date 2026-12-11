@@ -8,7 +8,9 @@ import {
   auditLog,
   contentDemoLead,
   contentEndResponse,
+  contentFormSubmission,
   contentShareLink,
+  contentViewEvent,
   contentViewer,
   contentViewSession,
   person,
@@ -150,6 +152,29 @@ describe("what counts", () => {
     });
     expect(a.features).toEqual(["Panels"]);
   });
+
+  it("question 4 is free text (v2.22.2); answers from an older page with checkboxes still store", async () => {
+    await send(randomUUID(), [
+      { type: "open" },
+      {
+        type: "end_submit",
+        data: { rating: 5, tool: "Typeform", features: ["Panels"], otherText: "Excel for cuts" },
+      },
+    ]);
+    await send(randomUUID(), [
+      { type: "open" },
+      {
+        type: "end_submit",
+        data: { rating: 3, tool: "Typeform", features: ["Panels"], otherTools: ["In-house tools"] },
+      },
+    ]);
+    const rows = await t.db.select().from(contentEndResponse);
+    expect(rows.find((r) => r.rating === 5)).toMatchObject({
+      otherToolsText: "Excel for cuts",
+      otherTools: [],
+    });
+    expect(rows.find((r) => r.rating === 3)!.otherTools).toEqual(["In-house tools"]);
+  });
 });
 
 describe("what never counts", () => {
@@ -278,6 +303,31 @@ describe("who viewed: the form", () => {
     expect(p.email).toBe("priya@acme.com");
   });
 
+  it("the mobile number is stored in E.164 on the entry and the lead; a bad one is dropped", async () => {
+    await send(
+      randomUUID(),
+      form({ name: "Meera Shah", email: "meera@newco.in", mobile: "+919876543210" }),
+    );
+    await send(randomUUID(), form({ name: "Bad", email: "bad@newco.in", mobile: "+9112" }));
+    const subs = await t.db.select().from(contentFormSubmission);
+    expect(subs.find((s) => s.email === "meera@newco.in")!.mobile).toBe("+919876543210");
+    expect(subs.find((s) => s.email === "bad@newco.in")!.mobile).toBeNull();
+    const leads = await t.db.select().from(contentDemoLead);
+    expect(leads.find((l) => l.email === "meera@newco.in")!.mobile).toBe("+919876543210");
+    // The number isn't copied into the event log.
+    const events = await t.db.select().from(contentViewEvent);
+    expect(JSON.stringify(events)).not.toContain("9876543210");
+  });
+
+  it("a mobile number never matches anyone: same number, other email → still a Demo lead", async () => {
+    await t.db.update(person).set({ phone: "+919876543210" }).where(eq(person.id, people.ravi.id));
+    const v = randomUUID();
+    await send(v, form({ name: "R K", email: "rk@other.in", mobile: "+919876543210" }));
+    const [viewer] = await t.db.select().from(contentViewer).where(eq(contentViewer.id, v));
+    expect(viewer.personId).toBeNull();
+    expect(await t.db.select().from(contentDemoLead)).toHaveLength(1);
+  });
+
   it("internal visits make no lead and attach no one", async () => {
     await send(randomUUID(), form({ name: "Test", email: "ravi@acme.com" }), { signedIn: true });
     await send(randomUUID(), form({ name: "Test", email: "test@lumor.tech" }), { signedIn: true });
@@ -287,9 +337,17 @@ describe("who viewed: the form", () => {
 });
 
 describe("Demo leads", () => {
-  async function lead(email = "meera@newco.in", name = "Meera Shah", company = "Acme") {
+  async function lead(
+    email = "meera@newco.in",
+    name = "Meera Shah",
+    company = "Acme",
+    mobile?: string,
+  ) {
     const v = randomUUID();
-    await send(v, [{ type: "open" }, { type: "form_submit", data: { name, email, company } }]);
+    await send(v, [
+      { type: "open" },
+      { type: "form_submit", data: { name, email, company, mobile } },
+    ]);
     const [l] = (await listDemoLeads(t.db)).filter((x) => x.email === email);
     return { lead: l, viewer: v };
   }
@@ -327,6 +385,32 @@ describe("Demo leads", () => {
     expect(all.find((x) => x.id === two.lead.id)!.status).toBe("dismissed");
     const audits = await t.db.select().from(auditLog).where(eq(auditLog.entityType, "Demo lead"));
     expect(audits.filter((a) => a.action === "Updated")).toHaveLength(2);
+  });
+
+  it("the mobile: shown on the lead, the new person's phone on Promote; on Link only an empty phone is filled", async () => {
+    const a = await lead("a@x.io", "Asha", "NewCo", "+447911123456");
+    expect(a.lead.mobile).toBe("+447911123456");
+    const p = await promoteDemoLead(t.db, rep, a.lead.id, { companyName: "NewCo" });
+    expect(p.phone).toBe("+447911123456");
+
+    // Link: Ravi has no phone → filled (and audited); Priya has one → kept.
+    const b = await lead("b@x.io", "B", "Acme", "+919812345678");
+    await linkDemoLead(t.db, rep, b.lead.id, people.ravi.id);
+    const [ravi] = await t.db.select().from(person).where(eq(person.id, people.ravi.id));
+    expect(ravi.phone).toBe("+919812345678");
+    const phoneAudit = (
+      await t.db.select().from(auditLog).where(eq(auditLog.recordId, people.ravi.id))
+    ).find((x) => JSON.stringify(x.changes).includes("+919812345678"));
+    expect(phoneAudit).toBeDefined();
+
+    await t.db
+      .update(person)
+      .set({ phone: "+91 90000 00000" })
+      .where(eq(person.id, people.priya.id));
+    const c = await lead("c@x.io", "C", "Acme", "+919811111111");
+    await linkDemoLead(t.db, rep, c.lead.id, people.priya.id);
+    const [priya] = await t.db.select().from(person).where(eq(person.id, people.priya.id));
+    expect(priya.phone).toBe("+91 90000 00000");
   });
 
   it("Promote refuses an email that's already a person (no duplicates)", async () => {

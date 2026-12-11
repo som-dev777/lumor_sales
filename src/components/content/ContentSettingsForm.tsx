@@ -1,5 +1,6 @@
 "use client";
 
+import { FORM_FIELD_LABELS, type FormConfig } from "@/lib/content-form";
 import { useState, useTransition } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -7,19 +8,21 @@ import { SelectField } from "@/components/ui/SelectField";
 import { TextArea } from "@/components/ui/TextArea";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
-import { FORM_FIELD_STATES, type ContentMode, type FormFieldState } from "@/lib/db/enums";
+import {
+  FORM_FIELDS,
+  FORM_FIELD_STATES,
+  type ContentMode,
+  type FormFieldState,
+} from "@/lib/db/enums";
 import { saveContentSettings } from "@/server/actions/content";
 import { FORM_STATE_LABEL } from "./labels";
 import styles from "./content.module.scss";
-
-type FormConfig = { name: FormFieldState; email: FormFieldState; company: FormFieldState };
 
 export type ContentSettingsValues = {
   privacyPolicyUrl: string | null;
   bookingUrl: string | null;
   toolOptions: string[];
   featureOptions: string[];
-  otherToolOptions: string[];
   defaultFormConfig: FormConfig;
   defaultMode: ContentMode;
 };
@@ -37,7 +40,6 @@ export function ContentSettingsForm({ initial }: { initial: ContentSettingsValue
   const [booking, setBooking] = useState(initial.bookingUrl ?? "");
   const [tools, setTools] = useState(initial.toolOptions.join("\n"));
   const [features, setFeatures] = useState(initial.featureOptions.join("\n"));
-  const [others, setOthers] = useState(initial.otherToolOptions.join("\n"));
   const [form, setForm] = useState<FormConfig>(initial.defaultFormConfig);
   const [mode, setMode] = useState<ContentMode>(initial.defaultMode);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +55,6 @@ export function ContentSettingsForm({ initial }: { initial: ContentSettingsValue
         bookingUrl: booking,
         toolOptions: lines(tools),
         featureOptions: lines(features),
-        otherToolOptions: lines(others),
         defaultFormConfig: form,
         defaultMode: mode,
       });
@@ -87,7 +88,8 @@ export function ContentSettingsForm({ initial }: { initial: ContentSettingsValue
           onChange={(e) => setBooking(e.target.value)}
         />
       </div>
-      <div className={styles.grid3}>
+      {/* Q4 is free text since v2.22.2 (D-074): its old option list is kept, not shown. */}
+      <div className={styles.grid2}>
         <TextArea
           label="Q2 tools (one per line)"
           rows={6}
@@ -104,22 +106,14 @@ export function ContentSettingsForm({ initial }: { initial: ContentSettingsValue
           hint="“Which of these would help your team most?”"
           onChange={(e) => setFeatures(e.target.value)}
         />
-        <TextArea
-          label="Q4 extra options (one per line)"
-          rows={6}
-          value={others}
-          error={fieldErrors.otherToolOptions}
-          hint="Shown with the tool list (minus the Q2 pick)."
-          onChange={(e) => setOthers(e.target.value)}
-        />
       </div>
       <fieldset className={styles.fieldset}>
         <legend>Default for new links</legend>
-        <div className={styles.grid3}>
-          {(["name", "email", "company"] as const).map((f) => (
+        <div className={styles.grid4}>
+          {FORM_FIELDS.map((f) => (
             <SelectField
               key={f}
-              label={f === "name" ? "Name" : f === "email" ? "Email" : "Company"}
+              label={FORM_FIELD_LABELS[f]}
               value={form[f]}
               onChange={(e) => setForm({ ...form, [f]: e.target.value as FormFieldState })}
               options={FORM_FIELD_STATES.map((s) => ({ value: s, label: FORM_STATE_LABEL[s] }))}

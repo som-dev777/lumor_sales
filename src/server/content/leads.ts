@@ -31,6 +31,8 @@ export type DemoLeadView = {
   name: string | null;
   email: string;
   company: string | null;
+  /** E.164 (v2.22.2), e.g. +919876543210. */
+  mobile: string | null;
   status: DemoLeadStatus;
   createdAt: Date;
   assetCode: string;
@@ -74,6 +76,7 @@ export async function listDemoLeads(
     name: r.lead.name,
     email: r.lead.email,
     company: r.lead.company,
+    mobile: r.lead.mobile,
     status: r.lead.status,
     createdAt: r.lead.createdAt,
     assetCode: r.code,
@@ -178,6 +181,7 @@ export async function promoteDemoLead(
     const parsed = personSchema.safeParse({
       fullName: input.fullName?.trim() || lead.name || lead.email.split("@")[0],
       email: lead.email,
+      phone: lead.mobile,
       companyName: input.companyName,
       stage: "Prospect",
       notes: `From a Demo form (${new Date(lead.createdAt).toISOString().slice(0, 10)}).`,
@@ -206,10 +210,26 @@ export async function linkDemoLead(
   return db.transaction(async (tx) => {
     const lead = await openLead(tx, id);
     const [p] = await tx
-      .select({ id: person.id, name: person.fullName })
+      .select({ id: person.id, name: person.fullName, phone: person.phone })
       .from(person)
       .where(eq(person.id, personId));
     if (!p) throw new ContentError("That person wasn't found.");
+    // The form's mobile fills an empty phone; a phone already there is never replaced (D-074).
+    if (lead.mobile && !p.phone?.trim()) {
+      await tx
+        .update(person)
+        .set({ phone: lead.mobile, updatedAt: now })
+        .where(eq(person.id, p.id));
+      await writeAudit(tx, {
+        userId: actor.id,
+        entityType: "Person",
+        recordId: p.id,
+        recordName: p.name,
+        action: "Updated",
+        before: { phone: p.phone ?? null },
+        after: { phone: lead.mobile, source: "Demo form" },
+      });
+    }
     await attach(tx, lead, p.id);
     await close(tx, actor, lead, "linked", p.id, now);
     return p;

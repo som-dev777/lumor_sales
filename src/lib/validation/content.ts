@@ -54,6 +54,8 @@ export const formConfigSchema = z.object({
   name: z.enum(FORM_FIELD_STATES),
   email: z.enum(FORM_FIELD_STATES),
   company: z.enum(FORM_FIELD_STATES),
+  // v2.22.2 (D-074): a setting without it means optional.
+  mobile: z.enum(FORM_FIELD_STATES).default("optional"),
 });
 
 const tagsSchema = z

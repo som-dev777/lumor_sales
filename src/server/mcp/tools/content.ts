@@ -1,5 +1,6 @@
 // MCP tools for the Content Library (F32, D-069): the same server functions as the app's
 // Library pages (src/server/content/), with the same checks and audit ("via Claude").
+import { formConfigOf } from "@/lib/content-form";
 import type { z } from "zod";
 import type { Db } from "@/lib/db/client";
 import type { AssetPatchInput } from "@/lib/validation/content";
@@ -34,7 +35,7 @@ export function assetRecord(a: AssetView) {
     tags: a.tags,
     current_version: a.currentVersion,
     default_mode: a.defaultMode,
-    default_form_config: a.defaultFormConfig,
+    default_form_config: formConfigOf(a.defaultFormConfig),
     estimated_minutes: a.estimatedMinutes,
     notes: a.notes,
     deck_download: a.type === "deck" ? a.deckDownload : null,

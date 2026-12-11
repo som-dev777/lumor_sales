@@ -268,9 +268,9 @@ allow-scripts` and shown in `<iframe sandbox="allow-scripts">`, so they can't re
 
 - "Thanks for exploring Lumor." / "Two quick questions help us show you what matters most."
 - 1 stars (required) · 2 main survey tool (required; **Other** shows "Which tool?", required) ·
-  3 what would help most (required, at least one, Settings' feature list) · 4 other tools (the tool
-  list minus the answer to 2, plus Settings' other-tools list, + free text; optional) · 5 what next
-  (optional).
+  3 what would help most (required, at least one, Settings' feature list) · 4 "Do you use any
+  other tools or processes alongside it?" (free text, optional; checkboxes until v2.22.2) · 5 what
+  next (optional).
 - **Submit** → "Thank you, {FirstName|there}." and: **Book a call** (the sharing rep's booking
   link: their first active event, one with "demo" in its name first; else Settings → Content's
   booking URL; else "We'll reach out shortly."), or "We'll set up your first study. Expect a note
@@ -397,6 +397,19 @@ Viewer pages set their own title, description, og and twitter tags (`src/lib/vie
 link that doesn't open shows only "Lumor". Never the app's metadata; tested in `share.test.ts`
 and `e2e/v222-share.spec.ts` (the HTML never contains "sales hub" or "prospecting").
 
+### Mobile number and question 4 (v2.22.2, D-074)
+
+- The welcome form has a fourth field, **Mobile number** (off / optional / required; default
+  optional), set wherever the form is set: the Share panel, the asset, Settings → Content and
+  Preview. A searchable country list (flag, name, dialling code) starts from the browser's
+  region, else India. The number is checked for the country and stored as +919876543210 on the
+  form entry and the Demo lead. Demo leads show it; Promote makes it the person's phone; Link
+  fills the phone only when it is empty. It never matches or merges anyone (email only).
+- Settings saved before v2.22.2 read mobile as optional (no form stays no form).
+- End-screen question 4 is an optional text box. Settings → Content no longer shows its old
+  option list (kept in the database).
+- Phase 4's Responses tab shows the mobile with each form entry.
+
 ### Claude (MCP tools, Phase 3)
 
 - `create_share_links`: assets × targets (people, a company, or public) with mode, form, expiry,
@@ -450,3 +463,4 @@ and `e2e/v222-share.spec.ts` (the HTML never contains "sales hub" or "prospectin
 | 2026-12-08 | 2.21.0  | Phase 2 built and tested (D-070): `/d` and `/k` viewer pages, preview links, welcome/form/end screen/thank-you, Guided and Autoplay, phone layout, recording mode, deck viewer (pdf.js), client logo (0028), `e2e/v221-player.spec.ts`.                                                           |
 | 2026-12-11 | 2.22.0  | Phase 3 built and tested (D-072): share links with their own settings, Share panel (person, company, asset, People list), Content shared activity, Add to draft, plan step, tracking endpoint, Demo leads, 7 MCP tools, migration 0029 (activity/notification rebuilt), `e2e/v222-share.spec.ts`. |
 | 2026-12-11 | 2.22.1  | Owner's QC of phase 3 passed. Viewer pages get their own link-preview card, never the app's (D-073); `create_share_links` note matches the target.                                                                                                                                                |
+| 2026-12-11 | 2.22.2  | Mobile number on the viewer form (searchable country list, E.164, on form entries and Demo leads, copied to an empty phone; migration 0030); question 4 free text; Q4 options hidden in Settings (D-074).                                                                                         |

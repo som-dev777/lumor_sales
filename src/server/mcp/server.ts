@@ -307,21 +307,21 @@ export const TOOLS = {
   }),
   list_demo_leads: tool({
     description:
-      "Demo leads: people who filled in a share link's form with an email that matched no one. Default status new. possible_duplicate = same name as a person, other email (never merged by itself).",
+      "Demo leads: people who filled in a share link's form with an email that matched no one. Default status new. possible_duplicate = same name as a person, other email (never merged by itself). mobile is E.164 when the form asked for it; never used to match anyone.",
     input: S.listDemoLeadsInput,
     readOnly: true,
     run: (db, c, i) => listDemoLeadsTool(db, c, i),
   }),
   promote_demo_lead: tool({
     description:
-      "Make a Demo lead a person (owned by the rep, source Demo form) at the company named: an existing company by that name is used, otherwise it's created. Ask the rep before using a suggested company.",
+      "Make a Demo lead a person (owned by the rep, source Demo form) at the company named: an existing company by that name is used, otherwise it's created. The form's mobile becomes the person's phone. Ask the rep before using a suggested company.",
     input: S.promoteDemoLeadInput,
     readOnly: false,
     run: (db, c, i) => promoteDemoLeadTool(db, c, i),
   }),
   link_demo_lead: tool({
     description:
-      "Link a Demo lead to a person already in Sales Hub (their visits then count for them).",
+      "Link a Demo lead to a person already in Sales Hub (their visits then count for them). The form's mobile fills the person's phone only if it is empty.",
     input: S.linkDemoLeadInput,
     readOnly: false,
     run: (db, c, i) => linkDemoLeadTool(db, c, i),

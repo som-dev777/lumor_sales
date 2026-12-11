@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { formConfigOf } from "@/lib/content-form";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -115,7 +116,7 @@ async function Asset({
                   code={a.code}
                   type={a.type}
                   defaultMode={a.defaultMode ?? settings.defaultMode}
-                  defaultForm={a.defaultFormConfig ?? settings.defaultFormConfig}
+                  defaultForm={formConfigOf(a.defaultFormConfig) ?? settings.defaultFormConfig}
                 />
               )}
               {canManage && (
@@ -136,7 +137,7 @@ async function Asset({
                       status: a.status,
                       tags: a.tags,
                       defaultMode: a.defaultMode,
-                      defaultFormConfig: a.defaultFormConfig,
+                      defaultFormConfig: formConfigOf(a.defaultFormConfig),
                       estimatedMinutes: a.estimatedMinutes,
                       notes: a.notes,
                       deckDownload: a.deckDownload,

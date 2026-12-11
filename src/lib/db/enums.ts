@@ -341,7 +341,10 @@ export type ContentStatus = (typeof CONTENT_STATUSES)[number];
 /** How a tutorial or demo plays: the viewer clicks through, or it plays itself. */
 export const CONTENT_MODES = ["guided", "autoplay"] as const;
 export type ContentMode = (typeof CONTENT_MODES)[number];
-/** Each form field (name, email, company) on a link's welcome screen. */
+/** The fields of a link's welcome form (mobile from v2.22.2, D-074). */
+export const FORM_FIELDS = ["name", "email", "company", "mobile"] as const;
+export type FormField = (typeof FORM_FIELDS)[number];
+/** Each form field on a link's welcome screen. */
 export const FORM_FIELD_STATES = ["off", "optional", "required"] as const;
 export type FormFieldState = (typeof FORM_FIELD_STATES)[number];
 /** Which file a deck's viewers download. */

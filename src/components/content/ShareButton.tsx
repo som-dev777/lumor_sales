@@ -4,6 +4,7 @@
 // own first), set the link's mode, form, expiry, version pin and note, and make one tracked link
 // per item per person (or for a company, or anyone). Each link: Copy, Preview, Add to draft.
 // "Mark current plan step as done" is the only thing here that moves a plan.
+import { DEFAULT_FORM, FORM_FIELD_LABELS, type FormConfig } from "@/lib/content-form";
 import { ExternalLink, MessageSquarePlus, Share2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Alert } from "@/components/ui/Alert";
@@ -14,8 +15,12 @@ import { SelectField } from "@/components/ui/SelectField";
 import { TextArea } from "@/components/ui/TextArea";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
-import { FORM_FIELD_STATES, type ContentType, type FormFieldState } from "@/lib/db/enums";
-import type { FormConfig } from "@/lib/db/schema";
+import {
+  FORM_FIELDS,
+  FORM_FIELD_STATES,
+  type ContentType,
+  type FormFieldState,
+} from "@/lib/db/enums";
 import type { ShareTarget } from "@/lib/validation/content";
 import { loadPreviewTargets } from "@/server/actions/content";
 import { addShareToDraft, loadShareables, shareContent } from "@/server/actions/share";
@@ -59,11 +64,7 @@ export function ShareButton({
   const [companyId, setCompanyId] = useState("");
   const [mode, setMode] = useState<"" | "guided" | "autoplay">("");
   const [ownForm, setOwnForm] = useState(false);
-  const [form, setForm] = useState<FormConfig>({
-    name: "required",
-    email: "required",
-    company: "optional",
-  });
+  const [form, setForm] = useState<FormConfig>(DEFAULT_FORM);
   const [expiresOn, setExpiresOn] = useState("");
   const [pinVersion, setPinVersion] = useState(false);
   const [note, setNote] = useState("");
@@ -284,11 +285,11 @@ export function ShareButton({
                 Set the form for these links (otherwise each item&apos;s default)
               </label>
               {ownForm && (
-                <div className={styles.grid3}>
-                  {(["name", "email", "company"] as const).map((f) => (
+                <div className={styles.grid4}>
+                  {FORM_FIELDS.map((f) => (
                     <SelectField
                       key={f}
-                      label={f === "name" ? "Name" : f === "email" ? "Email" : "Company"}
+                      label={FORM_FIELD_LABELS[f]}
                       value={form[f]}
                       onChange={(e) => setForm({ ...form, [f]: e.target.value as FormFieldState })}
                       options={FORM_FIELD_STATES.map((s) => ({
