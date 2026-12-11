@@ -2,7 +2,8 @@
 // blocked, and confirm Audit Log entries can't be edited, not even by an Admin. Plus the
 // other R1 rules: sign-up, roles, Not allowed pages, reset links, About.
 import { createClient } from "@libsql/client";
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { type Browser, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 const REP = { name: "Asha Rep", email: "asha@lumor.tech", password: "rep-password-12" };
@@ -180,3 +181,5 @@ test("logging out ends the session", async () => {
   await admin.goto("/settings");
   await expect(admin).toHaveURL(/\/login/);
 });
+
+test.afterAll(closeWindows);

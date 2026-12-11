@@ -1,7 +1,8 @@
 // v2.13.0 exit check (D-059): downloads follow the switches on screen; follow-ups default to
 // tomorrow; My tasks shows what you logged today with each follow-up date to change; loading
 // shows a spinning circle.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 test.describe.configure({ mode: "serial" });
@@ -97,3 +98,5 @@ test("exit check: moving to another page shows the loading spinner", async () =>
   await expect(admin).toHaveURL("/companies");
   await admin.unrouteAll({ behavior: "ignoreErrors" });
 });
+
+test.afterAll(closeWindows);

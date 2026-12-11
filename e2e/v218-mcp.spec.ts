@@ -3,7 +3,8 @@
 // the code goes back to Claude's address → tokens → the MCP tools (33 since v2.20.0, with the content tools) work as the user → Settings →
 // Connected apps lists Claude → Revoke → the next call gets 401.
 import { createHash, randomBytes } from "node:crypto";
-import { expect, test, type APIRequestContext, type Locator } from "@playwright/test";
+import { type APIRequestContext, type Locator } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 import packageJson from "../package.json";
 
 const ZOE = { name: "Zoe Connector", email: "zoe@lumor.tech", password: "rep-password-218" };
@@ -188,3 +189,5 @@ test("exit check: Claude connects, reads and writes as the user, and Revoke cuts
   await expect(page.getByText("Access revoked.")).toBeVisible();
   expect((await rpc(request, access_token, "tools/list")).status).toBe(401);
 });
+
+test.afterAll(closeWindows);

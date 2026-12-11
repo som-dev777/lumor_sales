@@ -2,7 +2,8 @@
 // calls): a reply returns a reply type, 2–3 suggestions and a stage suggestion; Today ranks a
 // real rep's list. Plus summarise and draft. From R8 the reply is added to the conversation and
 // "Suggest next message" replaces the Reply Assistant (F18).
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { type Browser, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 const REP = { name: "Kiran Rep", email: "kiran@lumor.tech", password: "rep-password-12" };
@@ -140,3 +141,5 @@ test("exit check: Today shows the rep's list and ranks it; Done and Snooze clear
     .click();
   await expect(rep.getByRole("listitem", { name: "Chitra Rao" })).toHaveCount(0);
 });
+
+test.afterAll(closeWindows);

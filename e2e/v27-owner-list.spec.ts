@@ -4,7 +4,8 @@
 // calendar and creates a person to check; the rep schedules a meeting with To and CC; a Custom
 // task in a plan; a report emailed to a teammate shows under Shared with me, with a real PDF;
 // the Team tab opens the list behind a number.
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { type Browser, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 const FAY = { name: "Fay Field", email: "fay@lumor.tech", password: "rep-password-27" };
@@ -327,3 +328,5 @@ test("v2.7.8: meetings keep opening, after closing quickly and after a cancel (D
   await fay.keyboard.press("Escape");
   await expect(fay.getByRole("dialog")).toHaveCount(0);
 });
+
+test.afterAll(closeWindows);

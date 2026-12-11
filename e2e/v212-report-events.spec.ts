@@ -1,7 +1,8 @@
 // v2.12.0 exit check (D-058): Include in report switches off and back on; the Pipeline's five
 // headline numbers; no Plan adherence, Funnel or Plan performance; Events of the day, company by
 // company with New pills and a summary per person; Connection request on the person page.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 test.describe.configure({ mode: "serial" });
@@ -102,3 +103,5 @@ test("exit check: Include in report switches off and back on", async () => {
   await expect(phone).toBeChecked();
   await admin.setViewportSize({ width: 1280, height: 1000 });
 });
+
+test.afterAll(closeWindows);

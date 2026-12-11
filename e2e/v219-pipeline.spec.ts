@@ -4,7 +4,8 @@
 // shows step 2 waiting. Claude sets today's outreach target: My tasks shows it. Claude puts
 // someone in Nurture: their plan pauses.
 import { createHash, randomBytes } from "node:crypto";
-import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const YARA = { name: "Yara Pipeline", email: "yara@lumor.tech", password: "rep-password-219" };
 const BASE = "http://localhost:3100";
@@ -156,3 +157,5 @@ test("exit check: a request logged through Claude does the plan's step, and My t
   await page.goto(`/people/${person.person_id}`);
   await expect(shown(page.getByText(/Paused/))).toBeVisible();
 });
+
+test.afterAll(closeWindows);

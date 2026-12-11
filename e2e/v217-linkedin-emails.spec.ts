@@ -2,7 +2,8 @@
 // isn't set up, so it says so), and a reply with no reply type shows as Answer the reply, with a
 // reply drafted. Reading Gmail itself is checked with Gmail faked in
 // src/server/google/linkedin-mail.test.ts.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const RIA = { name: "Ria Replies", email: "ria@lumor.tech", password: "rep-password-217" };
 
@@ -50,3 +51,5 @@ test("exit check: a reply with no type shows as Answer the reply; the LinkedIn e
   await expect(ria.getByLabel("Message")).not.toHaveValue("");
   await ria.screenshot({ path: "test-results/v217-follow-up.png", fullPage: true });
 });
+
+test.afterAll(closeWindows);

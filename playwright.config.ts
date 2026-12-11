@@ -8,8 +8,10 @@ export default defineConfig({
   testDir: "e2e",
   fullyParallel: false,
   workers: 1,
-  timeout: 60_000,
-  expect: { timeout: 10_000 },
+  // Room for a busy laptop (D-071): a wait ends as soon as the page is ready, so a healthy run
+  // is no slower; these only matter when the machine stalls (memory full, swapping).
+  timeout: 90_000,
+  expect: { timeout: 20_000 },
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${PORT}`,

@@ -1,7 +1,8 @@
 // The R4 exit check from the PRD, automated (updated for v2 stages): one lead walked from
 // Contacted to Paid moves through every stage with the quick-log buttons, and the dashboard
 // counts it at every stage.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const REP = { name: "Tara Rep", email: "tara@lumor.tech", password: "rep-password-12" };
 
@@ -172,3 +173,5 @@ test("5 wrong passwords pause logging in to that email", async ({ browser }) => 
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByText(/paused for 15 minutes/)).toBeVisible();
 });
+
+test.afterAll(closeWindows);

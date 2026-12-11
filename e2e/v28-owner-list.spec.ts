@@ -1,7 +1,8 @@
 // v2.8.0 exit check (D-054): company offices with mixed owners (F28) and the owner-change
 // notification; Remove on Today with a confirmation; Add company after Fill with AI shows why a
 // save is refused next to the button; Ask AI about this company. AI runs in fake mode.
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { type Browser, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 const GUS = { name: "Gus Grant", email: "gus@lumor.tech", password: "rep-password-28" };
@@ -156,3 +157,5 @@ test("exit check: Remove a follow-up on Today, after a confirmation", async () =
   await gus.reload();
   await expect(gus.getByRole("listitem", { name: "Olga Orbit" })).toHaveCount(0);
 });
+
+test.afterAll(closeWindows);

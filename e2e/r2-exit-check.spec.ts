@@ -1,7 +1,8 @@
 // The R2 exit check from the PRD, automated: a User proposes a persona, an Admin approves it,
 // and it shows as Official and locked. Plus the rest of the library: the seeded playbook,
 // rejecting with a note, the waiting count, account filter codes and template revisions.
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { type Browser, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 const REP = { name: "Ravi Rep", email: "ravi@lumor.tech", password: "rep-password-12" };
@@ -147,3 +148,5 @@ test("editing a template's wording keeps the earlier wording", async () => {
     shown(admin.getByRole("dialog").getByText(/When does research planning usually happen/)),
   ).toBeVisible();
 });
+
+test.afterAll(closeWindows);

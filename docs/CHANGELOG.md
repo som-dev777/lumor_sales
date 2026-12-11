@@ -9,6 +9,17 @@ MINOR once per release (R1 = 1.0.0, R2 = 1.1.0…), PATCH for fixes.
 
 Next: the owner checks v2.21.0 (docs/qa-checklist.md section 30) and approves Phase 3 of the Content Library (share links and tracking).
 
+## [Unreleased]
+
+### Fixed
+
+- Browser tests (D-071): every page opened in a test now waits until it is ready to be clicked, so a
+  click is never lost on a busy laptop (the intermittent "add lead" and "calendar booking"
+  timeouts). Each test file closes its windows when it ends (about 50 used to stay open, all
+  checking for tasks and notifications every minute). The calendar month check looks only at
+  what is on screen. Waits allow 20 seconds and a test 90 seconds, for a laptop that stalls
+  while it swaps memory; a healthy run is no slower (about 4 minutes).
+
 ## [2.21.0] - 2026-12-08
 
 The Content Library, phase 2 of 5: the pages your viewers see, for demos, tutorials and decks (F32, D-070).

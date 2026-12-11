@@ -3,7 +3,8 @@
 // rep's calendar and the person), the Outreach Desk (ask, refine, mark as sent; the thread stays; D-056 replaced the F23 chat
 // after reloading) and F24 Fill with AI (fields filled and marked, then saved). AI runs in
 // test mode (AI_FAKE).
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { type Browser, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const REP = { name: "Cara Calendar", email: "cara@lumor.tech", password: "rep-password-25" };
 
@@ -206,3 +207,5 @@ test("exit check: Fill with AI fills the empty company fields, marked, then save
   await expect(rep).toHaveURL(/\/companies\/[0-9a-f-]{36}$/);
   await expect(shown(rep.getByText("https://www.panelwise.com"))).toBeVisible();
 });
+
+test.afterAll(closeWindows);

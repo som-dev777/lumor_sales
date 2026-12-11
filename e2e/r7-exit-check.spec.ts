@@ -1,14 +1,8 @@
 // The R7 exit check from the PRD, automated: enrol a person in the seed plan, complete steps on
 // time and late, and confirm weekends are skipped and dates shift; a pasted reply pauses the
 // plan; the builder blocks a sixth touch. Dates come from the local test date switch (D-033).
-import {
-  expect,
-  test,
-  type Browser,
-  type BrowserContext,
-  type Locator,
-  type Page,
-} from "@playwright/test";
+import { type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 const REP = { name: "Leela Rep", email: "leela@lumor.tech", password: "rep-password-12" };
@@ -202,3 +196,5 @@ test("Do not contact stops the plan and blocks outreach", async () => {
   await expect(shown(rep.getByRole("dialog").getByText(/Do not contact/))).toBeVisible();
   await repContext.clearCookies({ name: "lumor-test-date" });
 });
+
+test.afterAll(closeWindows);

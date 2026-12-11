@@ -3,7 +3,8 @@
 // person from a company page; editable company notes; Admins merge and delete companies and
 // delete people; the Industries list; My leads / All leads; adding people counts as new outreach;
 // logging in after a password reset, even after wrong guesses.
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { type Browser, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 const REP = { name: "Vera Rep", email: "vera@lumor.tech", password: "rep-password-12" };
@@ -212,3 +213,5 @@ test("after a password reset, the person logs in, even after 5 wrong guesses", a
   await logIn(rep, REP.email.toUpperCase(), "vera-new-password");
   await expect(rep).toHaveURL("/");
 });
+
+test.afterAll(closeWindows);

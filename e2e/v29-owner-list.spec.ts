@@ -2,7 +2,8 @@
 // on the person's page clears it from Today straight away; Companies and People sort A–Z with a
 // slim filter bar; the AI assistant has the mic. AI runs in fake
 // mode.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 
@@ -114,3 +115,5 @@ test("exit check: the AI assistant has Initiate and the mic (the Desk replaced t
   await expect(desk.getByRole("button", { name: "Dictate" })).toBeVisible();
   await expect(desk.getByRole("button", { name: "Initiate" })).toBeHidden(); // a call was logged
 });
+
+test.afterAll(closeWindows);

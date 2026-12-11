@@ -3,7 +3,8 @@
 // shows its error list; a deck takes the sample PDF; the counts are right. A User sees the
 // library and the asset but no Admin buttons.
 import { readFileSync } from "node:fs";
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { type Browser, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 const REP = { name: "Lena Library", email: "lena@lumor.tech", password: "rep-password-220" };
@@ -153,3 +154,5 @@ test("an Admin retires DEMO-001: it leaves the list and the counts", async () =>
   );
   await expect(admin.getByRole("list", { name: "Assets" }).getByRole("listitem")).toHaveCount(1);
 });
+
+test.afterAll(closeWindows);

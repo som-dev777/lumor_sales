@@ -2,7 +2,8 @@
 // panel): Who they are, Initiate, Copy, Mark as sent, a WhatsApp reply (plan paused, reply type
 // in the tip), Ask AI to move to email (subjects), a Call talk track with Mark as called, the
 // placeholder block with inline editing, Dictate, and old entries in the thread. AI in fake mode.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 
@@ -141,3 +142,5 @@ test("exit check: Call gives a talk track with Mark as called; Dictate is there"
   await expect(desk().getByRole("button", { name: "Dictate" })).toBeVisible();
   await admin.screenshot({ path: "test-results/v210-desk.png", fullPage: true });
 });
+
+test.afterAll(closeWindows);

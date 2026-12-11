@@ -2,7 +2,8 @@
 // time zone dropdown, email and phone checks, required stars); wrong links show a plain public
 // page; the rep's bell shows the booking; the month/week calendar; a teammate is added and
 // notified; the host reschedules; Availability shows what people see.
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { type Browser, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const DANA = { name: "Dana Demo", email: "dana@lumor.tech", password: "rep-password-26" };
 const ELI = { name: "Eli Expert", email: "eli@lumor.tech", password: "rep-password-26b" };
@@ -185,14 +186,18 @@ test("exit check: the rep's bell shows the booking; the calendar shows it by wee
 
   // Find the week with the meeting, then the month.
   await dana.goto("/calendar?view=month");
-  let chip = dana.getByRole("link", { name: /Discovery call · Pia Phone/ });
-  if ((await chip.count()) === 0) {
-    await dana.getByRole("link", { name: "Next" }).click();
-    chip = dana.getByRole("link", { name: /Discovery call · Pia Phone/ });
+  // Wait for the month to show before deciding; the month left behind stays in the page hidden,
+  // so only a chip on screen counts (D-071).
+  await expect(shown(dana.getByRole("link", { name: "Next" }))).toBeVisible();
+  const chip = () => shown(dana.getByRole("link", { name: /Discovery call · Pia Phone/ }));
+  if (!(await chip().isVisible())) {
+    const month = new URL(dana.url()).search;
+    await shown(dana.getByRole("link", { name: "Next" })).click();
+    await expect(dana).not.toHaveURL((u) => u.search === month);
   }
-  await expect(chip.first()).toBeVisible();
+  await expect(chip()).toBeVisible();
   await dana.screenshot({ path: "test-results/v26-month.png", fullPage: true });
-  await chip.first().click();
+  await chip().click();
   await expect(dana.getByRole("dialog")).toContainText("On the meeting");
 });
 
@@ -271,3 +276,5 @@ test("the booking page on a laptop: details on the left, calendar on the right",
   await expect(visitor.getByLabel("Time zone")).toHaveValue("Europe/London");
   await visitor.context().close();
 });
+
+test.afterAll(closeWindows);

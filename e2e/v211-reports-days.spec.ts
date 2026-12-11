@@ -1,7 +1,8 @@
 // v2.11.0 exit check (D-057; Events of the day since D-058): a report lists who was contacted;
 // sections can be left out (and the CSV follows); numbers can be edited on the report; People has
 // Active today and Add follow-up; Today has Previous day / Next day.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 
@@ -118,3 +119,5 @@ test("exit check: a report lists the day's events; sections can be left out; num
     "Hi Rhea, how do you recruit for studies?",
   );
 });
+
+test.afterAll(closeWindows);

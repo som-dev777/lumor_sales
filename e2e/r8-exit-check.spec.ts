@@ -2,14 +2,8 @@
 // paste a conversation (the AI splits it, the rep saves it), get a suggestion for their reply,
 // accept it with a 2-day reply-by date, then see the nudge task on Today once it expires. Plus
 // the Admins' Team tab (F18, F08; D-038).
-import {
-  expect,
-  test,
-  type Browser,
-  type BrowserContext,
-  type Locator,
-  type Page,
-} from "@playwright/test";
+import { type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 const REP = { name: "Omar Rep", email: "omar@lumor.tech", password: "rep-password-12" };
@@ -167,3 +161,5 @@ test("exit check: Admins see the Team tab; reps don't", async () => {
   await expect(rep.getByRole("table", { name: "Team today" })).toHaveCount(0);
   await expect(rep.getByRole("link", { name: "Team", exact: true })).toHaveCount(0);
 });
+
+test.afterAll(closeWindows);

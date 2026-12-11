@@ -1,7 +1,8 @@
 // The AI Resources exit check (F20, v2.1.0), automated: the starting knowledge base is there; an
 // Admin edits a file (version 2), uploads a small PDF and adds a video link; a User reads the
 // files and downloads the PDF but can't edit or add anything.
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { type Browser, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 const REP = { name: "Usha Rep", email: "usha@lumor.tech", password: "rep-password-12" };
@@ -118,3 +119,5 @@ test("exit check: a User reads the knowledge and downloads the deck, but can't e
     shown(rep.getByRole("link", { name: "Open Two-minute product tour" })),
   ).toHaveAttribute("href", "https://www.loom.com/share/lumor-tour");
 });
+
+test.afterAll(closeWindows);

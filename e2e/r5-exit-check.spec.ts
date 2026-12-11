@@ -2,7 +2,8 @@
 // the calendar link and Playbook Settings; everyone
 // can read them, only Admins can edit, every change is in the history, and a new follow-up
 // delay is used by the next quick-log.
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { type Browser, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 const REP = { name: "Nisha Rep", email: "nisha@lumor.tech", password: "rep-password-12" };
@@ -114,3 +115,5 @@ test.afterAll(async () => {
   await d.getByRole("button", { name: "Save" }).click();
   await expect(d).toBeHidden();
 });
+
+test.afterAll(closeWindows);

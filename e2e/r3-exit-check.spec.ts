@@ -1,7 +1,8 @@
 // The R3 exit check from the PRD, automated: adding the same person through five URL variants
 // and a Sales Navigator link creates exactly one record. Plus the rest of People and Companies.
 import { readFileSync } from "node:fs";
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { type Browser, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 const REP = { name: "Meera Rep", email: "meera@lumor.tech", password: "rep-password-12" };
@@ -223,3 +224,5 @@ test("People works on a phone without sideways scrolling", async ({ browser }) =
   await expect(phone.getByRole("table")).toBeVisible();
   expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
+
+test.afterAll(closeWindows);

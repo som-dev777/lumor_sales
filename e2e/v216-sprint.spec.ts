@@ -1,7 +1,8 @@
 // v2.16.0 exit check (F30, D-065): a rep pastes 3 profiles with Add many, runs a connection sprint
 // (a note written for each, Sent ✓ on each card), and the follow-up sprint shows the 3 waiting
 // for acceptance; Accepted moves one on.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const SAMI = { name: "Sami Sprint", email: "sami@lumor.tech", password: "rep-password-216" };
 
@@ -93,3 +94,5 @@ test("exit check: the follow-up sprint shows the 3 waiting; Accepted moves one o
   await expect(panel).toContainText("Step 2 of 5: LinkedIn message");
   await expect(sami.getByText("Hi Neha").first()).toBeVisible();
 });
+
+test.afterAll(closeWindows);

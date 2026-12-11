@@ -2,7 +2,8 @@
 // custom range, open the print layout and download the CSV; an Admin adds a schedule and runs it
 // now, and it shows in Report history. (Emailing is checked by the unit tests: the browser tests
 // run without an email key, so scheduled reports are saved but not sent.)
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { type Browser, type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 const REP = { name: "Zara Rep", email: "zara@lumor.tech", password: "rep-password-12" };
@@ -166,3 +167,5 @@ test("exit check: an Admin adds a schedule and runs it now; it's in Report histo
   await expect(shown(admin.getByText("Friday wrap-up switched off."))).toBeVisible();
   await expect(schedules.getByRole("row", { name: /Friday wrap-up/ })).toContainText("Off");
 });
+
+test.afterAll(closeWindows);

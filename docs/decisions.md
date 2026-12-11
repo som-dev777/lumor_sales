@@ -1594,3 +1594,26 @@ replaces it.
 - **Book a call:** the sharing rep's first active booking event ("demo" in its name first), then
   Settings → Content's booking URL, then "We'll reach out shortly." For a preview, the rep is the
   person who made it.
+
+## D-071: Reliable browser tests (2026-12-11)
+
+The full `npm run test:e2e` sometimes took about 14 minutes instead of 4, and "add lead"
+(v24) and "calendar booking" (v25, v26) timed out now and then. What was measured:
+
+- **Not parallel workers:** the suite already runs one test at a time (`workers: 1`).
+- **Not the Content Library tests:** v220 and v221 add about 24 seconds in all.
+- **The laptop running out of memory:** on the 8 GB Mac, with Chrome tabs, Claude, Discord,
+  WhatsApp, a video and the editor open, swap reached 5 GB and the load average 360. The run
+  stalled for minutes and took 15.8 minutes; the same suite took 3.7 minutes when memory was free.
+- **Clicks lost before a page was ready:** tests clicked straight after opening a page. On a
+  slow machine React hadn't taken over yet, so the click did nothing and the test waited its
+  full 60 seconds (v25 "Choose a time", v24 "Add person").
+- **Forgotten windows:** about 50 test windows stayed open to the end of the run, each
+  refreshing My tasks and the bell every minute, adding load exactly when the machine was slow.
+- **A race in v26:** the month check counted meeting chips before deciding to go to the next
+  month and could then pick a chip on the hidden month left behind.
+
+Fixes: `e2e/fixtures.ts` makes every `page.goto` wait until the page is hydrated, and gives
+`closeWindows`, which every spec file runs after its tests. v26 looks only at chips on screen.
+Waits allow 20 seconds (was 10) and a test 90 seconds (was 60). A wait ends as soon as its
+condition is true, so healthy runs are no slower. Close other heavy apps before a full run.

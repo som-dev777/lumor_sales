@@ -7,13 +7,12 @@
 import { zipSync } from "fflate";
 import { readFileSync } from "node:fs";
 import {
-  expect,
-  test,
   type Browser,
   type BrowserContextOptions,
   type Locator,
   type Page,
 } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 import { demo000Files } from "../scripts/content-fixture";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
@@ -362,3 +361,5 @@ test("exit check: a bad link says it's no longer active; files stay with their l
   await p.context().close();
   expect(errors.filter((e) => !e.includes("/d/p.not-a.real-link"))).toEqual([]);
 });
+
+test.afterAll(closeWindows);

@@ -1,7 +1,8 @@
 // v2.14.0 exit check (D-060): each step's days are the follow-up after it; someone already
 // contacted starts at the right step; the person's page shows the step and the next follow-up at
 // the top; a follow-up set on the person moves the plan's next step to that day (D-061).
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
+import { closeWindows, expect, test } from "./fixtures";
 
 const ADMIN = { email: "somnath@lumor.tech", password: "e2e-admin-password" };
 
@@ -80,3 +81,5 @@ test("Match step to history keeps them at the step their history shows", async (
   await panel.getByRole("button", { name: "Match step to history" }).click();
   await expect(shown(admin.getByText(/Now at step 3 of 5/))).toBeVisible();
 });
+
+test.afterAll(closeWindows);
