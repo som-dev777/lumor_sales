@@ -7,6 +7,7 @@ import {
   sqliteTable,
   text,
   unique,
+  uniqueIndex,
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 import {
@@ -21,6 +22,7 @@ import {
   CONTENT_UPLOAD_STATUSES,
   DECK_DOWNLOADS,
   DEMO_LEAD_STATUSES,
+  CONTENT_MILESTONES,
   END_NEXT_STEPS,
 } from "../enums";
 import type { FormConfig } from "@/lib/content-form";
@@ -394,4 +396,46 @@ export const contentEventRate = sqliteTable(
     count: integer("count").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.key, t.windowStart] })],
+);
+
+// --- Phase 4 (D-075): what reached the CRM, and content follow-ups a rep marked done -----------
+
+// One row per link, rule and subject (a person, a viewer, an answer or a lead). Inserting it is
+// what writes the timeline entry and the bell alert, so each fires once.
+export const contentMilestone = sqliteTable(
+  "content_milestone",
+  {
+    id: text("id").primaryKey().$defaultFn(newId),
+    linkId: text("link_id")
+      .notNull()
+      .references(() => contentShareLink.id, { onDelete: "restrict" }),
+    rule: text("rule", { enum: CONTENT_MILESTONES }).notNull(),
+    subject: text("subject").notNull(),
+    personId: text("person_id").references(() => person.id, { onDelete: "restrict" }),
+    sessionId: text("session_id").references(() => contentViewSession.id, {
+      onDelete: "restrict",
+    }),
+    // The timeline entry it wrote, if any (plain id: activities can be deleted with a person).
+    activityId: text("activity_id"),
+    at: at("at"),
+  },
+  (t) => [
+    check("content_milestone_rule_check", oneOf("rule", CONTENT_MILESTONES)),
+    uniqueIndex("content_milestone_once_idx").on(t.linkId, t.rule, t.subject),
+    index("content_milestone_at_idx").on(t.at),
+    index("content_milestone_person_idx").on(t.personId, t.at),
+  ],
+);
+
+// A content follow-up a rep clicked Done on (key = rule:linkId), so it stays gone.
+export const contentSuggestionDone = sqliteTable(
+  "content_suggestion_done",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    key: text("key").notNull(),
+    at: at("at"),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
 );

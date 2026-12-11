@@ -383,3 +383,17 @@ export const DEMO_LEAD_STATUSES = ["new", "promoted", "linked", "dismissed"] as 
 export type DemoLeadStatus = (typeof DEMO_LEAD_STATUSES)[number];
 /** End screen question 5. */
 export const END_NEXT_STEPS = ["call", "trial", "exploring"] as const;
+export type EndNextStep = (typeof END_NEXT_STEPS)[number];
+/** What a viewer did that reaches the CRM (D-075): one timeline entry / alert per milestone. */
+export const CONTENT_MILESTONES = [
+  "first_open",
+  "completed",
+  "form",
+  "response",
+  "download",
+  "lead",
+] as const;
+export type ContentMilestone = (typeof CONTENT_MILESTONES)[number];
+/** My tasks' content follow-up rules (D-075), in the order they win. */
+export const CONTENT_SUGGESTIONS = ["book_call", "completed", "stopped", "many_opens"] as const;
+export type ContentSuggestionRule = (typeof CONTENT_SUGGESTIONS)[number];

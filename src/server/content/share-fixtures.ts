@@ -9,6 +9,7 @@ import type { Db } from "@/lib/db/client";
 import type { Actor } from "@/lib/permissions";
 import { folderStore, setFileStore } from "@/lib/storage";
 import { createAsset, findAsset, updateAsset } from "./assets";
+import { recordBatch, type BatchContext } from "./tracking";
 import { uploadWhole } from "./upload";
 
 export function useFolderStore() {
@@ -67,4 +68,28 @@ export async function somePeople(db: Db, ownerId: string) {
     .values({ fullName: "Ravi Kumar", email: "ravi@acme.com", companyId: acme.id, ownerId })
     .returning();
   return { acme, priya, ravi };
+}
+
+export const CHROME_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
+let addressSeq = 0;
+
+/** Sends tracking batches for one link as a signed-out Chrome (each from a new address). */
+export function sendTo(db: Db, token: string) {
+  return (
+    viewer: string,
+    events: { type: string; data?: Record<string, unknown> }[],
+    over: Partial<BatchContext> = {},
+  ) =>
+    recordBatch(
+      db,
+      { token, viewer, events },
+      {
+        userAgent: CHROME_UA,
+        address: `10.9.${Math.floor(++addressSeq / 250)}.${addressSeq % 250}`,
+        signedIn: false,
+        referrer: null,
+        ...over,
+      },
+    );
 }

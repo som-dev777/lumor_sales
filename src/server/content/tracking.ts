@@ -25,6 +25,7 @@ import {
   person,
 } from "@/lib/db/schema";
 import { normaliseEmail } from "@/lib/tokens";
+import { nothingHappened, recordMilestones } from "./milestones";
 import { readLinkPreview, trackedLink } from "./viewer";
 
 export const MAX_BATCH_BYTES = 64 * 1024;
@@ -188,6 +189,9 @@ export async function recordBatch(db: Db, body: unknown, ctx: BatchContext): Pro
       isInternal: session.isInternal || internal,
       personId: session.personId,
     };
+    // What reaches the CRM from this batch (D-075).
+    const happened = nothingHappened();
+    let viewerName: string | null = known?.name ?? null;
     const steps = session.stepCount ?? link.stepCount ?? null;
     const reach = (n: number) => {
       const capped = steps ? Math.min(n, steps) : n;
@@ -208,6 +212,7 @@ export async function recordBatch(db: Db, body: unknown, ctx: BatchContext): Pro
           continue;
         case "open":
           s.opened = true;
+          happened.opened = true;
           break;
         case "start": {
           const m = z.enum(CONTENT_MODES).safeParse(d.mode);
@@ -227,39 +232,62 @@ export async function recordBatch(db: Db, body: unknown, ctx: BatchContext): Pro
           break;
         case "complete":
           s.completed = true;
+          happened.completed = true;
           if (steps) reach(steps);
           break;
         case "form_submit": {
           const f = formSchema.safeParse(d);
           if (!f.success) continue;
-          s.personId =
-            (await formSubmitted(tx, {
-              sessionId: session.id,
-              linkId: link.linkId,
-              viewerId: input.viewer,
-              internal: s.isInternal,
-              form: f.data,
-              now,
-            })) ?? s.personId;
+          const got = await formSubmitted(tx, {
+            sessionId: session.id,
+            linkId: link.linkId,
+            viewerId: input.viewer,
+            internal: s.isInternal,
+            form: f.data,
+            now,
+          });
+          s.personId = got.personId ?? s.personId;
+          viewerName = f.data.name || viewerName;
+          happened.forms.push({
+            submissionId: got.submissionId,
+            personId: got.personId,
+            name: f.data.name || null,
+          });
+          if (got.lead) happened.leads.push(got.lead);
           break;
         }
         case "end_submit": {
           const a = endSchema.safeParse(d);
           if (!a.success) continue;
-          await tx.insert(contentEndResponse).values({
-            sessionId: session.id,
-            linkId: link.linkId,
-            rating: a.data.rating ?? null,
-            mainTool: a.data.tool || null,
-            mainToolOther: a.data.toolOther || null,
-            features: a.data.features ?? [],
-            otherTools: a.data.otherTools ?? [],
-            otherToolsText: a.data.otherText || null,
-            nextStep: a.data.next ?? null,
-            at: now,
+          const [response] = await tx
+            .insert(contentEndResponse)
+            .values({
+              sessionId: session.id,
+              linkId: link.linkId,
+              rating: a.data.rating ?? null,
+              mainTool: a.data.tool || null,
+              mainToolOther: a.data.toolOther || null,
+              features: a.data.features ?? [],
+              otherTools: a.data.otherTools ?? [],
+              otherToolsText: a.data.otherText || null,
+              nextStep: a.data.next ?? null,
+              at: now,
+            })
+            .returning();
+          happened.responses.push({
+            id: response.id,
+            rating: response.rating,
+            nextStep: response.nextStep,
+            mainTool:
+              response.mainTool === "Other"
+                ? (response.mainToolOther ?? "Other")
+                : response.mainTool,
           });
           break;
         }
+        case "download":
+          happened.downloaded = true;
+          break;
         default:
           break;
       }
@@ -275,6 +303,21 @@ export async function recordBatch(db: Db, body: unknown, ctx: BatchContext): Pro
       .update(contentViewSession)
       .set({ ...s, lastEventAt: now })
       .where(eq(contentViewSession.id, session.id));
+    // Internal visits never reach the CRM (PRD §7.3); nothing counts before an open.
+    if (!s.isInternal && s.opened) {
+      await recordMilestones(
+        tx,
+        {
+          linkId: link.linkId,
+          sessionId: session.id,
+          viewerId: input.viewer,
+          personId: s.personId ?? link.personId,
+          viewerName,
+          now,
+        },
+        happened,
+      );
+    }
   });
   return { status: 204 };
 }
@@ -294,7 +337,12 @@ async function formSubmitted(
     form: z.infer<typeof formSchema>;
     now: Date;
   },
-): Promise<string | null> {
+): Promise<{
+  personId: string | null;
+  submissionId: string;
+  /** A new Demo lead (for the bell). */
+  lead: { id: string; name: string | null; email: string } | null;
+}> {
   const name = f.form.name || null;
   const email = f.form.email ? normaliseEmail(f.form.email) : null;
   const companyName = f.form.company || null;
@@ -334,7 +382,9 @@ async function formSubmitted(
       ...(personId ? { personId } : {}),
     })
     .where(eq(contentViewer.id, f.viewerId));
-  if (f.internal || personId || !validEmail) return personId;
+  if (f.internal || personId || !validEmail) {
+    return { personId, submissionId: submission.id, lead: null };
+  }
 
   // A Demo lead: the same email on the same link updates the open lead.
   const [open] = await tx
@@ -364,7 +414,7 @@ async function formSubmitted(
   };
   if (open) {
     await tx.update(contentDemoLead).set(values).where(eq(contentDemoLead.id, open.id));
-    return null;
+    return { personId: null, submissionId: submission.id, lead: null };
   }
   const [lead] = await tx
     .insert(contentDemoLead)
@@ -385,5 +435,9 @@ async function formSubmitted(
       possibleDuplicate: sameName?.id ?? null,
     },
   });
-  return null;
+  return {
+    personId: null,
+    submissionId: submission.id,
+    lead: { id: lead.id, name, email: validEmail },
+  };
 }

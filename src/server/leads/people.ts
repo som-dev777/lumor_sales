@@ -1,5 +1,6 @@
 // People (F02): the shared, de-duplicated lead list. Every change checks the shared permission
 // rules and is audited in the same transaction.
+import { unlinkPersonContent } from "@/server/content/unlink";
 import { stampFollowUp } from "./follow-up";
 import {
   and,
@@ -281,6 +282,8 @@ export async function deletePerson(db: Db, actor: Actor, id: string) {
     // Outreach Desk drafts go too; LinkedIn emails read stay, unlinked (D-066).
     await tx.delete(deskEntry).where(eq(deskEntry.personId, id));
     await tx.update(linkedinEmail).set({ personId: null }).where(eq(linkedinEmail.personId, id));
+    // Content Library history stays, unlinked; their share links are switched off (D-075).
+    const content = await unlinkPersonContent(tx, id);
     await tx.delete(person).where(eq(person.id, id));
     await writeAudit(tx, {
       userId: actor.id,
@@ -289,7 +292,7 @@ export async function deletePerson(db: Db, actor: Actor, id: string) {
       recordName: before.fullName,
       action: "Deleted",
       before: personAudit(before),
-      after: { activitiesDeleted: acts.length },
+      after: { activitiesDeleted: acts.length, ...content },
     });
     return before;
   });
