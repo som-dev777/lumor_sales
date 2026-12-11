@@ -16,14 +16,14 @@ permanent IDs (`DEMO-001`) as its Project registry files (`demos.md`, `decks.md`
 
 ## Phases (each one is a release; the owner approves each before the next starts)
 
-| Phase | Version | What                                                                                                                      | Status        |
-| ----- | ------- | ------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| 1     | 2.20.0  | Library foundation: assets, versions, IDs, file storage, Library page, asset page, uploads, settings, DEMO-000, MCP tools | Done (QC ✓)   |
-| 2     | 2.21.0  | Public player and deck viewer (`/d/{token}`, `/k/{token}`), welcome, form, end screen, preview, recording mode            | Built         |
-| 3     | 2.22.0  | Share links and the Share panel, tracking, viewers and sessions, identity matching, Demo leads                            | Not started   |
-| 4     | 2.23.0  | Shares / Analytics / Responses tabs, "Content shared" cards, timeline entries, bell alerts, My tasks suggestions          | Not started   |
-| 5     | 2.24.0  | YouTube playlists and videos, update requests, two-way sync with Claude                                                   | Not started   |
-| Later | —       | Move the existing **Sales resources** decks (AI Resources) into the Content Library, so decks live in one place           | After Phase 5 |
+| Phase | Version | What                                                                                                                      | Status              |
+| ----- | ------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| 1     | 2.20.0  | Library foundation: assets, versions, IDs, file storage, Library page, asset page, uploads, settings, DEMO-000, MCP tools | Done (QC ✓)         |
+| 2     | 2.21.0  | Public player and deck viewer (`/d/{token}`, `/k/{token}`), welcome, form, end screen, preview, recording mode            | Done (QC ✓ desktop) |
+| 3     | 2.22.0  | Share links and the Share panel, tracking, viewers and sessions, identity matching, Demo leads                            | In progress         |
+| 4     | 2.23.0  | Shares / Analytics / Responses tabs, "Content shared" cards, timeline entries, bell alerts, My tasks suggestions          | Not started         |
+| 5     | 2.24.0  | YouTube playlists and videos, update requests, two-way sync with Claude                                                   | Not started         |
+| Later | —       | Move the existing **Sales resources** decks (AI Resources) into the Content Library, so decks live in one place           | After Phase 5       |
 
 ## Owner's decisions (8 Dec 2026)
 
@@ -306,6 +306,113 @@ allow-scripts` and shown in `<iframe sandbox="allow-scripts">`, so they can't re
   keyboard → end screen rules → thank-you CTA; a phone held upright (letterbox, Rotate) and
   sideways (hotspots stay on target at every size); the deck viewer and Download; a bad link; no
   console errors.
+
+## Phase 3: share links, tracking and who viewed (v2.22.0)
+
+Decisions: D-072. Phase 3 turns previews into real, tracked links. Bell alerts, the "Content
+shared" cards, timeline entries for opens and My tasks suggestions are Phase 4; Phase 3 stores
+everything they need.
+
+### Share links (PRD §3, §8.3)
+
+- A link is **10 characters** from `A–Z a–z 0–9` (62 characters, made with the server's secure
+  random source; about 8 × 10¹⁷ possible links). Demos and tutorials open at `/d/{token}`, decks
+  at `/k/{token}` (the same pages as Phase 2).
+- One link per asset per target. A target is a **person** (their company is filled in), a
+  **company** only, or **public** (anyone).
+- Each link keeps its own settings, filled in from the asset's defaults (owner's decision 8):
+  **mode** (tutorials and demos), **form** (name, email and company, each off, optional or
+  required), **expiry date** (the link stops at the end of that day, India time), **pin to the
+  current version** (off by default: the link shows the newest version), and an **internal note**
+  (never shown on the public page).
+- Only **Ready** assets with an uploaded version can be shared. Retired assets are hidden from the
+  Share picker, but their links keep working on the last version (owner's decision c).
+- A link can be **switched off** (Deactivate) by whoever made it, or by an Admin. A switched-off
+  or expired link shows "This link is no longer active."
+
+### Share content panel (PRD §8.3)
+
+- Opened from **Share** on a person's page, a company's page, an asset's page, and from the
+  People list when people are ticked ("Share content" in the selected-leads bar).
+- Tabs **Tutorials · Demos · Decks**. Assets made for this company come first, then Standard.
+  More than one asset can be ticked.
+- Settings as above; the target is set by where the panel was opened (from an asset's page:
+  pick a person, a company, or Public).
+- **Create links** makes the links and lists each one with **Copy**, **Preview** (opens it marked
+  internal) and **Add to draft** (starts a new Outreach Desk draft for that person holding the
+  asset's title and link; edit and send it from the Desk).
+- **Mark current plan step as done** (unticked by default): completes each person's current plan
+  step through the plan's own step logic (D-068). If a person has no active step, their links are
+  still made and the panel says why the step wasn't done. Nothing else ever moves a plan.
+- Each person gets one **Content shared** activity listing the assets and links (on their
+  company too). A company-only or public link has no person, so it logs no activity (Phase 4's
+  company card lists those links).
+- "Content shared" never clears a follow-up or a backlog and never counts as outreach: only
+  "Mark current plan step as done" changes a plan.
+
+### Tracking (PRD §7)
+
+- The viewer page sends what happens to `POST /api/content/events` in small batches: every 15
+  seconds while the tab is visible, and with `navigator.sendBeacon` when the page is hidden or
+  closed.
+- **Open:** the welcome screen was on screen (tab visible) for 2 seconds. A link preview made by
+  LinkedIn, WhatsApp, Slack, Facebook, X, Google and other robots never runs the page, and their
+  user agents are refused anyway.
+- **Viewer:** one browser, remembered in a first-party cookie and the browser's local storage.
+  Another browser or device is another viewer.
+- **Session:** one visit; a new one starts after 30 minutes without anything happening.
+- **Active time:** a heartbeat every 15 seconds while the tab is visible.
+- **Furthest step** and **completed** (the last step of a demo, the last page of a deck).
+- Stored events: open, start (mode), step view, chapter jump, mode switch, pause, resume, restart,
+  rotate, fullscreen, complete, form submit, end-screen answers, button clicks, deck page view
+  and download.
+- **Never counted:** a visit by someone signed in to Sales Hub (checked on the server from the
+  session cookie), and any Preview (signed preview links, and a link's own Preview button). Those
+  sessions are stored, marked internal, and left out of every count, alert, timeline entry and
+  My tasks item. The page shows "Internal preview — not tracked".
+- **Limits:** the link must exist, be switched on and not expired; at most 64 KB and 50 events
+  per batch; at most 120 batches per 10 minutes per link and network address (a second limit per
+  address alone stops floods across links).
+- End-screen answers are stored from Phase 3 (Phase 4 shows them).
+
+### Who viewed: the form and Demo leads (PRD §7.4, §8.6)
+
+- When a viewer fills in the form: an **email that exactly matches a person** (in lower case)
+  attaches the viewer and the visit to that person (and their company).
+- Otherwise a **Demo lead** is made: name, email, company, which asset and link. If the name
+  matches a person but the email doesn't, the lead is marked **Possible duplicate** with that
+  person. People are **never merged on a name**. The same email on the same link again updates
+  the open lead instead of adding another.
+- **Content Library → Demo leads** lists them (New, then Promoted, Linked, Dismissed) with:
+  **Promote to person** (asks for the company: the suggested match by name, another company, or a
+  new one; the person is added with source "Demo form"), **Link to a person** (the possible
+  duplicate or any person), and **Dismiss**. Everyone can see and act on leads.
+- Internal visits never make leads.
+
+### Claude (MCP tools, Phase 3)
+
+- `create_share_links`: assets × targets (people, a company, or public) with mode, form, expiry,
+  pin, note and `mark_plan_step_done`; returns each link with its preview link.
+- `list_share_links`: by asset, person, company, or since a time; with opens, viewers, furthest
+  step and completed (internal visits left out).
+- `deactivate_share_link`.
+- `list_demo_leads`, `promote_demo_lead`, `link_demo_lead`, `dismiss_demo_lead`.
+
+### Tests (Phase 3)
+
+- `src/server/content/share.test.ts`: tokens (length, alphabet, unique), settings from defaults,
+  only Ready assets, one link per asset per target, the activity, Add to draft, the plan step
+  only when ticked, permissions, deactivate, retired assets keep working.
+- `src/server/content/tracking.test.ts`: open after 2 seconds only, bots refused, sessions after
+  30 minutes, heartbeats, furthest step and completed, internal visits stored but not counted,
+  switched-off and expired links refused, size and rate limits, identity matching (email →
+  person, unknown → lead, name only → possible duplicate, never merged), lead actions.
+- `src/server/mcp/content-share.test.ts`: each new MCP tool.
+- `e2e/v222-share.spec.ts` (exit check): a rep shares DEMO-000 with a person from the person page
+  and copies the link; a signed-out browser opens it → counted; the rep's own signed-in visit and
+  Preview → not counted; a second browser → two viewers; a bot user agent → not counted; the form
+  with a person's email → attached; an unknown email → a Demo lead; a name-only match → marked
+  possible duplicate; Promote makes the person.
 
 ## Data (migration 0027, new tables only)
 

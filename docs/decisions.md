@@ -1617,3 +1617,29 @@ Fixes: `e2e/fixtures.ts` makes every `page.goto` wait until the page is hydrated
 `closeWindows`, which every spec file runs after its tests. v26 looks only at chips on screen.
 Waits allow 20 seconds (was 10) and a test 90 seconds (was 60). A wait ends as soon as its
 condition is true, so healthy runs are no slower. Close other heavy apps before a full run.
+
+## D-072: Content Library phase 3: share links, tracking and Demo leads (2026-12-11)
+
+- **One table rebuild for phases 3 and 4.** Migration 0029 rebuilds `activity` and
+  `notification` (SQLite can't change a CHECK list in place) and adds every content kind at
+  once: activities "Content shared", "Content opened", "Content completed", "Content form",
+  "Content response" and "Content downloaded", and the bell kind "content". Phase 3 writes only
+  "Content shared"; Phase 4 then needs no second rebuild. A Turso backup and row counts before
+  and after are taken at the push (owner's decision 1).
+- **Content activities aren't touches.** None of them clears a follow-up, empties a backlog,
+  counts as outreach, or moves a plan. Only "Mark current plan step as done" in the Share panel
+  completes a step (PRD §8.5, the plan-disruption rule).
+- **Tracking isn't audited row by row.** Views, sessions, events and rate counters are
+  measurements written by strangers' browsers, like login attempts. Writing an audit entry per
+  heartbeat would bury the log. What a rep or Admin changes (links, switching off, lead
+  actions) goes through requireUser → assertCan → change + writeAudit as always. A Demo lead
+  made from a form is audited as a system action (no user).
+- **Internal is decided on the server.** A visit counts as internal when the request carries a
+  Sales Hub session cookie, or a valid preview signature; the browser's own claim is ignored.
+- **Company-only and public links log no activity:** an activity needs a person.
+- **Add to draft starts a new draft.** It writes a new Outreach Desk draft with the link, rather
+  than editing an existing one, so a draft the AI wrote is never changed behind the rep's back.
+- **End-screen answers are stored from Phase 3** (`content_end_response`), so nothing is lost
+  before Phase 4 shows them.
+- **Everyone can see and act on Demo leads** (like People): Promote, Link and Dismiss are
+  audited.
