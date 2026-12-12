@@ -1,8 +1,8 @@
 # F32: Content Library (tutorials, demos, decks, YouTube) and tracked demo links
 
-- **Priority:** P1 · **Release:** v2.20.0 (Phase 1) → v2.24.0 (Phase 5) · **Status:** Phase 2 built (2.21.0)
+- **Priority:** P1 · **Release:** v2.20.0 (Phase 1) → v2.24.0 (Phase 5) · **Status:** Phase 5 built (2.24.0); one combined owner's QC of Phases 2–5 to come
 - **Spec:** [docs/specs/content-library.md](../specs/content-library.md) (PRD v1.0, 8 Dec 2026, word for word)
-- **Decisions:** D-069 (Content Library: storage, uploads, naming, phases), D-067 (MCP connector),
+- **Decisions:** D-069 (Content Library: storage, uploads, naming, phases), D-070, D-072–D-076, D-067 (MCP connector),
   D-068 (pipeline tools), D-043 (no approvals)
 
 ## Why
@@ -14,16 +14,16 @@ keeps **one list** of everything, hosts interactive demos that Claude builds, gi
 tasks and the bell. Claude works the library through the Sales Hub connector (F31), with the same
 permanent IDs (`DEMO-001`) as its Project registry files (`demos.md`, `decks.md`, `youtube.md`).
 
-## Phases (each one is a release; the owner approves each before the next starts)
+## Phases (each one is a release; from Phase 5 the owner does one combined QC at the end, D-076)
 
 | Phase | Version | What                                                                                                                      | Status              |
 | ----- | ------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | 1     | 2.20.0  | Library foundation: assets, versions, IDs, file storage, Library page, asset page, uploads, settings, DEMO-000, MCP tools | Done (QC ✓)         |
 | 2     | 2.21.0  | Public player and deck viewer (`/d/{token}`, `/k/{token}`), welcome, form, end screen, preview, recording mode            | Done (QC ✓ desktop) |
 | 3     | 2.22.0  | Share links and the Share panel, tracking, viewers and sessions, identity matching, Demo leads                            | Done (QC ✓)         |
-| 4     | 2.23.0  | Shares / Analytics / Responses tabs, "Content shared" cards, timeline entries, bell alerts, My tasks suggestions          | Done (owner's QC)   |
-| 5     | 2.24.0  | YouTube playlists and videos, update requests, two-way sync with Claude                                                   | Not started         |
-| Later | —       | Move the existing **Sales resources** decks (AI Resources) into the Content Library, so decks live in one place           | After Phase 5       |
+| 4     | 2.23.0  | Shares / Analytics / Responses tabs, "Content shared" cards, timeline entries, bell alerts, My tasks suggestions          | Done (combined QC)  |
+| 5     | 2.24.0  | YouTube playlists and videos, update requests, two-way sync with Claude                                                   | Done (combined QC)  |
+| Later | —       | Move the existing **Sales resources** decks (AI Resources) into the Content Library, so decks live in one place           | Parked until QC     |
 
 ## Owner's decisions (8 Dec 2026)
 
@@ -532,6 +532,85 @@ you click **Done** (stored per rep in `content_suggestion_done`, audited).
   hides it, plan steps, enrolments and follow-up dates are unchanged.
 - MCP tools in the same files; `e2e/v223-insights.spec.ts` (exit check).
 
+## Phase 5: YouTube, update requests and sync with Claude (v2.24.0)
+
+Decision: D-076. Built without a stop; the owner does one combined QC of Phases 2–5.
+
+### YouTube (PRD §8.7)
+
+- **Content Library → YouTube** tab: **Playlists** in order (ID, title, status Planned/Live,
+  number of videos, link) and **Videos** (ID, title, status, playlists, publish date, duration,
+  source asset, YouTube link). Search and a status filter on videos.
+- Video status: Planned · Scripted · Recorded · Uploaded · Published, changed **inline** from
+  the list (Admins). Playlist status: Planned · Live.
+- **New playlist / New video / Edit / Delete** (Admins). A video's YouTube ID is read from its
+  link; the source asset links to the tutorial (or any asset) it was made from.
+- **Playlist page** (`/library/youtube/PL-001`): its videos in order, **drag to reorder** (or
+  Move up / Move down), **Add video**, **Remove**. Playlists are reordered the same way on the
+  tab. A video may be in several playlists. **Video page** (`/library/youtube/VID-001`):
+  details and its playlists.
+- The Library summary counts videos and playlists (any status), with how many are published
+  or live.
+- IDs `PL-001` and `VID-001` count up on their own, may be supplied by Claude, and never come
+  back after a delete.
+
+### Update requests (PRD §8.8)
+
+- **Update demo** on an asset page (anyone): "What changed?" (required) and up to 3 screenshots
+  (PNG, JPG or WebP, 2 MB each, 4 MB together) → `UR-001`, status **Open**.
+- The asset shows an **Update requested** badge (page and Library list) while a request is Open
+  or In progress. The **Update requests** tab lists them all: ID, what changed, screenshots,
+  raised by/when, status, resolved by/when and the version.
+- Admins: **In progress**, **Done** (links a version: the one chosen, else the current one) and
+  **Dismiss**, with an optional note.
+- Claude reads them (`list_update_requests`), rebuilds, uploads a version whose change note names
+  `UR-001` (the upload answers with the requests it named), then `resolve_update_request`.
+  The version row shows the request it names.
+- Bell: a new request goes to the Admins; done or dismissed goes back to who raised it.
+
+### Sync with Claude (PRD §9)
+
+- `list_content_changes` since a time: assets, versions, playlists (with their videos in
+  order), videos, update requests, the settings, deleted playlists/videos. Paged with
+  `next_since` and `more`.
+- Every write to an existing record takes `expected_updated_at`; if the record changed since,
+  nothing is saved and the answer is `conflict: true` with the current record. Every record
+  returns `updated_at` and `updated_by` ("Name via Claude").
+
+### Claude (MCP tools, Phase 5)
+
+`create_update_request`, `list_update_requests`, `resolve_update_request`,
+`upsert_youtube_playlist`, `upsert_youtube_video`, `set_playlist_items`, `list_youtube`,
+`delete_youtube_item`, `list_content_changes` (52 tools in all). `get_asset` fills
+`open_update_requests`; `get_library_summary` counts YouTube; `update_content_settings` takes
+`expected_updated_at`.
+
+### Also in Phase 5
+
+- **Versions** tab: "Pinned links" per version (PRD §8.2).
+
+### Data (migration 0032, new tables only)
+
+- `content_update_request`: code (UR-001), asset, notes, attachments (JSON list of stored
+  images), status (open, in_progress, done, dismissed), resolved version, resolution note,
+  requested by, resolved by/at.
+- `yt_playlist`: code (PL-001), title, url, description, status (planned, live), sort order.
+- `yt_video`: code (VID-001), title, url, youtube_id, status, publish date, duration (seconds),
+  source asset, description, notes.
+- `yt_playlist_item`: playlist, video, position (one row per video per playlist).
+
+### Tests (Phase 5)
+
+- `src/server/content/youtube.test.ts`: IDs (count up, supplied, never reused after delete),
+  YouTube ID from links, playlists' order, items replace, delete, conflicts, Admin only, audit.
+- `src/server/content/requests.test.ts`: raise (anyone), screenshots' limits and types, Admin
+  moves, Done links a version, bell alerts, badge, named in an upload's change note.
+- `src/server/mcp/sync.test.ts`: every new tool, `list_content_changes` paging and deletions,
+  conflicts on each upsert.
+- `e2e/v224-youtube.spec.ts` (exit check): a playlist and videos in the app, reorder, inline
+  status, the same through Claude, a conflicting save refused, Update demo → version via Claude
+  → resolved and linked.
+
 ## Data (migration 0027, new tables only)
 
 - `content_asset`, `content_asset_version`, `content_counter` (the last number per ID prefix),
@@ -562,3 +641,4 @@ you click **Done** (stored per rep in `content_suggestion_done`, audited).
 | 2026-12-11 | 2.22.1  | Owner's QC of phase 3 passed. Viewer pages get their own link-preview card, never the app's (D-073); `create_share_links` note matches the target.                                                                                                                                                                                                                                                                        |
 | 2026-12-11 | 2.22.2  | Mobile number on the viewer form (searchable country list, E.164, on form entries and Demo leads, copied to an empty phone; migration 0030); question 4 free text; Q4 options hidden in Settings (D-074).                                                                                                                                                                                                                 |
 | 2026-12-11 | 2.23.0  | Phase 4 built and tested (D-075): Shares (identified, rating, Edit expiry), Analytics (funnel), Responses (mobile), Library numbers and activity row, Content shared cards, timeline entries as events, bell alerts once per rule, My tasks content follow-ups (never change plans), 3 MCP tools and get_today/get_person/list_changes, migration 0031, person delete keeps content history, `e2e/v223-insights.spec.ts`. |
+| 2026-12-12 | 2.24.0  | Phase 5 built and tested (D-076): YouTube playlists and videos (CRUD, reorder, inline status), update requests with screenshots, `list_content_changes`, `expected_updated_at` on every write, 9 MCP tools (52), Versions "Pinned links", migration 0032, `e2e/v224-youtube.spec.ts`. Owner moved to one combined QC of Phases 2–5.                                                                                       |

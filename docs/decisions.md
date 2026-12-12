@@ -1714,3 +1714,48 @@ Owner's changes after the phase 3 QC (v2.22.2):
 - **Responses show the mobile** from the same visit's form, else the viewer's latest form on
   that link (owner's request).
 - **Edit expiry** is allowed to the link's maker and Admins (`content.link`), audited.
+
+## D-076: Content Library phase 5: YouTube, update requests and sync with Claude (2026-12-12)
+
+- **Process change (owner, 12 Dec):** Phases 2–4 count as accepted for now. Phase 5 is built and
+  released without a stop, and the owner does **one combined QC** of Phases 2–5 afterwards. The
+  "migrate Sales resources decks" follow-up stays parked until after that QC.
+- **YouTube is a register, not an integration.** Playlists (`PL-001`) and videos (`VID-001`) are
+  typed in (by an Admin or by Claude); nothing is read from YouTube's API. The video's YouTube
+  ID is taken from its link (watch, youtu.be, shorts, embed, live). IDs come from the same
+  counter as assets (prefixes PL, VID, UR), may be supplied by Claude, and are never reused.
+- **Playlists and videos can be deleted** (PRD "full manual CRUD"), unlike assets, which are only
+  retired. A deleted ID never comes back; the deletion reaches Claude through
+  `list_content_changes` (read from the audit log), so its `youtube.md` can drop the row.
+- **A video may sit in several playlists**, in its own position in each. Order is changed by
+  dragging, with Move up / Move down buttons beside it for keyboards and phones. Playlists
+  themselves are ordered the same way. Setting a playlist's videos replaces the whole list in
+  one transaction and moves the playlist's `updated_at`, so a sync sees it.
+- **The Library counts every video and playlist** (any status); the label adds how many are
+  published / live.
+- **Update requests:** anyone signed in raises one (`content.share`, like sharing); only Admins
+  move it to in progress, done or dismissed (`content.manage`). **Done needs a version**: the
+  one given, else the asset's current version. Screenshots are optional: at most 3 images
+  (PNG, JPG or WebP, checked by their bytes), 2 MB each and 4 MB together, so one request fits
+  Netlify's request limit both from the app and from Claude (base64). They are kept in Blobs
+  under `content/requests/UR-001/` and open only for signed-in users. Claude sees their names and
+  links, not the pictures.
+- **Claude resolves; nothing resolves itself.** An upload whose change note names `UR-…` of the
+  same asset gets `update_requests_named` back (with their status) so Claude resolves them, as
+  PRD §8.8 says. The version row shows the named request as a link.
+- **Bell:** a new request alerts every active Admin but the requester; done or dismissed alerts
+  the requester (unless they did it). Kind `content`, which already exists, so the
+  `notification` table is not rebuilt.
+- **"Activity on the asset"** is the asset's Change history (audit), plus the Update requests
+  tab; the `activity` table stays about people.
+- **Optimistic concurrency everywhere a record already exists:** `upsert_asset`,
+  `upsert_youtube_playlist`, `upsert_youtube_video`, `set_playlist_items`,
+  `resolve_update_request` and `update_content_settings` accept `expected_updated_at`; when the
+  record changed since, nothing is saved and `conflict: true` comes back with the current
+  record. The app's edit forms send the time they were opened, with the same rule.
+- **`list_content_changes`** (since a time, paged like `list_changes`): assets, versions,
+  playlists (with their video order), videos, update requests, the settings, and deleted
+  YouTube entries. Tracking data stays in Sales Hub (PRD §9).
+- **Versions tab** gets the "Links pinned to this version" count PRD §8.2 asks for.
+- Migration **0032** adds new tables only (`content_update_request`, `yt_playlist`,
+  `yt_video`, `yt_playlist_item`); no existing table changes.
