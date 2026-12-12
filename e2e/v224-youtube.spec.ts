@@ -185,7 +185,7 @@ test("YouTube in the app: a playlist, two videos, inline status, order, counts",
   const first = rows.filter({ hasText: "Your first study" });
   const firstCode = (await first.getByRole("link").first().innerText()).trim();
   await first.getByLabel(`Status of ${firstCode}`).selectOption("published");
-  await expect(admin.getByText(`${firstCode}: published.`)).toBeVisible();
+  await expect(admin.getByText(`${firstCode}: published.`, { exact: true })).toBeVisible();
   await admin.reload();
   await expect(
     admin
@@ -212,7 +212,7 @@ test("YouTube in the app: a playlist, two videos, inline status, order, counts",
   const secondCode = second.split(" ")[0];
   await admin.getByRole("button", { name: `Move ${secondCode} up` }).click();
   await admin.getByRole("button", { name: "Save playlist" }).click();
-  await expect(admin.getByText(/saved: 2 videos/)).toBeVisible();
+  await expect(admin.getByText(/saved: 2 videos/).first()).toBeVisible();
   await admin.reload();
   await expect(
     admin.getByRole("list", { name: "Videos in order" }).getByRole("listitem").first(),
@@ -258,7 +258,7 @@ test("YouTube through Claude: upsert, items, and a conflicting save refused", as
   const dialog = admin.getByRole("dialog");
   await dialog.getByLabel("Status").selectOption("uploaded");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(admin.getByText("VID-924 saved.")).toBeVisible();
+  await expect(admin.getByText("VID-924 saved.", { exact: true })).toBeVisible();
   const conflict = await tool(request, "upsert_youtube_video", {
     video_id: "VID-924",
     title: "Renamed by Claude",
@@ -294,8 +294,8 @@ test("Update demo → new version from Claude naming it → resolved and linked"
     .getByLabel(/Screenshots/)
     .setInputFiles({ name: "pricing.png", mimeType: "image/png", buffer: PNG });
   await dialog.getByRole("button", { name: "Send request" }).click();
-  await expect(admin.getByText(/UR-\d{3} sent/)).toBeVisible();
-  await expect(admin.getByText("Update requested")).toBeVisible();
+  await expect(admin.getByText(/UR-\d{3} sent/).first()).toBeVisible();
+  await expect(admin.getByText("Update requested", { exact: true })).toBeVisible();
   await admin.getByRole("link", { name: /Update requests/ }).click();
   const table = admin.getByRole("table", { name: "Update requests list" });
   await expect(table).toContainText("The pricing screen has a new layout");
@@ -321,7 +321,7 @@ test("Update demo → new version from Claude naming it → resolved and linked"
   await expect(row).toContainText("Done");
   await expect(row).toContainText("Version 2");
   await expect(row).toContainText("Rebuilt the pricing steps");
-  await expect(admin.getByText("Update requested")).toHaveCount(0);
+  await expect(admin.getByText("Update requested", { exact: true })).toHaveCount(0);
   await admin.getByRole("link", { name: /^Versions/ }).click();
   await expect(
     admin.getByRole("table", { name: "Versions" }).getByRole("link", { name: req.request_id }),

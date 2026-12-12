@@ -123,7 +123,7 @@ Claude can do what the plan buttons do, not only log what happened:
 
 ## Tools
 
-43 tools (17 from v2.18.0, 6 more in v2.19.0, 10 for the Content Library in v2.20.0, 7 for share links and Demo leads in v2.22.0, 3 for insights in v2.23.0: F32). Names, what they do and their inputs are listed in
+52 tools (17 from v2.18.0, 6 more in v2.19.0, 10 for the Content Library in v2.20.0, 7 for share links and Demo leads in v2.22.0, 3 for insights in v2.23.0, 9 for update requests, YouTube and sync in v2.24.0: F32). Names, what they do and their inputs are listed in
 **Tool reference** below, word for word as Claude sees them.
 
 ## Tool reference
@@ -472,7 +472,7 @@ Content Library assets (tutorials TUT-, demos DEMO-, decks DECK-): filter by typ
 
 ### `get_asset` (read)
 
-One asset by its ID (e.g. DEMO-001): details, defaults, every version with its change note, and the current version's chapters and steps.
+One asset by its ID (e.g. DEMO-001): details, defaults, every version with its change note, the current version's chapters and steps, and its open update requests.
 
 | Input      | Type   | Required | Description                                                 |
 | ---------- | ------ | -------- | ----------------------------------------------------------- |
@@ -547,17 +547,18 @@ No inputs.
 
 ### `update_content_settings` (write)
 
-Admin: change Settings → Content. Send only the fields to change.
+Admin: change Settings → Content. Send only the fields to change; expected_updated_at refuses the write if they changed since (conflict: true).
 
-| Input                 | Type                          | Required | Description                                |
-| --------------------- | ----------------------------- | -------- | ------------------------------------------ |
-| `privacy_policy_url`  | string or null                | no       |                                            |
-| `booking_url`         | string or null                | no       |                                            |
-| `tool_options`        | list of string (max 30)       | no       | End screen Q2 list.                        |
-| `feature_options`     | list of string (max 30)       | no       | End screen Q3 list.                        |
-| `other_tool_options`  | list of string (max 30)       | no       | End screen Q4 extra options.               |
-| `default_form_config` | object {name, email, company} | no       | Each form field off, optional or required. |
-| `default_mode`        | `guided` / `autoplay`         | no       |                                            |
+| Input                 | Type                                   | Required | Description                                                                                     |
+| --------------------- | -------------------------------------- | -------- | ----------------------------------------------------------------------------------------------- |
+| `privacy_policy_url`  | string or null                         | no       |                                                                                                 |
+| `booking_url`         | string or null                         | no       |                                                                                                 |
+| `tool_options`        | list of string (max 30)                | no       | End screen Q2 list.                                                                             |
+| `feature_options`     | list of string (max 30)                | no       | End screen Q3 list.                                                                             |
+| `other_tool_options`  | list of string (max 30)                | no       | No longer shown: end screen Q4 is free text since v2.22.2. Kept for old data.                   |
+| `default_form_config` | object {name, email, company, mobile?} | no       | Each form field off, optional or required.                                                      |
+| `default_mode`        | `guided` / `autoplay`                  | no       |                                                                                                 |
+| `expected_updated_at` | string (date-time)                     | no       | The updated_at you last read; if the settings changed since, nothing is saved (conflict: true). |
 
 ### Share link tools (v2.22.0 and v2.23.0, F32)
 
@@ -666,6 +667,110 @@ Dismiss a Demo lead (spam, a test, not a prospect).
 | --------- | ------ | -------- | ----------- |
 | `lead_id` | string | yes      |             |
 
+### Update requests, YouTube and sync tools (v2.24.0, F32)
+
+Same server functions as the asset page's Update requests tab and the YouTube tab. Details: [F32](F32-content-library.md), D-076.
+
+### `create_update_request` (write)
+
+Raise an update request (UR-001) on an asset: what needs updating, optionally up to 3 screenshots (base64 PNG/JPG/WebP, 2 MB each). The Admins get a bell alert; the asset shows Update requested.
+
+| Input         | Type                                            | Required | Description                                                 |
+| ------------- | ----------------------------------------------- | -------- | ----------------------------------------------------------- |
+| `asset_id`    | string                                          | yes      | The asset's permanent ID, e.g. DEMO-001, TUT-003, DECK-002. |
+| `notes`       | string                                          | yes      | What changed / what needs updating.                         |
+| `screenshots` | list of object {file_name, data_base64} (max 3) | no       | Optional: up to 3 images, 4 MB together.                    |
+
+### `list_update_requests` (read)
+
+Update requests, newest first: by asset_id, status (default open_any = open and in progress) or changed since a time. Each has what needs updating, screenshots (names and links), who asked, status and the version that answered it.
+
+| Input      | Type                                                               | Required | Description                                                   |
+| ---------- | ------------------------------------------------------------------ | -------- | ------------------------------------------------------------- |
+| `asset_id` | string                                                             | no       | The asset's permanent ID, e.g. DEMO-001, TUT-003, DECK-002.   |
+| `status`   | `open` / `in_progress` / `done` / `dismissed` / `open_any` / `all` | no       | open_any (default: open and in_progress), one status, or all. |
+| `since`    | string (date-time)                                                 | no       | Changed since this time.                                      |
+| `limit`    | integer 1–200                                                      | no       |                                                               |
+
+### `resolve_update_request` (write)
+
+Admin: answer an update request. status done (default) links the version that answers it (default: the asset's current version; upload it first with a change_note naming the UR- ID); in_progress, dismissed, or open to reopen. Optional note goes to who asked. expected_updated_at refuses the write if it changed (conflict: true with the current record).
+
+| Input                 | Type                                          | Required | Description                                                                                                                        |
+| --------------------- | --------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `request_id`          | string                                        | yes      | UR-001.                                                                                                                            |
+| `status`              | `open` / `in_progress` / `done` / `dismissed` | no       | done (default), in_progress, dismissed, or open (reopen).                                                                          |
+| `version`             | integer 1–9007199254740991                    | no       | Done: the version that answers it (default: the asset's current version).                                                          |
+| `note`                | string or null                                | no       | Shown to the person who asked.                                                                                                     |
+| `expected_updated_at` | string (date-time)                            | no       | The updated_at you last read. If the record changed since, nothing is saved and conflict: true comes back with the current record. |
+
+### `upsert_youtube_playlist` (write)
+
+Admin: create or update a YouTube playlist by playlist_id (PL-001; a new ID from youtube.md is used as given, never reused; leave out for the next free one). position = its place among playlists. Send expected_updated_at to refuse the write if it changed since (conflict: true with the current record).
+
+| Input                 | Type                       | Required | Description                                                                                                                                       |
+| --------------------- | -------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `playlist_id`         | string                     | no       | Existing ID → that playlist is updated. New ID (from youtube.md, PL- and 3+ digits) → created with it. Leave out → created with the next free ID. |
+| `title`               | string                     | no       | Required when creating.                                                                                                                           |
+| `url`                 | string or null             | no       | youtube.com/playlist?list=…                                                                                                                       |
+| `description`         | string or null             | no       |                                                                                                                                                   |
+| `status`              | `planned` / `live`         | no       | planned (default) or live.                                                                                                                        |
+| `position`            | integer 1–9007199254740991 | no       | Its place among playlists, from 1.                                                                                                                |
+| `expected_updated_at` | string (date-time)         | no       | The updated_at you last read. If the record changed since, nothing is saved and conflict: true comes back with the current record.                |
+
+### `upsert_youtube_video` (write)
+
+Admin: create or update a YouTube video by video_id (VID-001; a new ID from youtube.md is used as given, never reused). youtube_id is read from url. source_asset_id = the tutorial it was made from. Send expected_updated_at to refuse the write if it changed since (conflict: true with the current record).
+
+| Input                 | Type                                                           | Required | Description                                                                                                                                     |
+| --------------------- | -------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `video_id`            | string                                                         | no       | Existing ID → that video is updated. New ID (from youtube.md, VID- and 3+ digits) → created with it. Leave out → created with the next free ID. |
+| `title`               | string                                                         | no       | Required when creating.                                                                                                                         |
+| `url`                 | string or null                                                 | no       | The YouTube video link; youtube_id is read from it.                                                                                             |
+| `status`              | `planned` / `scripted` / `recorded` / `uploaded` / `published` | no       | planned (default), scripted, recorded, uploaded, published.                                                                                     |
+| `publish_date`        | string or null                                                 | no       | YYYY-MM-DD.                                                                                                                                     |
+| `duration_seconds`    | integer 1–86400 or null                                        | no       |                                                                                                                                                 |
+| `source_asset_id`     | string or null                                                 | no       | The asset it was made from, e.g. TUT-003.                                                                                                       |
+| `description`         | string or null                                                 | no       |                                                                                                                                                 |
+| `notes`               | string or null                                                 | no       |                                                                                                                                                 |
+| `expected_updated_at` | string (date-time)                                             | no       | The updated_at you last read. If the record changed since, nothing is saved and conflict: true comes back with the current record.              |
+
+### `set_playlist_items` (write)
+
+Admin: a playlist's videos, first to last (replaces its list; a video may be in several playlists). expected_updated_at refuses the write if the playlist changed since.
+
+| Input                 | Type                     | Required | Description                                                                                                                        |
+| --------------------- | ------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `playlist_id`         | string                   | yes      |                                                                                                                                    |
+| `video_ids`           | list of string (max 500) | yes      | Every video in the playlist, first to last (replaces the list).                                                                    |
+| `expected_updated_at` | string (date-time)       | no       | The updated_at you last read. If the record changed since, nothing is saved and conflict: true comes back with the current record. |
+
+### `list_youtube` (read)
+
+The YouTube register: playlists in order (with their video_ids in order) and videos (status, publish date, duration, source asset, playlists, link), each with updated_at and updated_by.
+
+| Input    | Type                                                           | Required | Description                                  |
+| -------- | -------------------------------------------------------------- | -------- | -------------------------------------------- |
+| `status` | `planned` / `scripted` / `recorded` / `uploaded` / `published` | no       | Only videos with this status.                |
+| `query`  | string                                                         | no       | Words in a video's ID, title or description. |
+
+### `delete_youtube_item` (write)
+
+Admin: delete a playlist (its videos stay) or a video (taken out of every playlist). The ID is never reused. Only when the rep asks.
+
+| Input | Type   | Required | Description                                |
+| ----- | ------ | -------- | ------------------------------------------ |
+| `id`  | string | yes      | PL-001 or VID-001. The ID is never reused. |
+
+### `list_content_changes` (read)
+
+Two-way sync with demos.md / decks.md / youtube.md: Content Library assets, versions, playlists (with their order), videos, update requests, settings and deleted YouTube entries changed since a time, each with updated_at and updated_by. Call again with next_since while more is true. Then push your changes with expected_updated_at.
+
+| Input   | Type               | Required | Description                                     |
+| ------- | ------------------ | -------- | ----------------------------------------------- |
+| `since` | string (date-time) | yes      | Return what changed after this time (ISO 8601). |
+| `limit` | integer 1–200      | no       | Per kind of record (default 100).               |
+
 ## Screens
 
 - `/oauth/consent`: "Allow Claude to read and update your Sales Hub data", Allow / Deny.
@@ -704,11 +809,12 @@ Dismiss a Demo lead (spam, a test, not a prospect).
 
 ## Change history
 
-| Date       | Version | Change                                                                                                                                                                                                                                                                                                                                 |
-| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-03 | 2.18.0  | Feature doc written (D-067).                                                                                                                                                                                                                                                                                                           |
-| 2026-12-03 | 2.18.0  | Built: OAuth, 17 tools, Connected apps, Research panel; tool reference filled in.                                                                                                                                                                                                                                                      |
-| 2026-12-04 | 2.19.0  | Pipeline tools built and tested (D-068): complete_plan_step, nurture_until, set_plan_step, update_plan, list_drafts, delete_draft, set_outreach_target; log_activity does the plan step.                                                                                                                                               |
-| 2026-12-08 | 2.20.0  | 10 Content Library tools (F32, D-069): get_library_summary, list_assets, get_asset, upsert_asset, retire_asset, start/upload_chunk/finish asset upload, get/update_content_settings.                                                                                                                                                   |
-| 2026-12-08 | 2.20.1  | The server reports the app's real version (it said 2.18.0 on Netlify, where npm_package_version isn't set), so Claude sees the update. If Claude still shows 23 tools: Customize → Connectors → Sales Hub → Disconnect, then Connect. Browser test checks the version and the content tool names.                                      |
-| 2026-12-11 | 2.23.0  | 3 insight tools (F32 phase 4, D-075): get_link_stats, list_content_activity, list_end_responses (with the mobile); get_today adds content_follow_ups, get_person adds content_shared, list_changes adds share_links and content_activity. The tool reference now also lists the 7 share link and Demo lead tools of v2.22.0. 43 tools. |
+| Date       | Version | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ---------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-03 | 2.18.0  | Feature doc written (D-067).                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2026-12-03 | 2.18.0  | Built: OAuth, 17 tools, Connected apps, Research panel; tool reference filled in.                                                                                                                                                                                                                                                                                                                                                                                           |
+| 2026-12-04 | 2.19.0  | Pipeline tools built and tested (D-068): complete_plan_step, nurture_until, set_plan_step, update_plan, list_drafts, delete_draft, set_outreach_target; log_activity does the plan step.                                                                                                                                                                                                                                                                                    |
+| 2026-12-08 | 2.20.0  | 10 Content Library tools (F32, D-069): get_library_summary, list_assets, get_asset, upsert_asset, retire_asset, start/upload_chunk/finish asset upload, get/update_content_settings.                                                                                                                                                                                                                                                                                        |
+| 2026-12-08 | 2.20.1  | The server reports the app's real version (it said 2.18.0 on Netlify, where npm_package_version isn't set), so Claude sees the update. If Claude still shows 23 tools: Customize → Connectors → Sales Hub → Disconnect, then Connect. Browser test checks the version and the content tool names.                                                                                                                                                                           |
+| 2026-12-11 | 2.23.0  | 3 insight tools (F32 phase 4, D-075): get_link_stats, list_content_activity, list_end_responses (with the mobile); get_today adds content_follow_ups, get_person adds content_shared, list_changes adds share_links and content_activity. The tool reference now also lists the 7 share link and Demo lead tools of v2.22.0. 43 tools.                                                                                                                                      |
+| 2026-12-12 | 2.24.0  | 9 tools (F32 phase 5, D-076): create_update_request, list_update_requests, resolve_update_request, upsert_youtube_playlist, upsert_youtube_video, set_playlist_items, list_youtube, delete_youtube_item, list_content_changes (52 in all). get_asset fills open_update_requests; finish_asset_upload returns update_requests_named; get_library_summary counts YouTube; update_content_settings takes expected_updated_at. Disconnect and Connect Claude again to see them. |

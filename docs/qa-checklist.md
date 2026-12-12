@@ -893,6 +893,150 @@ signed-in visit never counts). Check on the live site.
 - [ ] 32.13 Delete a test person who had a demo link: it works; their link now says it's no
       longer active.
 
+## 33. Content Library: one combined QC of Phases 2–5 (v2.24.0, D-076)
+
+One walkthrough on the live site, replacing separate checks of sections 30–32 and Phase 5.
+Steps marked **[Claude]** can be checked by Claude through the Sales Hub connector: ask it and
+skip the step yourself. Everything else needs your eyes. Before you start: in Claude,
+**Customize → Connectors → Sales Hub → Disconnect**, then **Connect**, so it sees all 52 tools.
+"Private window" = a private/incognito window on your computer (a signed-in visit never counts).
+
+**A. Set up (5 minutes)**
+
+- [ ] 33.1 Add a test company **QC Test Co** and a test person **QC Tester** at it, with an email
+      you'll recognise (e.g. qc-tester@example.com) and an Outreach plan applied.
+- [ ] 33.2 Make sure DEMO-000 (or any demo) is **Ready** with a version, and a deck (DECK-…) is
+      Ready. **[Claude]** "Is DEMO-000 ready, and which version?" (`get_asset`).
+
+**B. Share**
+
+- [ ] 33.3 Person page → **Share** → tick the demo and the deck → **Link settings**: Form → Mobile
+      **Optional**, a last day next week → **Create links**. Each link has Copy, Preview, Add to
+      draft. **Add to draft** on the demo link → AI assistant drafts has it.
+- [ ] 33.4 The person's conversation shows "Content shared…"; their plan step and next follow-up
+      didn't change. **[Claude]** "Show QC Tester's share links and plan step" (`get_person`,
+      `list_share_links`).
+- [ ] 33.5 Company page → **Share** → for the company → open that link privately: "Welcome, QC
+      Test Co team.". People list → tick 2 people → **Share content** → one link each.
+      **[Claude]** "List today's share links" (`list_share_links`).
+- [ ] 33.6 Share again with **Mark current plan step as done** ticked → the plan moves one step.
+      **[Claude]** (`get_person`).
+
+**C. View as the prospect: computer**
+
+- [ ] 33.7 Open the demo link in a private window: "Hi QC, thanks for making time…", name filled
+      in, Guided / Autoplay choice. **Not QC? Continue as a guest** clears the name. Start with
+      the form empty → the error messages; a bad email / short mobile → their messages.
+- [ ] 33.8 Fill the form with the person's own email and a mobile → Start. Guided: the ring sits on
+      the button; ← → keys move; **Switch to Autoplay** stays on the same step, then **Switch to
+      Guided**; the chapters list jumps; Fullscreen works (Chrome and Safari on a Mac).
+- [ ] 33.9 Finish → end screen: Submit with nothing → three messages; **Other** → "Which tool?"
+      required; question 4 is optional text; choose **Book a call** → "Thank you, QC." and Book a
+      call opens your booking page. **Watch again** starts over.
+- [ ] 33.10 Open the same link in your signed-in browser and with **Preview** (orange "Internal
+      preview, not tracked"): numbers don't change (step 33.17). Preview → **Recording mode**:
+      only the picture, playing by itself.
+- [ ] 33.11 In a second private window (or another browser), open the demo link, stop at step 2,
+      and close it. In a third, use a **new email** and the name of someone already in People.
+
+**D. View as the prospect: phones (do these together)**
+
+- [ ] 33.12 **iPhone, upright:** open the demo link: black bars above and below, callout under
+      it, controls at the bottom, ring on the button and easy to tap. **Rotate** → "Turn your phone
+      sideways…" → Close.
+- [ ] 33.13 **iPhone, sideways:** the picture fills the screen; controls hide after 3 seconds (tap
+      to bring back); the ring stays on the button. The mobile field's country list searches
+      ("uni" → United Kingdom…).
+- [ ] 33.14 **iPhone:** open the deck link → **View the deck** → "Page 1 of N", swipe, **Download**
+      saves the file.
+- [ ] 33.15 **Android Chrome** (if you have one): Rotate goes fullscreen and sideways by itself;
+      the demo plays.
+- [ ] 33.16 **WhatsApp / LinkedIn card:** paste a share link in a chat to yourself (not to a
+      prospect): "{Asset title} · Lumor", the one-line description and the asset's picture.
+      (Claude checked on 12 Dec that the title, description and picture tags are in the page
+      WhatsApp reads; this is only the visual check. A pasted link is never counted.)
+
+**E. What Sales Hub shows**
+
+- [ ] 33.17 Asset → **Shares**: opens and viewers match what you did (signed-in and preview visits
+      not counted), **Identified** = QC Tester, **Rating** with the next step. **Edit expiry** →
+      another day → "Until {day}"; again → **No end date**. **[Claude]** "How is the demo link I
+      sent QC Tester doing?" (`get_link_stats`: opens, viewers, identified, furthest step,
+      rating, next step, expiry).
+- [ ] 33.18 **Analytics:** the step funnel counts each viewer once at their furthest step (from
+      C and D); the biggest drop is marked; completion rate = finished ÷ viewers. (Claude can't
+      see the funnel.)
+- [ ] 33.19 **Responses:** each answer with who, email, **mobile** (+91…), rating, tool, features,
+      question 4 text, next step. **[Claude]** "End-screen answers today" (`list_end_responses`).
+- [ ] 33.20 Content Library list: "N links · N opens · N% completed · N★"; the activity row
+      switches 7 / 30 / 90 days.
+- [ ] 33.21 Person page: **Content shared** card (opens, furthest step, completed, rating, next
+      step). Company page: the same for the company and its people.
+- [ ] 33.22 The person's conversation: **Opened**, **Completed**, the rating line, once each (not
+      per step); the top still says it's **your** turn. **[Claude]** (`get_person` thread,
+      `list_content_activity`).
+- [ ] 33.23 The bell: one alert for first open, one for completed, one per answer, one for the new
+      Demo lead; opening again sends nothing new. (Claude can't see the bell.)
+- [ ] 33.24 **My tasks → Follow-ups → Content follow-ups:** "QC Tester chose Book a call on…" at
+      the top; the plan step and follow-up date are unchanged; **Done** removes it. The step-2
+      viewer shows "stopped at step 2 of 5" the next day. **[Claude]** "What's on my list
+      today?" (`get_today` content_follow_ups) and that the plan didn't move (`get_person`).
+
+**F. Demo leads**
+
+- [ ] 33.25 **Content Library → Demo leads:** the new email from 33.11 with its mobile, marked
+      **Possible duplicate**. **Promote** one (a new person, phone = the mobile); **Link** another
+      to a person with no phone (phone filled); **Dismiss** a third. **[Claude]** "List my demo
+      leads" (`list_demo_leads`), and it can do Promote / Link / Dismiss.
+
+**G. Decks and links**
+
+- [ ] 33.26 Deck asset → Shares: the download from 33.14 counts; Analytics shows pages reached and
+      downloads. **[Claude]** (`list_content_activity`: deck download).
+- [ ] 33.27 **Switch off** a link → it says "This link is no longer active…". Retire a test asset
+      that has a link: the link still plays; the asset is gone from the Share panel.
+      **[Claude]** (`list_share_links` shows it inactive).
+- [ ] 33.28 Client logo: an asset made for QC Test Co → **Client logo → Upload logo** → its
+      preview says "Lumor × {logo}".
+- [ ] 33.29 Delete a test person who had a link: it works; the link says it's no longer active.
+
+**H. YouTube (new in 2.24.0)**
+
+- [ ] 33.30 Content Library → **YouTube** → **New playlist** (with a youtube.com/playlist link) →
+      its page. **New video** twice (paste a YouTube link each, length "4:30"); a vimeo link is
+      refused.
+- [ ] 33.31 Videos list: change a status in the list (e.g. Published) → saved; the summary says
+      "YouTube videos (1 published)".
+- [ ] 33.32 Playlist page: **Add video** ×2 → move one up (drag, or the arrow) → **Save
+      playlist** → reload: the order stayed. Reorder playlists on the tab → **Save order**.
+- [ ] 33.33 **Delete** a video: it leaves its playlists. **[Claude]** "Show my YouTube register"
+      (`list_youtube`) for 33.30–33.33.
+
+**I. Update requests (new in 2.24.0)**
+
+- [ ] 33.34 Asset page → **Update demo** → "What changed?" + a screenshot → **Send request**:
+      "UR-001 sent"; **Update requested** badge on the page and in the Library list; the other
+      Admins get a bell alert. The **Update requests** tab shows it with the screenshot.
+- [ ] 33.35 Ask Claude to pick it up: "Rebuild DEMO-… for UR-001 and upload it" → it uploads a new
+      version whose note names UR-001 and resolves it. The tab shows **Done · Version N**; the
+      badge goes; the Versions tab links "UR-001"; whoever asked gets a bell alert.
+      **[Claude]** (`list_update_requests`, `finish_asset_upload` → `update_requests_named`,
+      `resolve_update_request`).
+- [ ] 33.36 As an Admin on the tab: **In progress**, **Dismiss** (with a note), **Reopen** work. As a
+      User: **Update demo** works; no In progress / Done / Dismiss buttons.
+
+**J. Claude sync**
+
+- [ ] 33.37 **[Claude]** "Sync the Content Library with demos.md, decks.md and youtube.md" → it
+      reads `list_content_changes` (assets, versions, playlists, videos, requests, deletions) and
+      writes back with `expected_updated_at`.
+- [ ] 33.38 Conflict: open a video's **Edit** in the app and save a change; then ask Claude to
+      change the same video from its older copy → it reports a conflict with the current record
+      and saves nothing. Same for an asset (Edit details) and Settings → Content (a second tab
+      saving over the first says "Someone saved these settings…").
+- [ ] 33.39 Everything from before still works: My tasks, People, Companies, the conversation,
+      plans, the bell, reports.
+
 ---
 
 ## Before the team starts (only you can do these)

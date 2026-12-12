@@ -7,9 +7,24 @@ MINOR once per release (R1 = 1.0.0, R2 = 1.1.0…), PATCH for fixes.
 
 - Work in progress goes under `## [Unreleased]
 
-Next: the owner checks v2.23.0 (docs/qa-checklist.md section 32) and approves Phase 5 of the Content Library (YouTube, update requests and sync with Claude).
+Next: the owner does one combined QC of the Content Library, Phases 2–5 (docs/qa-checklist.md section 33). Moving the Sales resources decks into the Content Library stays parked until then.
 
 ## [Unreleased]
+
+## [2.24.0] - 2026-12-12
+
+The Content Library, phase 5 of 5: YouTube, update requests and sync with Claude (F32, D-076).
+
+- **Content Library → YouTube:** playlists in order (drag, or Move up / Move down, then Save order) and every video with its status (Planned, Scripted, Recorded, Uploaded, Published; changed right in the list), playlists, publish date, length, source asset and YouTube link. Search and a status filter.
+- **New playlist / New video / Edit / Delete** (Admins). The YouTube ID is read from the link; a wrong link is refused. IDs `PL-001` and `VID-001` count up and never come back, even after a delete.
+- **Playlist page:** its videos in order; add, remove and reorder, then Save playlist. A video can be in several playlists. **Video page:** details and the playlists it's in.
+- The Library counts YouTube videos and playlists, with how many are published / live.
+- **Update demo** on any asset page: say what changed and attach up to 3 screenshots → `UR-001`. The Admins get a bell alert; the asset shows **Update requested** (page and Library list) until it's done.
+- **Update requests** tab: every request with its screenshots, who asked, status and the version that answered it. Admins: In progress, Done (pick the version), Dismiss, Reopen; whoever asked is told.
+- The **Versions** tab shows how many links are pinned to each version, and a change note naming `UR-001` links to the request.
+- Edit forms (assets, YouTube, Settings → Content) refuse to save over a change someone made after you opened them.
+- **Claude:** `create_update_request`, `list_update_requests`, `resolve_update_request`, `upsert_youtube_playlist`, `upsert_youtube_video`, `set_playlist_items`, `list_youtube`, `delete_youtube_item` and `list_content_changes` for two-way sync with demos.md / decks.md / youtube.md (52 tools in all). Every write to an existing record takes `expected_updated_at` and refuses a stale one, returning the current record.
+- Database: migration 0032 adds 4 tables (update requests, playlists, videos, playlist items); nothing existing changes.
 
 ## [2.23.0] - 2026-12-11
 

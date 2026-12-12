@@ -119,10 +119,12 @@ Before v2.22.2 (mobile number, D-074; migration 0030 adds two columns) it was
 `turso db create lumor-sales-backup-2026-12-11-pre-mobile --from-db lumor-sales`.
 Before v2.23.0 (insights, D-075; migration 0031 adds two tables) it was
 `turso db create lumor-sales-backup-2026-12-11-pre-insights --from-db lumor-sales`.
+Before v2.24.0 (YouTube and update requests, D-076; migration 0032 adds four tables) it was
+`turso db create lumor-sales-backup-2026-12-12-pre-youtube --from-db lumor-sales`.
 
 ## Content Library files (Netlify Blobs, F32)
 
-Nothing to set up: uploaded demo packages, deck PDFs and PPTX files go to the site's Netlify Blobs
+Nothing to set up: uploaded demo packages, deck PDFs, PPTX files and update requests' screenshots go to the site's Netlify Blobs
 store named `content` (included in the Netlify plan). See them in the Netlify site's **Blobs**
 page. On your Mac they go to `data/blobs/` (never committed). If uploads ever fail on Netlify with
 a storage error, add the variable `CONTENT_STORAGE` = `netlify` in Site configuration →

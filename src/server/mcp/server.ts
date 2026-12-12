@@ -245,7 +245,7 @@ export const TOOLS = {
   }),
   get_asset: tool({
     description:
-      "One asset by its ID (e.g. DEMO-001): details, defaults, every version with its change note, and the current version's chapters and steps.",
+      "One asset by its ID (e.g. DEMO-001): details, defaults, every version with its change note, the current version's chapters and steps, and its open update requests.",
     input: S.getAssetInput,
     readOnly: true,
     run: (db, c, i) => getAssetTool(db, c, i),

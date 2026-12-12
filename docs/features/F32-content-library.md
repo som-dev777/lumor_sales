@@ -604,9 +604,10 @@ Decision: D-076. Built without a stop; the owner does one combined QC of Phases 
 - `src/server/content/youtube.test.ts`: IDs (count up, supplied, never reused after delete),
   YouTube ID from links, playlists' order, items replace, delete, conflicts, Admin only, audit.
 - `src/server/content/requests.test.ts`: raise (anyone), screenshots' limits and types, Admin
-  moves, Done links a version, bell alerts, badge, named in an upload's change note.
-- `src/server/mcp/sync.test.ts`: every new tool, `list_content_changes` paging and deletions,
-  conflicts on each upsert.
+  moves, Done links a version, bell alerts, badge, Claude's loop (request → version naming it →
+  resolved), the settings conflict.
+- Claude's new tools are tested in those two files: every tool, `list_content_changes` paging
+  and deletions, conflicts carrying the current record.
 - `e2e/v224-youtube.spec.ts` (exit check): a playlist and videos in the app, reorder, inline
   status, the same through Claude, a conflicting save refused, Update demo → version via Claude
   → resolved and linked.

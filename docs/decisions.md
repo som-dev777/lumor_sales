@@ -1738,7 +1738,7 @@ Owner's changes after the phase 3 QC (v2.22.2):
   one given, else the asset's current version. Screenshots are optional: at most 3 images
   (PNG, JPG or WebP, checked by their bytes), 2 MB each and 4 MB together, so one request fits
   Netlify's request limit both from the app and from Claude (base64). They are kept in Blobs
-  under `content/requests/UR-001/` and open only for signed-in users. Claude sees their names and
+  under `content/requests/{request id}/` and open only for signed-in users. Claude sees their names and
   links, not the pictures.
 - **Claude resolves; nothing resolves itself.** An upload whose change note names `UR-…` of the
   same asset gets `update_requests_named` back (with their status) so Claude resolves them, as
