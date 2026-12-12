@@ -1,6 +1,7 @@
 // GET /api/content/files/{ID}/v{n}/… → a Content Library file (F32, D-069), for signed-in users
 // only: thumbnails, deck PDF/PPTX and package files. HTML is served sandboxed (its own origin,
-// no access to Sales Hub). ?download=1 saves the file instead of opening it.
+// no access to Sales Hub). ?download=1 saves the file instead of opening it. Also company logos
+// and update requests' screenshots.
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { company } from "@/lib/db/schema";
@@ -36,6 +37,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
     if (type === "image/svg+xml")
       headers["Content-Security-Policy"] = "sandbox; default-src 'none'";
     return new Response(new Uint8Array(bytes), { headers });
+  }
+  // requests/{id}/{file}: an update request's screenshot (F32 phase 5, D-076). Images only.
+  const shot = /^requests\/[0-9a-f-]{36}\/[A-Za-z0-9-]+\.(png|jpg|webp)$/i.exec(path);
+  if (shot) {
+    const bytes = await (await fileStore()).get(`content/${path}`);
+    if (!bytes) return new Response("Not found", { status: 404 });
+    return new Response(new Uint8Array(bytes), {
+      headers: {
+        "Content-Type": contentTypeOf(path),
+        "Cache-Control": "private, max-age=300",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
   }
   if (!PATH.test(path) || path.split("/").some((p) => p === ".." || p === ".")) {
     return new Response("Not found", { status: 404 });

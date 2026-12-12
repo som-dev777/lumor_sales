@@ -10,6 +10,7 @@ import {
   scopeLabel,
   STATUS_LABEL,
   STATUS_TONE,
+  VIDEO_STATUS_LABEL,
   type LibraryTab,
 } from "@/components/content/labels";
 import { FilterBar } from "@/components/leads/FilterBar";
@@ -33,6 +34,10 @@ import {
 } from "@/server/content/assets";
 import { countNewDemoLeads } from "@/server/content/leads";
 import { assetListStats, libraryActivity } from "@/server/content/insights";
+import { openRequestCounts } from "@/server/content/requests";
+import { listYoutube, sourceAssetChoices } from "@/server/content/youtube";
+import { YoutubeTab } from "@/components/content/YoutubeTab";
+import { YT_VIDEO_STATUSES, type YtVideoStatus } from "@/lib/db/enums";
 
 export const metadata: Metadata = { title: "Content Library" };
 
@@ -59,6 +64,12 @@ const SORTS = [
   { value: "code", label: "ID" },
   { value: "title", label: "Title" },
   { value: "updated", label: "Recently updated" },
+];
+
+const VIDEO_SORTS = [
+  { value: "code", label: "ID" },
+  { value: "title", label: "Title" },
+  { value: "published", label: "Newest published" },
 ];
 
 async function Library({ searchParams }: Pick<PageProps<"/library">, "searchParams">) {
@@ -97,12 +108,21 @@ async function Library({ searchParams }: Pick<PageProps<"/library">, "searchPara
     allTags(db),
     ...CONTENT_TYPES.map((t) => baseCandidates(db, t)),
   ]);
-  const [numbers, activity] = await Promise.all([
+  const videoSort = VIDEO_SORTS.some((s) => s.value === one(p.sort)) ? one(p.sort)! : "code";
+  const videoStatus = YT_VIDEO_STATUSES.find((s) => s === one(p.vstatus)) as
+    YtVideoStatus | undefined;
+  const [numbers, activity, requested, youtube, sourceAssets] = await Promise.all([
     assetListStats(
       db,
       assets.map((a) => a.id),
     ),
     libraryActivity(db, since),
+    openRequestCounts(
+      db,
+      assets.map((a) => a.id),
+    ),
+    type ? null : listYoutube(db, viewer, { q: one(p.q), status: videoStatus }),
+    type || !canManage ? Promise.resolve([]) : sourceAssetChoices(db),
   ]);
   const basesByType = Object.fromEntries(CONTENT_TYPES.map((t, i) => [t, bases[i]])) as Record<
     ContentType,
@@ -126,8 +146,11 @@ async function Library({ searchParams }: Pick<PageProps<"/library">, "searchPara
       label: `Decks (${summary.decks.standard} standard · ${summary.decks.client} client)`,
       value: summary.decks.total,
     },
-    { label: "YouTube videos", value: summary.youtubeVideos },
-    { label: "Playlists", value: summary.playlists },
+    {
+      label: `YouTube videos (${summary.youtubePublished} published)`,
+      value: summary.youtubeVideos,
+    },
+    { label: `Playlists (${summary.playlistsLive} live)`, value: summary.playlists },
   ];
 
   return (
@@ -204,11 +227,37 @@ async function Library({ searchParams }: Pick<PageProps<"/library">, "searchPara
       </div>
 
       {!type ? (
-        <div className={styles.empty}>
-          <StatusMessage title="YouTube is coming in a later release">
-            <p>Playlists and videos (PL-001, VID-001) join the Content Library in Phase 5.</p>
-          </StatusMessage>
-        </div>
+        <>
+          <FilterBar
+            action="/library"
+            hidden={{ tab }}
+            search={{ value: one(p.q), placeholder: "Search videos: ID, title, YouTube ID…" }}
+            sort={{ value: videoSort, options: VIDEO_SORTS, defaultValue: "code" }}
+            filters={[
+              {
+                name: "vstatus",
+                label: "Video status",
+                value: videoStatus,
+                all: "Any status",
+                options: YT_VIDEO_STATUSES.map((s) => ({ value: s, label: VIDEO_STATUS_LABEL[s] })),
+              },
+            ]}
+          />
+          <YoutubeTab
+            playlists={youtube!.playlists}
+            videos={[...youtube!.videos].sort((a, b) =>
+              videoSort === "title"
+                ? a.title.localeCompare(b.title)
+                : videoSort === "published"
+                  ? (b.publishDate ?? "").localeCompare(a.publishDate ?? "")
+                  : a.code.localeCompare(b.code),
+            )}
+            totalVideos={youtube!.totalVideos}
+            canManage={canManage}
+            assets={sourceAssets}
+            filtered={Boolean(one(p.q) || videoStatus)}
+          />
+        </>
       ) : (
         <>
           <FilterBar
@@ -290,6 +339,9 @@ async function Library({ searchParams }: Pick<PageProps<"/library">, "searchPara
                           {scopeLabel(a.scope, a.companyName)}
                         </Badge>
                         <Badge tone={STATUS_TONE[a.status]}>{STATUS_LABEL[a.status]}</Badge>
+                        {requested.get(a.id) ? (
+                          <Badge tone="warning">Update requested</Badge>
+                        ) : null}
                         {a.tags.map((t) => (
                           <span key={t} className={styles.tag}>
                             {t}

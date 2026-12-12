@@ -36,13 +36,6 @@ type RequestRow = typeof contentUpdateRequest.$inferSelect;
 
 export const REQUEST_ENTITY = "Update request";
 export const OPEN_STATUSES: UpdateRequestStatus[] = ["open", "in_progress"];
-export const REQUEST_STATUS_LABEL: Record<UpdateRequestStatus, string> = {
-  open: "Open",
-  in_progress: "In progress",
-  done: "Done",
-  dismissed: "Dismissed",
-};
-
 const requester = alias(user, "ur_requester");
 const resolver = alias(user, "ur_resolver");
 const editor = alias(user, "ur_editor");

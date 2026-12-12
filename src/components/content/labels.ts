@@ -6,6 +6,9 @@ import {
   type ContentStatus,
   type ContentType,
   type FormFieldState,
+  type UpdateRequestStatus,
+  type YtPlaylistStatus,
+  type YtVideoStatus,
 } from "@/lib/db/enums";
 
 export const TYPE_LABEL: Record<ContentType, string> = {
@@ -78,3 +81,41 @@ export const NEXT_STEP_TEXT: Record<"call" | "trial" | "exploring", string> = {
   trial: "Run my first study free",
   exploring: "Just exploring for now",
 };
+
+// ---- Phase 5 (D-076): YouTube and update requests ----
+type Tone = "neutral" | "primary" | "success" | "danger" | "warning";
+
+export const VIDEO_STATUS_LABEL: Record<YtVideoStatus, string> = {
+  planned: "Planned",
+  scripted: "Scripted",
+  recorded: "Recorded",
+  uploaded: "Uploaded",
+  published: "Published",
+};
+export const VIDEO_STATUS_TONE: Record<YtVideoStatus, Tone> = {
+  planned: "neutral",
+  scripted: "warning",
+  recorded: "warning",
+  uploaded: "primary",
+  published: "success",
+};
+export const PLAYLIST_STATUS_LABEL: Record<YtPlaylistStatus, string> = {
+  planned: "Planned",
+  live: "Live",
+};
+export const REQUEST_STATUS_LABEL: Record<UpdateRequestStatus, string> = {
+  open: "Open",
+  in_progress: "In progress",
+  done: "Done",
+  dismissed: "Dismissed",
+};
+export const REQUEST_STATUS_TONE: Record<UpdateRequestStatus, Tone> = {
+  open: "warning",
+  in_progress: "primary",
+  done: "success",
+  dismissed: "neutral",
+};
+
+/** The signed-in address of a stored request screenshot (content/requests/… → files route). */
+export const requestFileUrl = (path: string) =>
+  `/api/content/files/${path.replace(/^content\//, "")}`;

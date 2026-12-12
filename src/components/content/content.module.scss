@@ -623,3 +623,102 @@
     border-bottom: 0;
   }
 }
+
+// ---- Phase 5 (D-076): YouTube register and update requests ----
+
+.inlineSelect {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.orderEditor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.orderList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orderRow,
+.orderRowDragging {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.orderRowDragging {
+  background: var(--color-primary-soft);
+}
+
+.grip {
+  flex: none;
+  color: var(--color-text-muted);
+  cursor: grab;
+}
+
+.orderPos {
+  flex: none;
+  min-width: 1.5rem;
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.orderMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.orderButtons {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+}
+
+.orderAdd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+
+  img {
+    width: 120px;
+    height: 72px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    object-fit: cover;
+  }
+}
+
+.youtubeGrid {
+  display: grid;
+  gap: var(--space-4);
+}

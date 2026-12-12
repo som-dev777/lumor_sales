@@ -35,6 +35,15 @@ import { listShareLinks } from "@/server/content/share";
 import { assetAnalytics, listResponses } from "@/server/content/insights";
 import { AssetAnalyticsView } from "@/components/content/AssetAnalyticsView";
 import { ResponsesTable } from "@/components/content/ResponsesTable";
+import { RequestActions } from "@/components/content/RequestActions";
+import { UpdateRequestButton } from "@/components/content/UpdateRequestButton";
+import {
+  REQUEST_STATUS_LABEL,
+  REQUEST_STATUS_TONE,
+  requestFileUrl,
+} from "@/components/content/labels";
+import { listUpdateRequests, OPEN_STATUSES } from "@/server/content/requests";
+import { REQUEST_CODES_IN_TEXT } from "@/lib/validation/youtube";
 
 export const metadata: Metadata = { title: "Asset" };
 
@@ -53,6 +62,7 @@ const TABS = [
   { key: "analytics", label: "Analytics" },
   { key: "responses", label: "Responses" },
   { key: "versions", label: "Versions" },
+  { key: "requests", label: "Update requests" },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
@@ -71,9 +81,10 @@ async function Asset({
   const { asset: a, versions, current, outline } = got;
   const canManage = can(viewer, "content.manage");
   const canShare = can(viewer, "content.share");
-  const [settings, links, analytics, responses, companies, ...bases] = await Promise.all([
+  const [settings, links, requests, analytics, responses, companies, ...bases] = await Promise.all([
     getContentSettings(db, viewer),
     listShareLinks(db, { assetId: a.id, limit: 500 }),
+    listUpdateRequests(db, viewer, { assetId: a.id }),
     tab === "analytics" ? assetAnalytics(db, a.id) : null,
     tab === "responses" ? listResponses(db, { assetId: a.id, limit: 500 }) : [],
     canManage ? companyChoices(db) : Promise.resolve([]),
@@ -84,6 +95,7 @@ async function Asset({
     { code: string; title: string }[]
   >;
   const isDeck = a.type === "deck";
+  const openRequests = requests.filter((r) => OPEN_STATUSES.includes(r.status));
   const tabKey = isDeck ? "decks" : a.type === "tutorial" ? "tutorials" : "demos";
 
   return (
@@ -106,6 +118,11 @@ async function Asset({
               <Badge tone="neutral">
                 {a.currentVersion ? `Version ${a.currentVersion}` : "No upload yet"}
               </Badge>
+              {openRequests.length > 0 && (
+                <Link href={`/library/${a.code}?tab=requests`}>
+                  <Badge tone="warning">Update requested</Badge>
+                </Link>
+              )}
             </div>
             <p className={styles.muted}>
               Updated {formatIst(a.updatedAt)}
@@ -127,6 +144,9 @@ async function Asset({
                   defaultMode={a.defaultMode ?? settings.defaultMode}
                   defaultForm={formConfigOf(a.defaultFormConfig) ?? settings.defaultFormConfig}
                 />
+              )}
+              {canShare && a.status !== "retired" && (
+                <UpdateRequestButton code={a.code} title={a.title} />
               )}
               {canManage && (
                 <>
@@ -173,11 +193,103 @@ async function Asset({
             {t.label}
             {t.key === "versions" ? ` (${versions.length})` : ""}
             {t.key === "links" ? ` (${links.length})` : ""}
+            {t.key === "requests" && openRequests.length ? ` (${openRequests.length} open)` : ""}
           </Link>
         ))}
       </nav>
 
-      {tab === "links" ? (
+      {tab === "requests" ? (
+        requests.length === 0 ? (
+          <div className={styles.empty}>
+            <StatusMessage title="No update requests">
+              <p>
+                When something in {a.code} is out of date, click Update demo and say what changed.
+              </p>
+            </StatusMessage>
+          </div>
+        ) : (
+          <div className={styles.tableWrap}>
+            <table className={styles.table} aria-label="Update requests list">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>What changed</th>
+                  <th>Raised</th>
+                  <th>Status</th>
+                  <th>Answered</th>
+                  {canManage && <th aria-label="Actions" />}
+                </tr>
+              </thead>
+              <tbody>
+                {requests.map((r) => (
+                  <tr key={r.id} id={r.code}>
+                    <td className={styles.nowrap}>{r.code}</td>
+                    <td>
+                      {r.notes}
+                      {r.attachments.length > 0 && (
+                        <span className={styles.shots}>
+                          {r.attachments.map((f) => (
+                            <a
+                              key={f.path}
+                              href={requestFileUrl(f.path)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={f.name}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element -- a signed-in file, not a static image */}
+                              <img src={requestFileUrl(f.path)} alt={`Screenshot ${f.name}`} />
+                            </a>
+                          ))}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      {formatIst(r.createdAt)}
+                      {r.requestedByName ? ` by ${r.requestedByName}` : ""}
+                    </td>
+                    <td>
+                      <Badge tone={REQUEST_STATUS_TONE[r.status]}>
+                        {REQUEST_STATUS_LABEL[r.status]}
+                      </Badge>
+                    </td>
+                    <td>
+                      {r.resolvedAt ? (
+                        <>
+                          {r.status === "done" && r.resolvedVersion
+                            ? `Version ${r.resolvedVersion} · `
+                            : ""}
+                          {formatIst(r.resolvedAt)}
+                          {r.resolvedByName
+                            ? ` by ${r.resolvedByName}${r.updatedVia === "mcp" ? " via Claude" : ""}`
+                            : ""}
+                          {r.resolutionNote && (
+                            <>
+                              <br />
+                              <span className={styles.muted}>{r.resolutionNote}</span>
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    {canManage && (
+                      <td>
+                        <RequestActions
+                          code={r.code}
+                          status={r.status}
+                          updatedAt={r.updatedAt.toISOString()}
+                          versions={versions.map((v) => v.version)}
+                        />
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      ) : tab === "links" ? (
         <ShareLinksTable links={links} viewer={viewer} isDeck={isDeck} />
       ) : tab === "analytics" ? (
         analytics && <AssetAnalyticsView a={analytics} />
@@ -318,6 +430,7 @@ async function Asset({
                 <th>Uploaded</th>
                 <th>{isDeck ? "Pages" : "Steps"}</th>
                 <th>Size</th>
+                <th>Pinned links</th>
                 <th>Files</th>
               </tr>
             </thead>
@@ -329,7 +442,20 @@ async function Asset({
                     {v.version === a.currentVersion ? " (current)" : ""}
                   </td>
                   <td>
-                    {v.changeNote}
+                    {v.changeNote.split(REQUEST_CODES_IN_TEXT).flatMap((part, i, parts) => {
+                      const named = v.changeNote.match(REQUEST_CODES_IN_TEXT) ?? [];
+                      return i < parts.length - 1
+                        ? [
+                            part,
+                            <Link
+                              key={i}
+                              href={`/library/${a.code}?tab=requests#${named[i].toUpperCase()}`}
+                            >
+                              {named[i].toUpperCase()}
+                            </Link>,
+                          ]
+                        : [part];
+                    })}
                     {v.warnings.length > 0 && (
                       <ul className={styles.problems}>
                         {v.warnings.map((w) => (
@@ -346,6 +472,7 @@ async function Asset({
                   </td>
                   <td>{isDeck ? (v.pageCount ?? "?") : v.stepCount}</td>
                   <td>{formatBytes(v.sizeBytes)}</td>
+                  <td>{links.filter((l) => l.pinnedVersion === v.version).length}</td>
                   <td>
                     <span className={styles.fileLinks}>
                       {v.packagePath && <a href={fileUrl(v.packagePath, true)}>Zip</a>}
