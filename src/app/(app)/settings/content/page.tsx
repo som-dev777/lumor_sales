@@ -53,6 +53,7 @@ async function Settings() {
         )}
         {canEdit ? (
           <ContentSettingsForm
+            key={s.updatedAt.toISOString()}
             initial={{
               privacyPolicyUrl: s.privacyPolicyUrl,
               bookingUrl: s.bookingUrl,
@@ -60,6 +61,7 @@ async function Settings() {
               featureOptions: s.featureOptions,
               defaultFormConfig: s.defaultFormConfig,
               defaultMode: s.defaultMode,
+              updatedAt: s.updatedAt.toISOString(),
             }}
           />
         ) : (

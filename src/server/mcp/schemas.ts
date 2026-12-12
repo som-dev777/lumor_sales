@@ -27,6 +27,9 @@ import {
   STEP_CHANNELS,
   TEMPLATE_PURPOSES,
   THREAD_CHANNELS,
+  UPDATE_REQUEST_STATUSES,
+  YT_PLAYLIST_STATUSES,
+  YT_VIDEO_STATUSES,
 } from "@/lib/db/enums";
 import { CHUNK_BYTES } from "@/lib/validation/content";
 
@@ -570,6 +573,12 @@ export const updateContentSettingsInput = z.object({
     .describe("No longer shown: end screen Q4 is free text since v2.22.2. Kept for old data."),
   default_form_config: formConfig.optional(),
   default_mode: z.enum(CONTENT_MODES).optional(),
+  expected_updated_at: z.iso
+    .datetime({ offset: true })
+    .optional()
+    .describe(
+      "The updated_at you last read; if the settings changed since, nothing is saved (conflict: true).",
+    ),
 });
 
 // --- Content Library phase 3 (D-072): share links and Demo leads ---
@@ -663,3 +672,123 @@ export const linkDemoLeadInput = z.object({
 });
 
 export const dismissDemoLeadInput = z.object({ lead_id: z.string().min(1) });
+
+// --- Content Library phase 5 (D-076): update requests, YouTube, sync ---
+const expectedUpdatedAt = z.iso
+  .datetime({ offset: true })
+  .optional()
+  .describe(
+    "The updated_at you last read. If the record changed since, nothing is saved and conflict: true comes back with the current record.",
+  );
+
+export const createUpdateRequestInput = z.object({
+  asset_id: assetId,
+  notes: z.string().min(3).max(4000).describe("What changed / what needs updating."),
+  screenshots: z
+    .array(
+      z.object({
+        file_name: z.string().min(1).max(120),
+        data_base64: z.string().min(1).max(2_800_000).describe("PNG, JPG or WebP; 2 MB at most."),
+      }),
+    )
+    .max(3)
+    .optional()
+    .describe("Optional: up to 3 images, 4 MB together."),
+});
+
+export const listUpdateRequestsInput = z.object({
+  asset_id: assetId.optional(),
+  status: z
+    .enum([...UPDATE_REQUEST_STATUSES, "open_any", "all"])
+    .optional()
+    .describe("open_any (default: open and in_progress), one status, or all."),
+  since: z.iso.datetime({ offset: true }).optional().describe("Changed since this time."),
+  limit: z.number().int().min(1).max(200).optional(),
+});
+
+export const resolveUpdateRequestInput = z.object({
+  request_id: z.string().min(1).max(40).describe("UR-001."),
+  status: z
+    .enum(UPDATE_REQUEST_STATUSES)
+    .optional()
+    .describe("done (default), in_progress, dismissed, or open (reopen)."),
+  version: z
+    .number()
+    .int()
+    .min(1)
+    .optional()
+    .describe("Done: the version that answers it (default: the asset's current version)."),
+  note: z.string().max(2000).nullish().describe("Shown to the person who asked."),
+  expected_updated_at: expectedUpdatedAt,
+});
+
+const ytCode = (prefix: "PL" | "VID") =>
+  z
+    .string()
+    .max(20)
+    .describe(
+      `Existing ID → that ${prefix === "PL" ? "playlist" : "video"} is updated. New ID (from youtube.md, ${prefix}- and 3+ digits) → created with it. Leave out → created with the next free ID.`,
+    );
+
+export const upsertYoutubePlaylistInput = z.object({
+  playlist_id: ytCode("PL").optional(),
+  title: z.string().min(2).max(150).optional().describe("Required when creating."),
+  url: z.string().max(500).nullish().describe("youtube.com/playlist?list=…"),
+  description: z.string().max(2000).nullish(),
+  status: z.enum(YT_PLAYLIST_STATUSES).optional().describe("planned (default) or live."),
+  position: z.number().int().min(1).optional().describe("Its place among playlists, from 1."),
+  expected_updated_at: expectedUpdatedAt,
+});
+
+export const upsertYoutubeVideoInput = z.object({
+  video_id: ytCode("VID").optional(),
+  title: z.string().min(2).max(150).optional().describe("Required when creating."),
+  url: z
+    .string()
+    .max(500)
+    .nullish()
+    .describe("The YouTube video link; youtube_id is read from it."),
+  status: z
+    .enum(YT_VIDEO_STATUSES)
+    .optional()
+    .describe("planned (default), scripted, recorded, uploaded, published."),
+  publish_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullish()
+    .describe("YYYY-MM-DD."),
+  duration_seconds: z.number().int().min(1).max(86_400).nullish(),
+  source_asset_id: z
+    .string()
+    .max(20)
+    .nullish()
+    .describe("The asset it was made from, e.g. TUT-003."),
+  description: z.string().max(5000).nullish(),
+  notes: z.string().max(2000).nullish(),
+  expected_updated_at: expectedUpdatedAt,
+});
+
+export const setPlaylistItemsInput = z.object({
+  playlist_id: z.string().min(1).max(20),
+  video_ids: z
+    .array(z.string().max(20))
+    .max(500)
+    .describe("Every video in the playlist, first to last (replaces the list)."),
+  expected_updated_at: expectedUpdatedAt,
+});
+
+export const listYoutubeInput = z.object({
+  status: z.enum(YT_VIDEO_STATUSES).optional().describe("Only videos with this status."),
+  query: z.string().max(200).optional().describe("Words in a video's ID, title or description."),
+});
+
+export const deleteYoutubeItemInput = z.object({
+  id: z.string().min(1).max(20).describe("PL-001 or VID-001. The ID is never reused."),
+});
+
+export const listContentChangesInput = z.object({
+  since: z.iso
+    .datetime({ offset: true })
+    .describe("Return what changed after this time (ISO 8601)."),
+  limit: z.number().int().min(1).max(200).optional().describe("Per kind of record (default 100)."),
+});

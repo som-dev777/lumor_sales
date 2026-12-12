@@ -24,6 +24,9 @@ import {
   DEMO_LEAD_STATUSES,
   CONTENT_MILESTONES,
   END_NEXT_STEPS,
+  UPDATE_REQUEST_STATUSES,
+  YT_PLAYLIST_STATUSES,
+  YT_VIDEO_STATUSES,
 } from "../enums";
 import type { FormConfig } from "@/lib/content-form";
 import {
@@ -438,4 +441,101 @@ export const contentSuggestionDone = sqliteTable(
     at: at("at"),
   },
   (t) => [primaryKey({ columns: [t.userId, t.key] })],
+);
+
+// ---- Phase 5 (D-076): update requests and the YouTube register ----
+
+/** A screenshot on an update request, stored in Blobs under content/requests/{code}/. */
+export type RequestAttachment = { path: string; name: string; size: number; type: string };
+
+// "This demo needs updating" (PRD §8.8): UR-001. Anyone raises one; Admins move it.
+export const contentUpdateRequest = sqliteTable(
+  "content_update_request",
+  {
+    ...baseColumns(() => user.id),
+    ...changedBy(),
+    code: text("code").notNull().unique(),
+    assetId: text("asset_id")
+      .notNull()
+      .references(() => contentAsset.id, { onDelete: "restrict" }),
+    notes: text("notes").notNull(),
+    attachments: jsonList<RequestAttachment>("attachments"),
+    status: text("status", { enum: UPDATE_REQUEST_STATUSES }).notNull().default("open"),
+    // Done: the version that answers it.
+    resolvedVersion: integer("resolved_version"),
+    resolutionNote: text("resolution_note"),
+    resolvedBy: text("resolved_by").references(() => user.id, { onDelete: "restrict" }),
+    resolvedAt: timestamp("resolved_at"),
+  },
+  (t) => [
+    check("content_update_request_status_check", oneOf("status", UPDATE_REQUEST_STATUSES)),
+    check("content_update_request_via_check", oneOf("updated_via", AUDIT_SOURCES)),
+    index("content_update_request_asset_idx").on(t.assetId, t.status),
+    index("content_update_request_updated_idx").on(t.updatedAt),
+  ],
+);
+
+// YouTube playlists (PRD §8.7): PL-001, in their own order.
+export const ytPlaylist = sqliteTable(
+  "yt_playlist",
+  {
+    ...baseColumns(() => user.id),
+    ...changedBy(),
+    code: text("code").notNull().unique(),
+    title: text("title").notNull(),
+    url: text("url"),
+    description: text("description"),
+    status: text("status", { enum: YT_PLAYLIST_STATUSES }).notNull().default("planned"),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (t) => [
+    check("yt_playlist_status_check", oneOf("status", YT_PLAYLIST_STATUSES)),
+    check("yt_playlist_via_check", oneOf("updated_via", AUDIT_SOURCES)),
+    index("yt_playlist_order_idx").on(t.sortOrder),
+  ],
+);
+
+// YouTube videos (PRD §8.7): VID-001. The YouTube ID is read from the link.
+export const ytVideo = sqliteTable(
+  "yt_video",
+  {
+    ...baseColumns(() => user.id),
+    ...changedBy(),
+    code: text("code").notNull().unique(),
+    title: text("title").notNull(),
+    url: text("url"),
+    youtubeId: text("youtube_id"),
+    status: text("status", { enum: YT_VIDEO_STATUSES }).notNull().default("planned"),
+    // YYYY-MM-DD (India date).
+    publishDate: text("publish_date"),
+    durationSeconds: integer("duration_seconds"),
+    sourceAssetId: text("source_asset_id").references(() => contentAsset.id, {
+      onDelete: "restrict",
+    }),
+    description: text("description"),
+    notes: text("notes"),
+  },
+  (t) => [
+    check("yt_video_status_check", oneOf("status", YT_VIDEO_STATUSES)),
+    check("yt_video_via_check", oneOf("updated_via", AUDIT_SOURCES)),
+    index("yt_video_source_idx").on(t.sourceAssetId),
+  ],
+);
+
+// A video's place in a playlist (a video may be in several).
+export const ytPlaylistItem = sqliteTable(
+  "yt_playlist_item",
+  {
+    playlistId: text("playlist_id")
+      .notNull()
+      .references(() => ytPlaylist.id, { onDelete: "cascade" }),
+    videoId: text("video_id")
+      .notNull()
+      .references(() => ytVideo.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.playlistId, t.videoId] }),
+    index("yt_playlist_item_video_idx").on(t.videoId),
+  ],
 );

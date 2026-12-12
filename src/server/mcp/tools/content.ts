@@ -17,7 +17,9 @@ import {
 import { ContentError } from "../../content/errors";
 import { getContentSettings, updateContentSettings } from "../../content/settings";
 import { finishUpload, putChunk, startUpload } from "../../content/upload";
+import { listUpdateRequests } from "../../content/requests";
 import { McpUserError, pageUrl, type McpCaller } from "../context";
+import { namedRequests, requestRecord } from "./youtube";
 import type * as S from "../schemas";
 
 /** One asset as Claude sees it (snake_case, ISO dates, IDs not internal ids). */
@@ -55,10 +57,12 @@ export async function getLibrarySummaryTool(db: Db, caller: McpCaller) {
     demos: s.demos,
     decks: s.decks,
     youtube_videos: s.youtubeVideos,
+    youtube_published: s.youtubePublished,
     playlists: s.playlists,
+    playlists_live: s.playlistsLive,
     drafts: s.drafts,
     retired: s.retired,
-    note: "Retired assets aren't counted. Link activity (opens, viewers, completions) arrives with sharing.",
+    note: "Retired assets aren't counted; YouTube counts every video and playlist (published / live apart). Link activity: get_link_stats, list_content_activity.",
     link: pageUrl("/library"),
   };
 }
@@ -108,7 +112,9 @@ export async function getAssetTool(
       warnings: v.warnings,
     })),
     chapters: got.outline,
-    open_update_requests: [],
+    open_update_requests: (
+      await listUpdateRequests(db, caller.actor, { assetId: got.asset.id, status: "open_any" })
+    ).map(requestRecord),
   };
 }
 
@@ -257,6 +263,7 @@ export async function finishAssetUploadTool(
     changeNote: input.change_note,
   });
   const asset = (await findAsset(db, r.assetCode))!;
+  const named = r.version ? await namedRequests(db, r.assetCode, r.version) : [];
   return {
     asset_id: r.assetCode,
     version: r.version,
@@ -265,6 +272,10 @@ export async function finishAssetUploadTool(
     page_count: r.pageCount,
     warnings: r.warnings,
     made_ready: r.madeReady,
+    update_requests_named: named.map((n) => ({ request_id: n.code, status: n.status })),
+    ...(named.some((n) => n.status === "open" || n.status === "in_progress") && {
+      next: "Resolve the requests this version answers with resolve_update_request (status done).",
+    }),
     status: asset.status,
     updated_at: asset.updatedAt.toISOString(),
     link: pageUrl(`/library/${r.assetCode}`),
@@ -309,5 +320,24 @@ export async function updateContentSettingsTool(
   if (Object.keys(patch).length === 0) {
     throw new McpUserError("Nothing to change: send at least one field.");
   }
-  return settingsRecord(await updateContentSettings(db, caller.actor, patch));
+  try {
+    return settingsRecord(
+      await updateContentSettings(
+        db,
+        caller.actor,
+        patch,
+        input.expected_updated_at ? new Date(input.expected_updated_at) : null,
+      ),
+    );
+  } catch (e) {
+    if (e instanceof ContentError && e.details.conflict) {
+      throw new McpUserError(e.message, {
+        conflict: true,
+        current: settingsRecord(
+          e.details.current as Awaited<ReturnType<typeof getContentSettings>>,
+        ),
+      });
+    }
+    throw e;
+  }
 }

@@ -67,3 +67,43 @@ export async function allocateCode(
     await tx.update(contentCounter).set({ last: n }).where(eq(contentCounter.prefix, prefix));
   }
 }
+
+/**
+ * Phase 5 (D-076): the next free PL-, VID- or UR- ID, or a supplied one, from the same counter.
+ * `taken` says whether a code is in use or was ever used (a deleted playlist's or video's ID is
+ * found in the audit log), so an ID never comes back.
+ */
+export async function allocateRegistryCode(
+  tx: DbOrTx,
+  prefix: "PL" | "VID" | "UR",
+  supplied: string | null | undefined,
+  taken: (code: string) => Promise<boolean>,
+  what: string,
+): Promise<string> {
+  await tx.insert(contentCounter).values({ prefix, last: 0 }).onConflictDoNothing();
+  const [counter] = await tx
+    .select({ last: contentCounter.last })
+    .from(contentCounter)
+    .where(eq(contentCounter.prefix, prefix));
+  if (supplied) {
+    const m = new RegExp(`^${prefix}-(\\d{3,6})$`).exec(supplied.trim().toUpperCase());
+    if (!m) {
+      throw new ContentError(
+        `A ${what}'s ID starts with ${prefix}-, like ${formatCode(prefix, 7)}.`,
+      );
+    }
+    const n = Number(m[1]);
+    const code = formatCode(prefix, n);
+    if (await taken(code))
+      throw new ContentError(`${code} is already taken. IDs are never reused.`);
+    await tx
+      .update(contentCounter)
+      .set({ last: sql`max(${contentCounter.last}, ${n})` })
+      .where(eq(contentCounter.prefix, prefix));
+    return code;
+  }
+  let n = counter.last + 1;
+  while (await taken(formatCode(prefix, n))) n++;
+  await tx.update(contentCounter).set({ last: n }).where(eq(contentCounter.prefix, prefix));
+  return formatCode(prefix, n);
+}

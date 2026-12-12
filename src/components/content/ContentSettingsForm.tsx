@@ -25,6 +25,8 @@ export type ContentSettingsValues = {
   featureOptions: string[];
   defaultFormConfig: FormConfig;
   defaultMode: ContentMode;
+  /** When the form was loaded: the save is refused if someone saved since (D-076). */
+  updatedAt: string;
 };
 
 const lines = (text: string) =>
@@ -50,14 +52,17 @@ export function ContentSettingsForm({ initial }: { initial: ContentSettingsValue
     start(async () => {
       setError(null);
       setFieldErrors({});
-      const r = await saveContentSettings({
-        privacyPolicyUrl: privacy,
-        bookingUrl: booking,
-        toolOptions: lines(tools),
-        featureOptions: lines(features),
-        defaultFormConfig: form,
-        defaultMode: mode,
-      });
+      const r = await saveContentSettings(
+        {
+          privacyPolicyUrl: privacy,
+          bookingUrl: booking,
+          toolOptions: lines(tools),
+          featureOptions: lines(features),
+          defaultFormConfig: form,
+          defaultMode: mode,
+        },
+        initial.updatedAt,
+      );
       if (!r.ok) {
         setFieldErrors(r.fieldErrors ?? {});
         return setError(r.error);

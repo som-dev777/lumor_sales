@@ -134,7 +134,7 @@ test("exit check: Claude connects, reads and writes as the user, and Revoke cuts
   });
   expect(init.json.result.serverInfo.version).toBe(packageJson.version);
   const list = await rpc(request, access_token, "tools/list");
-  expect(list.json.result.tools).toHaveLength(43);
+  expect(list.json.result.tools).toHaveLength(52);
   const names = (list.json.result.tools as { name: string }[]).map((t) => t.name);
   for (const name of [
     "get_library_summary",
@@ -157,6 +157,15 @@ test("exit check: Claude connects, reads and writes as the user, and Revoke cuts
     "get_link_stats",
     "list_content_activity",
     "list_end_responses",
+    "create_update_request",
+    "list_update_requests",
+    "resolve_update_request",
+    "upsert_youtube_playlist",
+    "upsert_youtube_video",
+    "set_playlist_items",
+    "list_youtube",
+    "delete_youtube_item",
+    "list_content_changes",
   ]) {
     expect(names).toContain(name);
   }

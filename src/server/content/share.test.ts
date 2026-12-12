@@ -327,6 +327,14 @@ describe("Add to draft", () => {
 });
 
 describe("plans (only the tick moves a step)", () => {
+  // Plans skip weekends: run on a Wednesday so step 1 is due "today" whatever day it really is.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T06:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   async function personOnPlan() {
     const made = await call(callers.rep, "create_person", {
       full_name: "Priya Sharma",

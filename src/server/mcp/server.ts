@@ -51,6 +51,17 @@ import {
   promoteDemoLeadTool,
 } from "./tools/share";
 import { getTodayTool, listChangesTool } from "./tools/today";
+import {
+  createUpdateRequestTool,
+  deleteYoutubeItemTool,
+  listContentChangesTool,
+  listUpdateRequestsTool,
+  listYoutubeTool,
+  resolveUpdateRequestTool,
+  setPlaylistItemsTool,
+  upsertYoutubePlaylistTool,
+  upsertYoutubeVideoTool,
+} from "./tools/youtube";
 
 export const MCP_SERVER_NAME = "lumor-sales-hub";
 
@@ -282,7 +293,8 @@ export const TOOLS = {
     run: (db, c) => getContentSettingsTool(db, c),
   }),
   update_content_settings: tool({
-    description: "Admin: change Settings → Content. Send only the fields to change.",
+    description:
+      "Admin: change Settings → Content. Send only the fields to change; expected_updated_at refuses the write if they changed since (conflict: true).",
     input: S.updateContentSettingsInput,
     readOnly: false,
     run: (db, c, i) => updateContentSettingsTool(db, c, i),
@@ -355,6 +367,71 @@ export const TOOLS = {
     input: S.dismissDemoLeadInput,
     readOnly: false,
     run: (db, c, i) => dismissDemoLeadTool(db, c, i),
+  }),
+  // --- Content Library phase 5 (D-076): update requests, YouTube, sync ---
+  create_update_request: tool({
+    description:
+      "Raise an update request (UR-001) on an asset: what needs updating, optionally up to 3 screenshots (base64 PNG/JPG/WebP, 2 MB each). The Admins get a bell alert; the asset shows Update requested.",
+    input: S.createUpdateRequestInput,
+    readOnly: false,
+    run: (db, c, i) => createUpdateRequestTool(db, c, i),
+  }),
+  list_update_requests: tool({
+    description:
+      "Update requests, newest first: by asset_id, status (default open_any = open and in progress) or changed since a time. Each has what needs updating, screenshots (names and links), who asked, status and the version that answered it.",
+    input: S.listUpdateRequestsInput,
+    readOnly: true,
+    run: (db, c, i) => listUpdateRequestsTool(db, c, i),
+  }),
+  resolve_update_request: tool({
+    description:
+      "Admin: answer an update request. status done (default) links the version that answers it (default: the asset's current version; upload it first with a change_note naming the UR- ID); in_progress, dismissed, or open to reopen. Optional note goes to who asked. expected_updated_at refuses the write if it changed (conflict: true with the current record).",
+    input: S.resolveUpdateRequestInput,
+    readOnly: false,
+    run: (db, c, i) => resolveUpdateRequestTool(db, c, i),
+  }),
+  upsert_youtube_playlist: tool({
+    description:
+      "Admin: create or update a YouTube playlist by playlist_id (PL-001; a new ID from youtube.md is used as given, never reused; leave out for the next free one). position = its place among playlists. Send expected_updated_at to refuse the write if it changed since (conflict: true with the current record).",
+    input: S.upsertYoutubePlaylistInput,
+    readOnly: false,
+    run: (db, c, i) => upsertYoutubePlaylistTool(db, c, i),
+  }),
+  upsert_youtube_video: tool({
+    description:
+      "Admin: create or update a YouTube video by video_id (VID-001; a new ID from youtube.md is used as given, never reused). youtube_id is read from url. source_asset_id = the tutorial it was made from. Send expected_updated_at to refuse the write if it changed since (conflict: true with the current record).",
+    input: S.upsertYoutubeVideoInput,
+    readOnly: false,
+    run: (db, c, i) => upsertYoutubeVideoTool(db, c, i),
+  }),
+  set_playlist_items: tool({
+    description:
+      "Admin: a playlist's videos, first to last (replaces its list; a video may be in several playlists). expected_updated_at refuses the write if the playlist changed since.",
+    input: S.setPlaylistItemsInput,
+    readOnly: false,
+    run: (db, c, i) => setPlaylistItemsTool(db, c, i),
+  }),
+  list_youtube: tool({
+    description:
+      "The YouTube register: playlists in order (with their video_ids in order) and videos (status, publish date, duration, source asset, playlists, link), each with updated_at and updated_by.",
+    input: S.listYoutubeInput,
+    readOnly: true,
+    run: (db, c, i) => listYoutubeTool(db, c, i),
+  }),
+  delete_youtube_item: tool({
+    description:
+      "Admin: delete a playlist (its videos stay) or a video (taken out of every playlist). The ID is never reused. Only when the rep asks.",
+    input: S.deleteYoutubeItemInput,
+    readOnly: false,
+    destructive: true,
+    run: (db, c, i) => deleteYoutubeItemTool(db, c, i),
+  }),
+  list_content_changes: tool({
+    description:
+      "Two-way sync with demos.md / decks.md / youtube.md: Content Library assets, versions, playlists (with their order), videos, update requests, settings and deleted YouTube entries changed since a time, each with updated_at and updated_by. Call again with next_since while more is true. Then push your changes with expected_updated_at.",
+    input: S.listContentChangesInput,
+    readOnly: true,
+    run: (db, c, i) => listContentChangesTool(db, c, i),
   }),
   import_outreach_desk: tool({
     description:

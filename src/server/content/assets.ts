@@ -17,6 +17,7 @@ import {
 import { allocateCode } from "./codes";
 import { assertManage, ContentError } from "./errors";
 import { outlineOf, type Manifest } from "./manifest";
+import { youtubeCounts } from "./youtube";
 
 type AssetRow = typeof contentAsset.$inferSelect;
 type VersionRow = typeof contentAssetVersion.$inferSelect;
@@ -151,12 +152,15 @@ export async function getAsset(db: DbOrTx, actor: Actor, ref: string) {
   };
 }
 
-/** Counts per type and scope (retired assets apart). YouTube joins in Phase 5. */
+/** Counts per type and scope (retired assets apart), and the YouTube register (D-076). */
 export async function librarySummary(db: DbOrTx, actor: Actor) {
   assertCan(actor, "content.view");
-  const rows = await db
-    .select({ type: contentAsset.type, scope: contentAsset.scope, status: contentAsset.status })
-    .from(contentAsset);
+  const [rows, yt] = await Promise.all([
+    db
+      .select({ type: contentAsset.type, scope: contentAsset.scope, status: contentAsset.status })
+      .from(contentAsset),
+    youtubeCounts(db),
+  ]);
   const live = rows.filter((r) => r.status !== "retired");
   const count = (type: ContentType, scope?: ContentScope) =>
     live.filter((r) => r.type === type && (!scope || r.scope === scope)).length;
@@ -169,8 +173,10 @@ export async function librarySummary(db: DbOrTx, actor: Actor) {
     tutorials: split("tutorial"),
     demos: split("demo"),
     decks: split("deck"),
-    youtubeVideos: 0,
-    playlists: 0,
+    youtubeVideos: yt.videos,
+    youtubePublished: yt.published,
+    playlists: yt.playlists,
+    playlistsLive: yt.live,
     drafts: live.filter((r) => r.status === "draft").length,
     retired: rows.length - live.length,
   };

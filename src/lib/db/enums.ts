@@ -397,3 +397,16 @@ export type ContentMilestone = (typeof CONTENT_MILESTONES)[number];
 /** My tasks' content follow-up rules (D-075), in the order they win. */
 export const CONTENT_SUGGESTIONS = ["book_call", "completed", "stopped", "many_opens"] as const;
 export type ContentSuggestionRule = (typeof CONTENT_SUGGESTIONS)[number];
+/** Content Library phase 5 (D-076): update requests and the YouTube register. */
+export const UPDATE_REQUEST_STATUSES = ["open", "in_progress", "done", "dismissed"] as const;
+export type UpdateRequestStatus = (typeof UPDATE_REQUEST_STATUSES)[number];
+export const YT_PLAYLIST_STATUSES = ["planned", "live"] as const;
+export type YtPlaylistStatus = (typeof YT_PLAYLIST_STATUSES)[number];
+export const YT_VIDEO_STATUSES = [
+  "planned",
+  "scripted",
+  "recorded",
+  "uploaded",
+  "published",
+] as const;
+export type YtVideoStatus = (typeof YT_VIDEO_STATUSES)[number];

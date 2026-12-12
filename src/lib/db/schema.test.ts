@@ -82,6 +82,7 @@ describe("migrations", () => {
       "content_settings",
       "content_share_link",
       "content_suggestion_done",
+      "content_update_request",
       "content_upload",
       "content_view_event",
       "content_view_session",
@@ -123,6 +124,9 @@ describe("migrations", () => {
       "template_revision",
       "user",
       "verification",
+      "yt_playlist",
+      "yt_playlist_item",
+      "yt_video",
     ]);
   });
 

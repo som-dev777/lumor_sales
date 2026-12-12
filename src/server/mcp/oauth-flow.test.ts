@@ -97,7 +97,7 @@ describe("the OAuth flow, as claude.ai runs it", () => {
         "import_outreach_desk",
       ]),
     );
-    expect(names).toHaveLength(43);
+    expect(names).toHaveLength(52);
 
     // Refresh: a new refresh token; an unknown one is invalid_grant.
     expect(c.refreshToken).toBeTruthy();

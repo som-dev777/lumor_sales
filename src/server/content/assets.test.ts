@@ -221,7 +221,9 @@ describe("assets", () => {
       demos: { total: 2, standard: 1, client: 1 },
       decks: { total: 1, standard: 1, client: 0 },
       youtubeVideos: 0,
+      youtubePublished: 0,
       playlists: 0,
+      playlistsLive: 0,
       drafts: 4,
       retired: 1,
     });

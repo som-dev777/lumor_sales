@@ -163,13 +163,33 @@ export async function finishContentUpload(uploadId: string): Promise<UploadFinis
   }
 }
 
-export async function saveContentSettings(input: unknown): Promise<ActionResult> {
+/** `updatedAt` is when the form was loaded: refused if someone saved since (D-076). */
+export async function saveContentSettings(
+  input: unknown,
+  updatedAt?: string,
+): Promise<ActionResult> {
   const viewer = await requireUser();
   // The Q4 option list is no longer on the form (v2.22.2): the saved one is kept as it is.
   const parsed = contentSettingsSchema.partial({ otherToolOptions: true }).safeParse(input);
   if (!parsed.success) return invalid(parsed.error.issues);
+  const at = updatedAt ? new Date(updatedAt) : null;
   return run(async () => {
-    await updateContentSettings(getDb(), viewer, parsed.data);
+    try {
+      await updateContentSettings(
+        getDb(),
+        viewer,
+        parsed.data,
+        at && !Number.isNaN(at.getTime()) ? at : null,
+      );
+    } catch (e) {
+      if (e instanceof ContentError && e.details.conflict) {
+        return {
+          ok: false,
+          error: "Someone saved these settings while you were editing. Reload and try again.",
+        };
+      }
+      throw e;
+    }
     refresh();
     return { ok: true, message: "Content settings saved." };
   });

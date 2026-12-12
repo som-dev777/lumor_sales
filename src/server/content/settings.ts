@@ -7,7 +7,7 @@ import { DEFAULT_FORM, formConfigOf } from "@/lib/content-form";
 import { contentSettings, user } from "@/lib/db/schema";
 import { assertCan, type Actor } from "@/lib/permissions";
 import { contentSettingsSchema, type ContentSettingsInput } from "@/lib/validation/content";
-import { assertManage } from "./errors";
+import { assertManage, ContentError } from "./errors";
 
 const FIELDS = [
   "privacyPolicyUrl",
@@ -36,14 +36,24 @@ export async function getContentSettings(db: DbOrTx, actor: Actor) {
   };
 }
 
-/** Saves the fields given (the rest stay as they are). */
+/**
+ * Saves the fields given (the rest stay as they are). With `expectedUpdatedAt` (D-076), nothing
+ * is saved when the settings changed since then: a conflict carrying the current settings.
+ */
 export async function updateContentSettings(
   db: Db,
   actor: Actor,
   input: Partial<ContentSettingsInput>,
+  expectedUpdatedAt?: Date | null,
 ) {
   assertManage(actor);
   const current = await getContentSettings(db, actor);
+  if (expectedUpdatedAt && current.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
+    throw new ContentError(
+      `Settings → Content was changed (${current.updatedAt.toISOString()} by ${current.updatedByLabel ?? "someone"}) since you read it. Nothing was saved.`,
+      { conflict: true, current },
+    );
+  }
   const pick = (r: Record<string, unknown>) =>
     Object.fromEntries(FIELDS.map((k) => [k, r[k]])) as ContentSettingsInput;
   const data = contentSettingsSchema.parse({ ...pick(current), ...input });
